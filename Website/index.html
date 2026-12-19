@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BreathePop — Playful Breathwork &amp; Grounding for iPhone &amp; iPad</title>
+  <meta name="description" content="BreathePop is a free, colorful iOS breathwork and sensory grounding app for moments of anxiety or overwhelm—featuring Box Breathing, Cloud Sigh, 4-7-8 Lantern, Bloom Wave, and 5-4-3-2-1 Hunt." />
+  <link rel="canonical" href="https://cmgarcia.com/breathepop" />
+  <link rel="icon" type="image/png" href="/breathepop/assets/icon-256.png" />
+  <link rel="apple-touch-icon" href="/breathepop/assets/icon-512.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://cmgarcia.com/breathepop" />
+  <meta property="og:title" content="BreathePop — Playful Breathwork &amp; Grounding for iPhone &amp; iPad" />
+  <meta property="og:description" content="Five playful breathwork and grounding techniques with soft procedural audio, gentle haptics, zero streaks, and 100% on-device storage." />
+  <meta property="og:image" content="https://cmgarcia.com/breathepop/assets/icon-512.png" />
+  <meta name="theme-color" content="#22B8CF" />
+  <style>
+    :root {
+      --canvas: #FFF9F2;
+      --surface: #FFFFFF;
+      --surface-alt: #F3F8FB;
+      --ink: #241F38;
+      --muted: #5E5875;
+      --border: #E4DFEC;
+      --accent: #18A2B8;
+      --accent-strong: #0C7E91;
+      --accent-deep: #0C5F73;
+      --coral: #FF5D7A;
+      --mint: #2EC4B6;
+      --gold: #F59F00;
+      --lavender: #7950F2;
+      --shadow-sm: 0 2px 10px rgba(36, 31, 56, 0.06);
+      --shadow-md: 0 14px 36px rgba(36, 31, 56, 0.11);
+      --shadow-phone: 0 28px 65px rgba(24, 34, 52, 0.22), 0 6px 18px rgba(24, 34, 52, 0.11);
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      --radius-lg: 22px;
+      --radius-md: 16px;
+      --radius-sm: 11px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --canvas: #141624;
+        --surface: #1D2133;
+        --surface-alt: #181B2B;
+        --ink: #F5F3FA;
+        --muted: #B6B1CC;
+        --border: #2F354F;
+        --accent: #4CC9F0;
+        --accent-strong: #74D8F8;
+        --accent-deep: #154A63;
+        --coral: #FF7B95;
+        --mint: #52E0CE;
+        --gold: #FFD43B;
+        --lavender: #B197FC;
+        --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
+        --shadow-md: 0 16px 40px rgba(0, 0, 0, 0.36);
+        --shadow-phone: 0 32px 72px rgba(0, 0, 0, 0.56), 0 8px 20px rgba(0, 0, 0, 0.36);
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+    body { margin: 0; font-family: var(--sans); background: var(--canvas); color: var(--ink); line-height: 1.58; overflow-x: hidden; }
+    a { color: var(--accent-strong); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky; top: 0; z-index: 40;
+      backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px);
+      background: color-mix(in srgb, var(--canvas) 84%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 64px; }
+    .brand { display: inline-flex; align-items: center; gap: 11px; color: var(--ink); font-weight: 700; font-size: 1.02rem; letter-spacing: -0.015em; white-space: nowrap; }
+    .brand:hover { text-decoration: none; }
+    .brand-icon { width: 34px; height: 34px; border-radius: 9px; display: block; box-shadow: 0 2px 6px rgba(0,0,0,0.16); }
+    .brand-tag {
+      font-family: var(--mono); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+      color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 14%, transparent);
+      padding: 3px 8px; border-radius: 999px; margin-left: 2px;
+    }
+    .nav-links { display: flex; align-items: center; gap: 22px; font-size: 0.9rem; font-weight: 500; }
+    .nav-links a { color: var(--muted); transition: color 0.16s ease; }
+    .nav-links a:hover { color: var(--ink); text-decoration: none; }
+    .nav-back { font-family: var(--mono); font-size: 0.78rem; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink) !important; }
+    .nav-back:hover { border-color: var(--accent); }
+    .nav-back svg { display: none; }
+    .nav-links .nav-github {
+      display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 16px;
+      border-radius: 999px; background: #1f2328; color: #fff; font-weight: 600; white-space: nowrap;
+      box-shadow: var(--shadow-sm);
+    }
+    .nav-links .nav-github:hover { background: #373e47; }
+    .nav-github:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+    @media (prefers-color-scheme: dark) {
+      .nav-links .nav-github { background: #fff; color: #1f2328; }
+      .nav-links .nav-github:hover { background: #e6edf3; }
+    }
+
+    /* Eyebrows & Sections */
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.11em; text-transform: uppercase; color: var(--accent-strong); }
+    .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px color-mix(in srgb, var(--mint) 28%, transparent); display: inline-block; }
+    .section { padding: 84px 0; }
+    .section-alt { background: var(--surface-alt); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+    .section-header { max-width: 720px; margin-bottom: 42px; }
+    .section-header h2 { margin: 10px 0 12px; font-size: clamp(1.75rem, 3.2vw, 2.45rem); line-height: 1.14; letter-spacing: -0.025em; }
+    .section-header p { margin: 0; font-size: 1.05rem; color: var(--muted); }
+
+    /* Hero */
+    .hero { position: relative; padding: 64px 0 76px; overflow: hidden; }
+    .hero::before {
+      content: ""; position: absolute; inset: -140px -100px auto auto; width: 720px; height: 720px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(34, 184, 207, 0.17) 0%, rgba(255, 196, 61, 0.10) 40%, rgba(255, 93, 122, 0.08) 60%, transparent 74%);
+      pointer-events: none; z-index: 0;
+    }
+    .hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(300px, 0.88fr); gap: 48px; align-items: center; }
+    .hero-badge-row { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+    .hero-app-icon { width: 68px; height: 68px; border-radius: 17px; box-shadow: 0 10px 24px rgba(34, 184, 207, 0.28); flex-shrink: 0; }
+    .hero h1 { margin: 0 0 18px; font-size: clamp(2.25rem, 4.6vw, 3.4rem); line-height: 1.06; letter-spacing: -0.032em; }
+    .hero-lead { margin: 0 0 28px; font-size: 1.12rem; color: var(--muted); max-width: 560px; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 30px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 22px; border-radius: 999px; font-weight: 600; font-size: 0.96rem; transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease; cursor: pointer; border: 1px solid transparent; }
+    .btn:hover { text-decoration: none; transform: translateY(-1px); }
+    .btn-primary { background: #18A2B8; color: #FFFFFF; box-shadow: 0 8px 20px rgba(24, 162, 184, 0.30); }
+    .btn-primary:hover { background: #12899C; }
+    .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--border); box-shadow: var(--shadow-sm); }
+    .btn-secondary:hover { border-color: var(--accent); }
+    .pill-list { display: flex; flex-wrap: wrap; gap: 9px; }
+    .stat-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 0.82rem; font-weight: 500; color: var(--ink); box-shadow: var(--shadow-sm); }
+    .stat-pill strong { color: var(--accent-strong); font-family: var(--mono); font-size: 0.78rem; }
+
+    /* Device Frame (tuned for iPhone Duo cover screen aspect ratio 680x989) */
+    .phone-stage { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+    .iphone-frame {
+      position: relative; width: 344px; max-width: 100%; padding: 11px; border-radius: 46px;
+      background: linear-gradient(145deg, #2d3544 0%, #11161f 55%, #202938 100%);
+      box-shadow: var(--shadow-phone), inset 0 0 0 1.5px rgba(255, 255, 255, 0.16);
+    }
+    .iphone-screen { position: relative; border-radius: 36px; overflow: hidden; background: #FFF8EE; aspect-ratio: 680 / 989; }
+    .iphone-screen img { display: block; width: 100%; height: 100%; object-fit: cover; transition: opacity 0.22s ease; }
+
+    .screen-switcher { display: inline-flex; flex-wrap: wrap; justify-content: center; background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px; gap: 4px; box-shadow: var(--shadow-sm); }
+    .screen-switcher button { appearance: none; border: 0; background: transparent; color: var(--muted); font-family: var(--sans); font-size: 0.8rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer; transition: background 0.16s ease, color 0.16s ease; }
+    .screen-switcher button[aria-pressed="true"] { background: #18A2B8; color: #FFFFFF; }
+    .screen-switcher button:focus-visible, .playback:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+    /* Highlight Banner Strip */
+    .banner-strip {
+      background: linear-gradient(135deg, #0E7490 0%, #18A2B8 46%, #7950F2 100%);
+      color: #F7FBFE; border-radius: var(--radius-lg); padding: 28px 32px; margin-top: 12px;
+      display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px;
+      position: relative; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: var(--shadow-md);
+    }
+    .banner-metric-label { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #CCF3FF; margin-bottom: 6px; }
+    .banner-metric-value { font-size: 1.38rem; font-weight: 700; letter-spacing: -0.02em; color: #FFFFFF; margin-bottom: 4px; }
+    .banner-metric-desc { font-size: 0.86rem; color: rgba(247, 251, 254, 0.88); margin: 0; }
+
+    /* Interactive App Tour */
+    .tour-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr); gap: 44px; align-items: center; }
+    .tour-steps { display: flex; flex-direction: column; gap: 10px; }
+    .tour-step { text-align: left; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 15px 18px; cursor: pointer; transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease; font-family: var(--sans); color: var(--ink); }
+    .tour-step:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); transform: translateY(-1px); }
+    .tour-step[aria-selected="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 26%, transparent), var(--shadow-md); }
+    .tour-step-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
+    .tour-step-num { font-family: var(--mono); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-strong); }
+    .tour-step-tag { font-family: var(--mono); font-size: 0.7rem; padding: 3px 8px; border-radius: 999px; background: var(--surface-alt); color: var(--muted); }
+    .tour-step[aria-selected="true"] .tour-step-tag { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-strong); }
+    .tour-step h3 { margin: 0 0 4px; font-size: 1.04rem; letter-spacing: -0.015em; }
+    .tour-step p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    .tour-caption-card { width: 100%; max-width: 390px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 15px 18px; box-shadow: var(--shadow-sm); }
+    .tour-caption-card .eyebrow { font-size: 0.68rem; margin-bottom: 4px; }
+    .tour-caption-card p { margin: 0; font-size: 0.88rem; color: var(--muted); }
+
+    .playback:not([hidden]) {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-width: 138px; min-height: 44px; padding: 0 16px; border: 1px solid var(--border); border-radius: 24px;
+      background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm);
+      font: 600 0.85rem var(--sans); cursor: pointer;
+    }
+    .playback:hover { background: var(--surface-alt); }
+    .playback .pause, .playback.playing .play { display: none; }
+    .playback.playing .pause { display: block; }
+
+    /* Grids & Cards */
+    .cards-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+    .cards-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 22px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px; }
+    .card h3 { margin: 0; font-size: 1.06rem; letter-spacing: -0.015em; }
+    .card p { margin: 0; font-size: 0.92rem; color: var(--muted); }
+    .technique-chip {
+      display: inline-flex; align-items: center; align-self: flex-start;
+      font-family: var(--mono); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em;
+      padding: 4px 10px; border-radius: 999px;
+    }
+    .chip-box { background: rgba(34, 184, 207, 0.14); color: #0C7E91; }
+    .chip-sigh { background: rgba(255, 93, 122, 0.14); color: #C2255C; }
+    .chip-478 { background: rgba(151, 117, 250, 0.15); color: #5F3DC4; }
+    .chip-bloom { background: rgba(46, 196, 182, 0.15); color: #099268; }
+    .chip-hunt { background: rgba(255, 169, 77, 0.18); color: #D9480F; }
+    .chip-sos { background: rgba(255, 93, 122, 0.14); color: #C2255C; }
+    @media (prefers-color-scheme: dark) {
+      .chip-box { color: #74D8F8; }
+      .chip-sigh, .chip-sos { color: #FFA8B8; }
+      .chip-478 { color: #D0BFFF; }
+      .chip-bloom { color: #63E6BE; }
+      .chip-hunt { color: #FFD08A; }
+    }
+    .craft-icon { width: 38px; height: 38px; border-radius: 11px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-strong); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+
+    footer { border-top: 1px solid var(--border); padding: 34px 0 46px; font-size: 0.88rem; color: var(--muted); }
+    .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
+    .footer-links { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+
+    @media (max-width: 1119px) {
+      .brand-tag { display: none; }
+      .nav-links { gap: 16px; }
+    }
+    @media (min-width: 681px) and (max-width: 980px), (max-width: 540px) {
+      .nav-links { gap: 10px; text-align: center; line-height: 1.3; }
+      .nav-back { padding: 10px; }
+      .nav-back svg { display: block; }
+      .nav-back span, .github-prefix { display: none; }
+      .nav-links .nav-github { padding-inline: 12px; gap: 6px; }
+    }
+    @media (min-width: 681px) and (max-width: 800px), (max-width: 540px) {
+      .topbar-inner { gap: 8px; padding-inline: 14px; }
+      .topbar .brand { gap: 8px; font-size: 0.94rem; }
+    }
+    @media (min-width: 681px) and (max-width: 800px) {
+      .nav-links { font-size: 0.82rem; }
+    }
+    @media (max-width: 350px) {
+      .topbar .brand-icon { display: none; }
+    }
+    @media (max-width: 960px) {
+      .hero-grid, .tour-layout { grid-template-columns: 1fr; gap: 36px; }
+      .hero { padding: 44px 0 56px; }
+      .banner-strip, .cards-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cards-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .nav-links a[href^="#"] { display: none; }
+      .section { padding: 60px 0; }
+      .banner-strip, .cards-3, .cards-4 { grid-template-columns: 1fr; }
+      .iphone-frame { width: 300px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .iphone-screen img { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/breathepop">
+        <img class="brand-icon" src="/breathepop/assets/icon-256.png" alt="BreathePop app icon" width="34" height="34" />
+        <span>BreathePop</span>
+        <span class="brand-tag">iOS &amp; iPadOS</span>
+      </a>
+      <nav class="nav-links" aria-label="Product navigation">
+        <a href="#tour">App Tour</a>
+        <a href="#techniques">Techniques</a>
+        <a href="#craft">Privacy &amp; Craft</a>
+        <a class="nav-back" href="/" aria-label="cmgarcia.com home">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+            <path d="M3 10 12 3l9 7v11h-6v-7H9v7H3Z"/>
+          </svg>
+          <span>cmgarcia.com</span>
+        </a>
+        <a class="nav-github" href="https://github.com/christophergarcia/BreathePop" target="_blank" rel="noopener noreferrer" aria-label="View on GitHub, BreathePop (opens in a new tab)">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 16 16" fill="currentColor">
+            <path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/>
+          </svg>
+          <span><span class="github-prefix">View on </span>GitHub</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="container">
+        <div class="hero-grid">
+          <div>
+            <div class="hero-badge-row">
+              <img class="hero-app-icon" src="/breathepop/assets/icon-256.png" alt="BreathePop icon" width="68" height="68" />
+              <div>
+                <div class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> Free &amp; Open Source · SwiftUI</div>
+                <div style="font-size: 0.9rem; color: var(--muted); margin-top: 3px;">Playful Breathwork &amp; Grounding for iPhone &amp; iPad</div>
+              </div>
+            </div>
+
+            <h1>Playful calm for moments of anxiety or overwhelm.</h1>
+            <p class="hero-lead">
+              Most breathing apps feel clinical or push subscriptions when you just need to catch your breath. BreathePop pairs five evidence-based calming techniques with colorful animated visuals, soft procedural chimes, gentle haptics, and zero-pressure encouragement.
+            </p>
+
+            <div class="hero-actions">
+              <a class="btn btn-primary" href="https://github.com/christophergarcia/BreathePop" target="_blank" rel="noopener noreferrer">View Source on GitHub &#8599;</a>
+              <a class="btn btn-secondary" href="#tour">Explore the App Tour</a>
+            </div>
+
+            <div class="pill-list">
+              <span class="stat-pill"><strong>5</strong> Breath Games</span>
+              <span class="stat-pill"><strong>0</strong> Streaks or Ads</span>
+              <span class="stat-pill"><strong>1-Tap</strong> SOS Calm Kit</span>
+              <span class="stat-pill"><strong>100%</strong> Offline &amp; Private</span>
+            </div>
+          </div>
+
+          <div class="phone-stage">
+            <div class="iphone-frame" aria-label="BreathePop iPhone Duo preview">
+              <div class="iphone-screen">
+                <img id="hero-shot" src="/breathepop/assets/home.png" alt="BreathePop home screen with smiling BreatheBuddy, Box Reset and SOS Calm buttons, duration and pace controls, and breath game cards" />
+              </div>
+            </div>
+            <div class="screen-switcher" role="group" aria-label="Hero preview screen">
+              <button type="button" aria-pressed="true" data-src="/breathepop/assets/home.png" data-alt="BreathePop home screen with BreatheBuddy and breath game cards">Home</button>
+              <button type="button" aria-pressed="false" data-src="/breathepop/assets/box.png" data-alt="BreathePop Box Breathing session mid-hold with glowing orb and smiling BreatheBuddy">Box</button>
+              <button type="button" aria-pressed="false" data-src="/breathepop/assets/sigh.png" data-alt="BreathePop Cloud Sigh physiological sigh exhale blowing bubbles">Cloud Sigh</button>
+              <button type="button" aria-pressed="false" data-src="/breathepop/assets/bloom.png" data-alt="BreathePop Bloom Wave pastel lotus breathing visualizer">Bloom</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="banner-strip" aria-label="Key highlights">
+          <div>
+            <div class="banner-metric-label">Steady Reset</div>
+            <div class="banner-metric-value">Box Breathing</div>
+            <p class="banner-metric-desc">Trace a glowing rainbow square with adjustable 3s, 4s, or 5s sides to quiet racing thoughts.</p>
+          </div>
+          <div>
+            <div class="banner-metric-label">Fastest Relief</div>
+            <div class="banner-metric-value">Cloud Sigh</div>
+            <p class="banner-metric-desc">Physiological double inhale plus a long bubble-blowing exhale to dial down sudden stress spikes.</p>
+          </div>
+          <div>
+            <div class="banner-metric-label">Here &amp; Now</div>
+            <div class="banner-metric-value">5-4-3-2-1 Hunt</div>
+            <p class="banner-metric-desc">Pop colorful sensory bubbles as you spot things you see, touch, hear, smell, and taste.</p>
+          </div>
+          <div>
+            <div class="banner-metric-label">Zero Pressure</div>
+            <div class="banner-metric-value">Calm Garden</div>
+            <p class="banner-metric-desc">Earn Calm Drops, grow blooms, and unlock hats for BreatheBuddy—never lose progress for missing a day.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tour" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">App Tour · Real iOS Screens</div>
+          <h2>Colorful visuals that guide your breath without clutter.</h2>
+          <p>Click through real screenshots captured on iPhone Duo to explore every guided session and reward screen.</p>
+        </div>
+
+        <div class="tour-layout">
+          <div class="tour-steps" role="tablist" aria-label="BreathePop screens">
+            <button type="button" class="tour-step" role="tab" aria-selected="true"
+              data-src="/breathepop/assets/home.png"
+              data-alt="BreathePop home screen with BreatheBuddy, Box Reset, SOS Calm, duration and pace controls, and breath game cards"
+              data-eyebrow="Screen 01 · Home"
+              data-caption="Pick a duration (1m to open flow) and pace (Gentle, Classic, or Deep), start a quick Box Reset, or jump straight into the SOS Calm Kit whenever overwhelm hits.">
+              <div class="tour-step-head">
+                <span class="tour-step-num">01 · Home</span>
+                <span class="tour-step-tag">One-tap reset</span>
+              </div>
+              <h3>Fast access to Box Reset &amp; SOS Calm</h3>
+              <p>Friendly pastel cards let you choose the right rhythm immediately without scrolling through menus or paywalls.</p>
+            </button>
+
+            <button type="button" class="tour-step" role="tab" aria-selected="false"
+              data-src="/breathepop/assets/box.png"
+              data-alt="Box Breathing session mid-hold with a glowing yellow orb on the top edge and smiling BreatheBuddy"
+              data-eyebrow="Screen 02 · Box Breathing (4·4·4·4)"
+              data-caption="A glowing star-orb glides along each candy-colored edge as BreatheBuddy puffs up on the inhale, squints warmly on the holds, and sighs back down on the exhale.">
+              <div class="tour-step-head">
+                <span class="tour-step-num">02 · Box Breathing</span>
+                <span class="tour-step-tag">4·4·4·4</span>
+              </div>
+              <h3>Trace the glowing rainbow square</h3>
+              <p>Switch cleanly between Gentle (3s), Classic (4s), and Deep (5s) right inside the session toolbar.</p>
+            </button>
+
+            <button type="button" class="tour-step" role="tab" aria-selected="false"
+              data-src="/breathepop/assets/sigh.png"
+              data-alt="Cloud Sigh physiological sigh exhale with rosy BreatheBuddy blowing bubbles inside a rainbow ring"
+              data-eyebrow="Screen 03 · Cloud Sigh (2+1·6)"
+              data-caption="A seamless dual-stage ring separates the main inhale from the extra top-up sip, then erupts in drifting pastel soap bubbles during the long slow exhale.">
+              <div class="tour-step-head">
+                <span class="tour-step-num">03 · Cloud Sigh</span>
+                <span class="tour-step-tag">Double inhale</span>
+              </div>
+              <h3>Blow bubbles through a long exhale</h3>
+              <p>Modeled on the physiological sigh for fast down-regulation when panic or chest tightness spikes.</p>
+            </button>
+
+            <button type="button" class="tour-step" role="tab" aria-selected="false"
+              data-src="/breathepop/assets/bloom.png"
+              data-alt="Bloom Wave coherent breathing with expanding pastel lotus petals"
+              data-eyebrow="Screen 04 · Bloom Wave (5.5·5.5)"
+              data-caption="Eight pastel lotus petals bloom open and fold shut in a smooth cosine wave with zero breath holds—ideal when pauses feel tight or uncomfortable.">
+              <div class="tour-step-head">
+                <span class="tour-step-num">04 · Bloom Wave</span>
+                <span class="tour-step-tag">No holds</span>
+              </div>
+              <h3>Continuous petal rhythm</h3>
+              <p>Smooth coherent breathing tuned for steady heart-rate harmony with soft rising and falling synth chords.</p>
+            </button>
+
+            <button type="button" class="tour-step" role="tab" aria-selected="false"
+              data-src="/breathepop/assets/grounding.png"
+              data-alt="5-4-3-2-1 Hunt sensory grounding game with five tappable blue bubbles"
+              data-eyebrow="Screen 05 · 5-4-3-2-1 Hunt"
+              data-caption="Walk through sight, touch, hearing, smell, and taste at your own pace. Every bubble pop plays an ascending chime and haptic tap until you feel anchored.">
+              <div class="tour-step-head">
+                <span class="tour-step-num">05 · Grounding</span>
+                <span class="tour-step-tag">Interactive</span>
+              </div>
+              <h3>Pop bubbles as you notice your senses</h3>
+              <p>A tactile treasure hunt that gently interrupts looping thoughts and brings attention back to the room.</p>
+            </button>
+
+            <button type="button" class="tour-step" role="tab" aria-selected="false"
+              data-src="/breathepop/assets/garden.png"
+              data-alt="Calm Garden screen showing level progress, Calm Drops, cycles, and Buddy Wardrobe accessories"
+              data-eyebrow="Screen 06 · Calm Garden &amp; Wardrobe"
+              data-caption="Every finished session adds Calm Drops, grows blooms for each technique, and unlocks cozy accessories like the Sprout, Daisy Hat, Star Crown, and Sun Halo.">
+              <div class="tour-step-head">
+                <span class="tour-step-num">06 · Calm Garden</span>
+                <span class="tour-step-tag">Rewards</span>
+              </div>
+              <h3>Cozy progress that never resets</h3>
+              <p>No streaks to break and no timers counting against you—just a growing meadow and customizable friend.</p>
+            </button>
+          </div>
+
+          <div class="phone-stage">
+            <button id="tour-toggle" type="button" class="playback" aria-controls="tour-shot" hidden>
+              <svg width="24" height="24" viewBox="0 0 34 34" fill="currentColor" aria-hidden="true">
+                <path class="play" d="M13.5 10.5 24 17l-10.5 6.5Z" />
+                <path class="pause" d="M12 11h3.6v12H12zm6.4 0H22v12h-3.6z" />
+              </svg>
+              <span>Play tour</span>
+            </button>
+            <div class="iphone-frame">
+              <div class="iphone-screen">
+                <img id="tour-shot" src="/breathepop/assets/home.png" alt="BreathePop home screen with BreatheBuddy, Box Reset, SOS Calm, duration and pace controls, and breath game cards" />
+              </div>
+            </div>
+            <div class="tour-caption-card" aria-live="polite">
+              <div class="eyebrow" id="tour-caption-eyebrow">Screen 01 · Home</div>
+              <p id="tour-caption-text">Pick a duration (1m to open flow) and pace (Gentle, Classic, or Deep), start a quick Box Reset, or jump straight into the SOS Calm Kit whenever overwhelm hits.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="techniques" class="section">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Built-In Breathwork Library</div>
+          <h2>Five evidence-based tools plus a one-tap SOS kit.</h2>
+          <p>Different anxious moments call for different rhythms. Pick the visual and pace that feels safest right now.</p>
+        </div>
+
+        <div class="cards-3">
+          <article class="card">
+            <span class="technique-chip chip-box">4 · 4 · 4 · 4</span>
+            <h3>Box Breathing</h3>
+            <p>Even inhale, hold, exhale, and rest edges around a rainbow square—great for refocusing during work stress or overwhelm.</p>
+          </article>
+          <article class="card">
+            <span class="technique-chip chip-sigh">2+1 · 6</span>
+            <h3>Cloud Sigh</h3>
+            <p>A quick double inhale followed by a long sighing exhale to offload CO₂ and trigger a rapid nervous-system reset.</p>
+          </article>
+          <article class="card">
+            <span class="technique-chip chip-478">4 · 7 · 8</span>
+            <h3>4-7-8 Lantern</h3>
+            <p>Expanding sunlit rings and orbiting fireflies during the hold, with a gentler <strong>4·4·6</strong> option if 7 seconds feels too long.</p>
+          </article>
+          <article class="card">
+            <span class="technique-chip chip-bloom">5.5 · 5.5</span>
+            <h3>Bloom Wave</h3>
+            <p>Hold-free coherent breathing guided by an eight-petal lotus flower for smooth, unhurried grounding and sleep wind-downs.</p>
+          </article>
+          <article class="card">
+            <span class="technique-chip chip-hunt">SENSORY GAME</span>
+            <h3>5-4-3-2-1 Hunt</h3>
+            <p>Interactive bubble-popping grounding exercise stepping through sight, touch, sound, smell, and taste at your own speed.</p>
+          </article>
+          <article class="card">
+            <span class="technique-chip chip-sos">RESCUE SHEET</span>
+            <h3>SOS Calm Kit</h3>
+            <p>Instant reassurance, direct launchers to the fastest calming modes, and 988 / 741741 crisis lifeline details in one calm sheet.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="craft" class="section section-alt">
+      <div class="container">
+        <div class="section-header">
+          <div class="eyebrow">Native SwiftUI &amp; Privacy</div>
+          <h2>Lightweight, adaptive, and completely yours.</h2>
+          <p>Zero dependencies, zero external audio assets, and zero tracking—built with native Apple frameworks and MIT licensed.</p>
+        </div>
+
+        <div class="cards-4">
+          <div class="card">
+            <div class="craft-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+            </div>
+            <h3>Procedural Synth Audio</h3>
+            <p>Real-time <code>AVAudioSourceNode</code> chords swell on inhales, soften on holds, and chime playfully on bubble pops.</p>
+          </div>
+          <div class="card">
+            <div class="craft-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 3v14"/><path d="M8 21h8"/></svg>
+            </div>
+            <h3>Adaptive Layouts</h3>
+            <p>Scales dynamically across compact iPhone screens, foldable iPhone Duo cover/inner displays, and iPad split widths.</p>
+          </div>
+          <div class="card">
+            <div class="craft-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h3>100% On-Device</h3>
+            <p>Progress, blooms, and wardrobe unlocks live in local <code>UserDefaults</code>. No sign-in, analytics, or network access.</p>
+          </div>
+          <div class="card">
+            <div class="craft-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2 2"/></svg>
+            </div>
+            <h3>Free &amp; MIT Licensed</h3>
+            <p>Open the Xcode project and run on iOS 18+ with zero subscriptions, paywalls, or third-party packages.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container footer-inner">
+      <div class="brand" style="font-size: 0.94rem;">
+        <img class="brand-icon" src="/breathepop/assets/icon-256.png" alt="" width="28" height="28" style="width: 28px; height: 28px; border-radius: 7px;" />
+        <span>BreathePop · Playful Breathwork &amp; Grounding</span>
+      </div>
+      <div class="footer-links">
+        <a href="/bugchaser">Bug Chaser</a>
+        <a href="/kerncarefinder">Kern Care Finder</a>
+        <a href="/billcollector">Bill Collector</a>
+        <a href="/galleriauploader">Galleria Uploader</a>
+        <a href="/">cmgarcia.com</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      const heroShot = document.getElementById("hero-shot");
+      const heroButtons = Array.from(document.querySelectorAll(".screen-switcher button"));
+
+      heroButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          heroShot.src = btn.dataset.src;
+          heroShot.alt = btn.dataset.alt;
+          heroButtons.forEach(function (b) { b.setAttribute("aria-pressed", String(b === btn)); });
+        });
+      });
+
+      const steps = Array.from(document.querySelectorAll(".tour-step"));
+      const tourShot = document.getElementById("tour-shot");
+      const tourFrame = tourShot.closest(".iphone-frame");
+      const tourToggle = document.getElementById("tour-toggle");
+      const caption = document.getElementById("tour-caption-text");
+      const eyebrow = document.getElementById("tour-caption-eyebrow");
+      const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let current = 0;
+      let timer;
+
+      function setTourPlaying(playing) {
+        clearInterval(timer);
+        timer = null;
+        tourToggle.classList.toggle("playing", playing);
+        tourToggle.querySelector("span").textContent = playing ? "Pause tour" : "Play tour";
+        if (playing) timer = setInterval(function () { selectStep((current + 1) % steps.length); }, 4500);
+      }
+
+      function selectStep(index) {
+        const step = steps[index];
+        const direction = index > current ? 1 : -1;
+        current = index;
+        steps.forEach(function (btn) { btn.setAttribute("aria-selected", String(btn === step)); });
+        const next = new Image();
+        next.onload = function () {
+          if (index !== current || tourShot.src === next.src) return;
+          const previous = tourShot.cloneNode();
+          previous.removeAttribute("id");
+          previous.alt = "";
+          tourShot.src = next.src;
+          tourShot.alt = step.dataset.alt;
+          eyebrow.textContent = step.dataset.eyebrow;
+          caption.textContent = step.dataset.caption;
+          if (motion.matches || !tourShot.animate) return;
+          previous.style.cssText = "position:absolute;inset:0;pointer-events:none";
+          tourShot.after(previous);
+          const slide = previous.animate([
+            { transform: "translateX(0)", opacity: 1 },
+            { transform: "translateX(" + (-direction * 22) + "%)", opacity: 0 }
+          ], { duration: 320, easing: "ease-out" });
+          slide.onfinish = function () { previous.remove(); };
+        };
+        next.onerror = function () { setTourPlaying(false); };
+        next.src = step.dataset.src;
+      }
+
+      steps.forEach(function (btn, index) {
+        btn.addEventListener("click", function () {
+          setTourPlaying(false);
+          selectStep(index);
+        });
+      });
+      tourToggle.hidden = false;
+      tourToggle.addEventListener("click", function () {
+        setTourPlaying(!timer);
+        if (timer) selectStep((current + 1) % steps.length);
+      });
+
+      if ("IntersectionObserver" in window) {
+        new IntersectionObserver(function (entries) {
+          if (!entries[0].isIntersecting) setTourPlaying(false);
+        }).observe(tourFrame);
+      }
+      document.addEventListener("visibilitychange", function () {
+        if (document.hidden) setTourPlaying(false);
+      });
+      motion.addEventListener("change", function () {
+        if (motion.matches) setTourPlaying(false);
+      });
+    })();
+  </script>
+</body>
+</html>
