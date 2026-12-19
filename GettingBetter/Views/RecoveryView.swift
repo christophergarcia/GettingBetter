@@ -108,9 +108,7 @@ struct GoalEditor: View {
                         if goal.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                             goal.title = L(goal.category.rawValue)
                         }
-                        journal.put(goal, in: \.goals)
-                        journal.selected = goal.id
-                        journal.data.welcomed = true
+                        journal.saveJourney(goal)
                         dismiss()
                     }
                 }

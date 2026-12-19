@@ -6,7 +6,18 @@ func L(_ key: String) -> String {
 }
 
 @MainActor @Observable final class Journal {
-    var data: Archive { didSet { save() } }
+    // Publish a finished value. Mutating data.revision in data's didSet re-entered
+    // Observation's modify accessor and crashed optimized builds on the first save.
+    private var snapshot: Archive
+    var data: Archive {
+        get { snapshot }
+        set {
+            var next = newValue
+            next.revision = UUID()
+            snapshot = next
+            save()
+        }
+    }
     private(set) var failure = false
     private(set) var readable = false
     let vault: Vault
@@ -14,13 +25,12 @@ func L(_ key: String) -> String {
     var destination = Destination.garden
     var selected: UUID?
     private(set) var preview = false
-    private var writing = false
     var active: RecoveryGoal? {
         data.goals.first { $0.id == selected } ?? data.goals.first
     }
     init(vault: Vault = .local) {
         self.vault = vault
-        data = Archive()
+        snapshot = Archive()
         #if DEBUG
             if let sample = ProcessInfo.processInfo.environment["GARDEN_TEST_DAYS"], let days = Int(sample) {
                 preview = true
@@ -37,36 +47,46 @@ func L(_ key: String) -> String {
             }
         #endif
         do {
-            data = try vault.open()
+            snapshot = try vault.open()
             readable = true
         } catch { failure = true }
     }
     func adopt(_ value: Archive) throws {
         guard readable && !preview else { throw CocoaError(.fileWriteNoPermission) }
         try vault.write(value)
-        writing = true
-        data = value
+        snapshot = value
         selected = nil
-        writing = false
         failure = false
     }
 
     func save() {
-        guard !writing else { return }
-        writing = true
-        defer { writing = false }
         guard readable && !preview else { return }
         do {
-            data.revision = UUID()
-            try vault.write(data)
+            try vault.write(snapshot)
             failure = false
         } catch { failure = true }
     }
     func put<T: Identifiable>(_ item: T, in key: WritableKeyPath<Archive, [T]>) {
-        if let i = data[keyPath: key].firstIndex(where: { $0.id == item.id }) {
-            data[keyPath: key][i] = item
+        var next = snapshot
+        next.upsert(item, in: key)
+        data = next
+    }
+
+    func saveJourney(_ goal: RecoveryGoal) {
+        var next = snapshot
+        next.upsert(goal, in: \.goals)
+        next.welcomed = true
+        data = next
+        selected = goal.id
+    }
+}
+
+private extension Archive {
+    mutating func upsert<T: Identifiable>(_ item: T, in key: WritableKeyPath<Archive, [T]>) {
+        if let i = self[keyPath: key].firstIndex(where: { $0.id == item.id }) {
+            self[keyPath: key][i] = item
         } else {
-            data[keyPath: key].append(item)
+            self[keyPath: key].append(item)
         }
     }
 }

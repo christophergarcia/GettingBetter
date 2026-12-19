@@ -19,3 +19,7 @@ December 19, 2026, Xcode 27.3. Generic iOS simulator and unsigned generic iOS Re
 - [ ] Sign and provision, validate the private CloudKit database between devices including conflicts and removal. Review whole-archive performance with many photos.
 - [ ] Verify physical frame rate, authentication, preview concealment, notifications, full export and share destinations, iOS 18 and additional Duo configurations. Complete VoiceOver, increased contrast and Reduce Motion walkthroughs.
 - [ ] Obtain qualified clinical and Spanish review and follow the [release checklist](Docs/RELEASE.md). Nothing published or pushed.
+
+## Device follow-up • December 19, 2026
+
+Build 3 crashed during the first journey save. Both device reports and the pre-fix optimized model test failed in Journal’s observation accessor. Replaced the reentrant revision update with a completed snapshot and one write for the goal and onboarding state. Tests/run.sh now uses Swift optimization and checks first save, edits and revision preservation. Both the original reproducer and the expanded test suite passed. A separate Release XCTest on a fresh iPhone Duo simulator selected a past date, saved, watered and relaunched. The persisted fixture matched the selected date and contained one goal and one watering. Local-only development build 4 was installed in place and verified in the device app list. Real phone save confirmation remains open. The development profile does not include CloudKit.
