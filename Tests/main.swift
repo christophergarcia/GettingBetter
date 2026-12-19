@@ -69,3 +69,12 @@ func verifyGrowth() {
     print("All garden thresholds, leap date, DST, minutes and setback passed")
 }
 verifyGrowth()
+let observations = (0..<10).map { i -> DailyCheckIn in
+    let when = Date().addingTimeInterval(-Double(i)*86400.0)
+    return DailyCheckIn(id:UUID(),date:when,mood:i<5 ? .steady:.heavy,
+                 urgeLevel:i<5 ? 8:2,haltFlags:i<5 ? [.tired] : [],gratitudeNote:"")
+}
+precondition(Insights(entries:Array(observations.prefix(9))).association == nil)
+precondition(Insights(entries:observations).comparison?.recent == 4)
+precondition(Insights(entries:observations).association == .tired)
+print("Insight thresholds and comparison passed")

@@ -6,7 +6,7 @@ Local work only. Preserve MIT, com.cmgarcia.gettingbetter and iOS 18. Baseline b
 - [x] 2. RealityKit prototype. Built and inspected on iPhone 16e simulator. XCTest drag, pinch and water passed, attachment shows rotation, zoom and water.
 - [x] 3. Growth rules and scene, goal plots, private keepsake and remembrance editor. Simulator build and all threshold tests pass. Beginning and two-year views inspected. Wire editor into new navigation in step 4.
 - [x] 4. Four tabs, onboarding, modes, journeys, history and plan. Production reads the archive. Simulator build, day-zero, year-one and Duo primary display 20-year views inspected. Fixed truncated toolbar title. Replacing legacy tool and check-in screens in steps 5–6.
-- [ ] 5. Check-ins and insights
+- [x] 5. Check-ins and insights. Threshold and comparison tests passed. Two same-day quick entries plus calendar lookup took 15.3 seconds in XCTest. Simulator suite 2 of 2 passed.
 - [ ] 6. Tools, support and evidence
 - [ ] 7. Milestones, anonymous artwork and reminders
 - [ ] 8. Privacy, accessibility, sync and localization

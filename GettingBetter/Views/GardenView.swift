@@ -4,6 +4,7 @@ struct GardenView: View {
     @Environment(Journal.self) private var journal
     @Environment(\.dynamicTypeSize) private var type
     @State private var relax = false
+    @State private var check = false
     @State private var editing: RecoveryGoal?
     @State private var keep: Keepsake?
     @State private var selection = ""
@@ -44,6 +45,7 @@ struct GardenView: View {
             }
         }
         .fullScreenCover(isPresented:$relax) { Relax() }
+        .sheet(isPresented:$check) { CheckInSheet() }
         .sheet(item:$editing) { GoalEditor(goal:$0) }
         .sheet(item:$keep) { KeepsakeEditor(item:$0) }
     }
@@ -119,7 +121,8 @@ struct GardenView: View {
             NavigationLink { MyPlan() } label: {
                 Label(L("I’m struggling now"),systemImage:"heart.fill").frame(maxWidth:.infinity,minHeight:28)
             }.buttonStyle(.borderedProminent).tint(Color(hex:0x983E54)).accessibilityIdentifier("support")
-            Button { keep = Keepsake() } label: { Label(L("Add a keepsake"),systemImage:"camera.macro") }
+            Button { check = true } label: { Label(L("Check in"),systemImage:"sun.max.fill") }
+                .accessibilityIdentifier("checkIn")
                 .frame(minHeight:44)
         }
     }

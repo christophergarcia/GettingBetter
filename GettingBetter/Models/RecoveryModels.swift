@@ -199,21 +199,22 @@ enum HALTFlag: String, CaseIterable, Identifiable, Codable {
 struct DailyCheckIn: Codable, Identifiable, Equatable {
     let id: UUID
     let date: Date
-    let mood: MoodRating
-    let urgeLevel: Int // 0...10
+    let mood: MoodRating?
+    let urgeLevel: Int? // 0...10
     let haltFlags: [HALTFlag]
     let gratitudeNote: String
+    var emotions: [String]?
+    var influence: String?
 }
 
 struct UrgeSurfLog: Codable, Identifiable, Equatable {
     let id: UUID
     let date: Date
     let durationSeconds: Int
-    let intensityBefore: Int // 1...10
-    let intensityAfter: Int // 1...10
+    let intensityBefore: Int? // 1...10
+    let intensityAfter: Int? // 1...10
     let bodySensation: String
 
-    var drop: Int { intensityBefore - intensityAfter }
 }
 
 struct IfThenPlan: Codable, Identifiable, Equatable {

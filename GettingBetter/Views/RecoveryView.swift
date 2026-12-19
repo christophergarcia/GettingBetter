@@ -19,6 +19,7 @@ struct Journey: View {
     @State private var editing: RecoveryGoal?
     var body: some View {
         List {
+            NavigationLink { History() } label: { Label(L("Insights"),systemImage:"chart.xyaxis.line") }
             Button { editing = RecoveryGoal(title:"",category:.custom) } label: {
                 Label(L("Add journey"),systemImage:"plus.circle.fill")
             }
