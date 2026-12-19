@@ -6,6 +6,8 @@
 <p align="center">A playful, colorful iOS breathwork and grounding app for moments of anxiety or overwhelm. Built with SwiftUI, soft procedural audio, gentle haptics, and zero pressure.</p>
 
 <p align="center">
+  <a href="https://cmgarcia.com/breathepop/">Product page</a> ·
+  <a href="https://cmgarcia.com/breathepop/#tour">App tour</a> ·
   <a href="https://cmgarcia.com/">Christopher Garcia</a>
 </p>
 
