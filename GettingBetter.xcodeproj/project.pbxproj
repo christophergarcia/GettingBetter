@@ -6,6 +6,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		550D43C138AC7F239A4E7821 /* Archive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18C4636EF88127B9FF5E0A5C /* Archive.swift */; };
 		468C8AC1B3F0720D24D47305 /* GettingBetterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB2322F06546538A9B8C29CF /* GettingBetterApp.swift */; };
 		FEBD835DE3F9EF470A46D712 /* BreathTechnique.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1407D02B281922BEF60A7A94 /* BreathTechnique.swift */; };
 		78450F0649E37BF698560BDF /* RecoveryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADD59A0777F62B2FC4011E2 /* RecoveryModels.swift */; };
@@ -32,6 +33,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		18C4636EF88127B9FF5E0A5C /* Archive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Archive.swift"; path = "GettingBetter/Models/Archive.swift"; sourceTree = SOURCE_ROOT; };
 		DB2322F06546538A9B8C29CF /* GettingBetterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GettingBetterApp.swift"; path = "GettingBetter/GettingBetterApp.swift"; sourceTree = SOURCE_ROOT; };
 		1407D02B281922BEF60A7A94 /* BreathTechnique.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BreathTechnique.swift"; path = "GettingBetter/Models/BreathTechnique.swift"; sourceTree = SOURCE_ROOT; };
 		BADD59A0777F62B2FC4011E2 /* RecoveryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecoveryModels.swift"; path = "GettingBetter/Models/RecoveryModels.swift"; sourceTree = SOURCE_ROOT; };
@@ -81,6 +83,7 @@
 			isa = PBXGroup;
 			children = (
 				DB2322F06546538A9B8C29CF /* GettingBetterApp.swift */,
+				18C4636EF88127B9FF5E0A5C /* Archive.swift */,
 				1407D02B281922BEF60A7A94 /* BreathTechnique.swift */,
 				BADD59A0777F62B2FC4011E2 /* RecoveryModels.swift */,
 				E71040910B5BB68C19F76492 /* ProgressStore.swift */,
@@ -174,6 +177,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				468C8AC1B3F0720D24D47305 /* GettingBetterApp.swift in Sources */,
+				550D43C138AC7F239A4E7821 /* Archive.swift in Sources */,
 				FEBD835DE3F9EF470A46D712 /* BreathTechnique.swift in Sources */,
 				78450F0649E37BF698560BDF /* RecoveryModels.swift in Sources */,
 				7ABBFBCF6AAE840CA3A6FB65 /* ProgressStore.swift in Sources */,

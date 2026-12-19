@@ -1,0 +1,15 @@
+# Getting Better • development status
+
+Local work only. Preserve MIT, com.cmgarcia.gettingbetter and iOS 18. Baseline b94fed1 on main used five tabs, defaults, limited histories, seeded a sample goal, and rewarded activity with drops and accessories on a 2D canvas. Xcode 27.3 simulator baseline built with missing Combine imports and an App Intents metadata notice.
+
+- [x] 1. Foundation. Protected versioned file and legacy importer. Tests/run.sh exercises migration, corruption, deduplication and retained history. Simulator build succeeds after adding Combine. Switch production reads when replacing the old UI, to avoid parallel stores.
+- [ ] 2. Interactive RealityKit prototype
+- [ ] 3. Garden progression, motivations and remembrance
+- [ ] 4. Garden-first navigation, onboarding and tracking
+- [ ] 5. Check-ins and insights
+- [ ] 6. Tools, support and evidence
+- [ ] 7. Milestones, anonymous artwork and reminders
+- [ ] 8. Privacy, accessibility, sync and localization
+- [ ] 9. Verification, website, documentation and release preparation
+
+Release gates include physical FPS, biometric and iCloud checks, signing, assistive technology testing and qualified review of health content and Spanish. No publication authorized.

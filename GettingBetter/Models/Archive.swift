@@ -1,0 +1,130 @@
+import Foundation
+
+struct Practice: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var techniqueRaw: String
+    var date = Date()
+    var cyclesCompleted: Int
+    var durationSeconds: Int
+    var reflections: [String]?
+}
+
+struct Keepsake: Codable, Identifiable, Equatable {
+    var id = UUID()
+    var name = ""
+    var object = "Rose"
+    var note = ""
+    var photo: Data?
+    var memorial = false
+    var goal: UUID?
+    var showInPause = true
+}
+
+struct Archive: Codable, Equatable {
+    var version = 1
+    var revision = UUID()
+    var goals: [RecoveryGoal] = []
+    var checkIns: [DailyCheckIn] = []
+    var urgeLogs: [UrgeSurfLog] = []
+    var recentSessions: [Practice] = []
+    var reasonsWhy: [String] = []
+    var warningSigns: [String] = []
+    var ifThenPlans: [IfThenPlan] = []
+    var safeContacts: [SafeContact] = []
+    var keepsakes: [Keepsake] = []
+    var soundEnabled = false
+    var hapticsEnabled = true
+    var quiet = false
+    var discreet = false
+    var welcomed = false
+    var calmDrops = 0
+    var selectedAccessory = ""
+    var discoveries: [String] = []
+    var totalCycles = 0
+    var totalMinutes = 0
+    var sessionCount = 0
+    var waterCount = 0
+    var countsByTechnique: [String:Int] = [:]
+
+    static let oldKeys = ["goals", "checkIns", "urgeLogs", "recentSessions", "reasonsWhy", "warningSigns", "ifThenPlans", "safeContacts", "soundEnabled", "hapticsEnabled", "calmDrops", "selectedAccessory", "totalCycles", "totalMinutes", "sessionCount", "waterCount", "countsByTechnique"]
+
+    static func legacy(_ defaults: UserDefaults) throws -> Self {
+        var archive = Self()
+        func field<T: Decodable>(_ key: String, _ value: inout T) throws {
+            guard let stored = defaults.object(forKey: "gb_" + key) else { return }
+            if let bytes = stored as? Data {
+                value = try JSONDecoder().decode(T.self, from: bytes)
+            } else if let typed = stored as? T {
+                value = typed
+            } else { throw CocoaError(.coderReadCorrupt) }
+
+        }
+        try field("goals", &archive.goals)
+        try field("checkIns", &archive.checkIns)
+        try field("urgeLogs", &archive.urgeLogs)
+        try field("recentSessions", &archive.recentSessions)
+        try field("reasonsWhy", &archive.reasonsWhy)
+        try field("warningSigns", &archive.warningSigns)
+        try field("ifThenPlans", &archive.ifThenPlans)
+        try field("safeContacts", &archive.safeContacts)
+        try field("soundEnabled", &archive.soundEnabled)
+        try field("hapticsEnabled", &archive.hapticsEnabled)
+        try field("calmDrops", &archive.calmDrops)
+        try field("selectedAccessory", &archive.selectedAccessory)
+        try field("totalCycles", &archive.totalCycles)
+        try field("totalMinutes", &archive.totalMinutes)
+        try field("sessionCount", &archive.sessionCount)
+        try field("waterCount", &archive.waterCount)
+        try field("countsByTechnique", &archive.countsByTechnique)
+        archive.welcomed = !archive.goals.isEmpty
+        if archive.calmDrops > 0 { archive.discoveries.append("Dew lantern") }
+        for item in BuddyAccessory.allCases where item != .none {
+            if item.requiredDrops <= archive.calmDrops || item.rawValue == archive.selectedAccessory {
+                archive.discoveries.append(item.title)
+            }
+        }
+        return archive
+    }
+}
+
+struct Vault {
+    let file: URL
+    let defaults: UserDefaults
+    static let local = Vault(file: URL.applicationSupportDirectory.appending(path: "Garden/history.json"),
+                             defaults: .standard)
+
+    static func decode(_ data: Data) throws -> Archive {
+        let value = try JSONDecoder().decode(Archive.self, from: data)
+        guard value.version == 1 else { throw CocoaError(.coderInvalidValue) }
+        return value
+    }
+
+    func write(_ value: Archive) throws {
+        var directory = file.deletingLastPathComponent()
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        #if os(iOS)
+        var attributes = URLResourceValues()
+        attributes.isExcludedFromBackup = true
+        try directory.setResourceValues(attributes)
+        #endif
+        try JSONEncoder().encode(value).write(to: file, options: [.atomic, .completeFileProtection])
+    }
+
+    func open() throws -> Archive {
+        let value: Archive
+        if FileManager.default.fileExists(atPath: file.path) {
+            value = try Self.decode(Data(contentsOf: file))
+        } else {
+            value = try Archive.legacy(defaults)
+            try write(value)
+            guard try Self.decode(Data(contentsOf: file)) == value else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+        }
+        // A verified protected copy supersedes the less private defaults.
+        for key in Archive.oldKeys {
+            defaults.removeObject(forKey: "gb_" + key)
+        }
+        return value
+    }
+}
