@@ -85,3 +85,37 @@ for tool in Exercise.allCases {
     if ![.halt,.breathe].contains(tool) { precondition(!guide.prompts.isEmpty && guide.prompts.count <= 5) }
 }
 print("12 tool definitions and reference formats passed")
+
+@MainActor func verifyJournal() throws {
+    let name = UUID().uuidString
+    let defaults = UserDefaults(suiteName:name)!
+    let dir = FileManager.default.temporaryDirectory.appending(path:name)
+    defer {
+        defaults.removePersistentDomain(forName:name)
+        try? FileManager.default.removeItem(at:dir)
+    }
+    let vault = Vault(file:dir.appending(path:"journal.json"),defaults:defaults)
+    let journal = Journal(vault:vault)
+    precondition(journal.readable && journal.data.goals.isEmpty)
+    var first = RecoveryGoal(title:"First",category:.anxiety)
+    precondition(first.tracking == .gentle)
+    first.startDate = Date(timeIntervalSinceReferenceDate:123456789)
+    journal.put(first,in:\.goals)
+    var second = RecoveryGoal(title:"Second",category:.custom,startDate:Date().addingTimeInterval(-3800),includesTime:true)
+    second.mode = .cumulative
+    second.restart(at:Date(),trigger:"",kindness:"")
+    journal.put(second,in:\.goals)
+    journal.put(Keepsake(name:"A",photo:Data([1,2,3]),memorial:true),in:\.keepsakes)
+    for _ in 0..<2 {
+        journal.data.checkIns.append(DailyCheckIn(id:UUID(),date:Date(),mood:nil,urgeLevel:nil,haltFlags:[],gratitudeNote:"Test"))
+    }
+    let reopened = Journal(vault:vault)
+    precondition(reopened.data == journal.data && reopened.data.checkIns.count == 2)
+    precondition(reopened.data.goals[0].stage(at:Date()) == first.stage(at:Date()))
+    precondition(reopened.data.goals[1].stage(at:Date()) == 1 && second.accumulated >= 3800)
+    try reopened.adopt(Archive())
+    let blank = try vault.open()
+    precondition(blank.goals.isEmpty && blank.checkIns.isEmpty && blank.keepsakes.isEmpty)
+    print("Journal round trip, modes, photos, relaunch, multiple check-ins and erasure passed")
+}
+try MainActor.assumeIsolated { try verifyJournal() }

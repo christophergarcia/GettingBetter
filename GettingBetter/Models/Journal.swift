@@ -36,6 +36,16 @@ func L(_ key: String) -> String {
             readable = true
         } catch { failure = true }
     }
+    func adopt(_ value: Archive) throws {
+        guard readable && !preview else { throw CocoaError(.fileWriteNoPermission) }
+        try vault.write(value)
+        writing = true
+        data = value
+        selected = nil
+        writing = false
+        failure = false
+    }
+
     func save() {
         guard !writing else { return }
         writing = true

@@ -20,6 +20,7 @@ struct Settings: View {
         @Bindable var journal = journal
         Form {
             Reminders()
+            Privacy()
             Toggle(L("Sound"), isOn:$journal.data.soundEnabled)
             Toggle(L("Haptics"), isOn:$journal.data.hapticsEnabled)
             Toggle(L("Reduce stimulation"), isOn:$journal.data.quiet)

@@ -30,8 +30,9 @@ struct GardenView: View {
                             .frame(width: split ? proxy.size.width * 0.51 : nil,
                                    height: split ? max(336,proxy.size.height-48) : min(410, max(238,proxy.size.height*0.51)))
                         VStack(spacing:14) {
+                            if type.isAccessibilitySize || !journal.data.welcomed { actions }
                             if journal.data.welcomed { progress(context.date, land) } else { welcome }
-                            actions
+                            if !type.isAccessibilitySize && journal.data.welcomed { actions }
                             if !journal.data.discreet {
                                 ForEach(journal.data.keepsakes.filter { $0.goal == nil || $0.goal == journal.active?.id }) { k in
                                     Button { keep = k } label: { KeepsakeDetail(item:k).panel() }.buttonStyle(.plain)
@@ -48,6 +49,10 @@ struct GardenView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement:.topBarTrailing) {
+                if type.isAccessibilitySize {
+                    NavigationLink { Support() } label: { Label(L("I’m struggling now"),systemImage:"heart.fill") }
+                        .tint(Color(hex:0xB0495B))
+                }
                 Button { relax = true } label: { Label(L("Relax"),systemImage:"arrow.up.left.and.arrow.down.right") }
                 NavigationLink { Settings() } label: { Label(L("Settings"),systemImage:"gearshape") }
             }
@@ -98,6 +103,11 @@ struct GardenView: View {
             }.padding(12)
         }
         .clipShape(.rect(cornerRadius:30))
+        .accessibilityAction(named:L("Water")) {
+            journal.data.waterCount += 1
+            watered = true
+            feedback()
+        }
         .task(id:journal.data.waterCount) {
             try? await Task.sleep(for:.seconds(2))
             if !Task.isCancelled && watered { watered = false; selection = "" }
@@ -126,7 +136,7 @@ struct GardenView: View {
             if let goal = journal.active, !journal.data.discreet {
                 Text(goal.duration(date)).font(.title.bold())
                 Button { celebration = goal } label: {
-                    Label(L(Growth.labels[land.stage]),systemImage:"sparkles").font(.subheadline.bold())
+                    Label(L(Growth.labels[land.stage]),systemImage:"sparkles").font(.subheadline.bold()).frame(minHeight:44)
                 }.accessibilityIdentifier("celebrate")
             } else {
                 Text(L("Take a moment for yourself.")).foregroundStyle(.secondary)

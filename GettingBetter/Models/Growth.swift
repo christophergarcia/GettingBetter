@@ -28,7 +28,7 @@ enum Growth {
 }
 
 extension RecoveryGoal {
-    var tracking: Tracking { mode ?? .consecutive }
+    var tracking: Tracking { mode ?? (category.sensitive ? .gentle : .consecutive) }
     var accumulated: TimeInterval { bankedSeconds ?? Double(bankedDays) * 86400 }
     func gardenStart(calendar: Calendar = .current) -> Date {
         if includesTime { return startDate.addingTimeInterval(-accumulated) }
@@ -40,7 +40,7 @@ extension RecoveryGoal {
         let legacy = Growth.steps.enumerated().filter { i, _ in
             [1,1,3,7,14,30,90,180,365,730,1095,1825,3650,7300][i] <= longestRunDays
         }.count
-        return max(legacy, preservedStage ?? 0, Growth.stage(from: gardenStart(), to: now))
+        return max(preservedStage ?? legacy, Growth.stage(from: gardenStart(), to: now))
     }
     func years(at now: Date) -> Int {
         max(preservedYears ?? 0, Calendar.current.dateComponents([.year], from: gardenStart(), to: now).year ?? 0)

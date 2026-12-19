@@ -50,6 +50,7 @@ struct PracticeView: View {
                         }
                         ForEach(guide.prompts.indices,id:\.self) { i in
                             TextField(L(guide.prompts[i]),text:$answers[i],axis:.vertical)
+                                .accessibilityIdentifier("answer-\(i)")
                                 .lineLimit(exercise == .letter ? 6...20 : 2...8)
                                 .textFieldStyle(.roundedBorder)
                         }

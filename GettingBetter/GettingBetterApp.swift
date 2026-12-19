@@ -6,7 +6,7 @@ struct GettingBetterApp: App {
     var body: some Scene {
         WindowGroup {
             if journal.readable {
-                ContentView()
+                ProtectedRoot()
                     .environment(journal)
                     .fontDesign(.rounded)
                     .tint(.fern)

@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		4A87DF6AF6E323B1EF457424 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 5FB04BE3EAA2FE2119F1CBC4 /* Localizable.xcstrings */; };
+		E202A3C7BBA804C9AED140AA /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 390BA20E6620C65BE7DE80DC /* InfoPlist.xcstrings */; };
+		4E0A26931A731347DB5D834C /* Privacy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 487A01539E6E7DCCC596B2CE /* Privacy.swift */; };
+		4750095993EA656863290D75 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B79A7C63CCB8D0C2741817A7 /* PrivacyInfo.xcprivacy */; };
+		BFCEA87EAC756D503500D903 /* CloudMirror.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE269DDBF6E4BB37384AEC24 /* CloudMirror.swift */; };
 		26F73DA9D395E1459783EC9F /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9D41B48D93B56313E4D54DE /* Reminders.swift */; };
 		941D03DD486A9DCFBD8805F5 /* Celebration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAE754118A34D9F3A9FF55FC /* Celebration.swift */; };
 		B6C3D39F7020700D2D7DBB51 /* Support.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FB4684277E98F911FE43BC5 /* Support.swift */; };
@@ -45,6 +50,11 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		5FB04BE3EAA2FE2119F1CBC4 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = "Localizable.xcstrings"; path = "GettingBetter/Localizable.xcstrings"; sourceTree = SOURCE_ROOT; };
+		390BA20E6620C65BE7DE80DC /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = "InfoPlist.xcstrings"; path = "GettingBetter/InfoPlist.xcstrings"; sourceTree = SOURCE_ROOT; };
+		487A01539E6E7DCCC596B2CE /* Privacy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Privacy.swift"; path = "GettingBetter/Views/Privacy.swift"; sourceTree = SOURCE_ROOT; };
+		B79A7C63CCB8D0C2741817A7 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; name = "PrivacyInfo.xcprivacy"; path = "GettingBetter/PrivacyInfo.xcprivacy"; sourceTree = SOURCE_ROOT; };
+		CE269DDBF6E4BB37384AEC24 /* CloudMirror.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CloudMirror.swift"; path = "GettingBetter/CloudMirror.swift"; sourceTree = SOURCE_ROOT; };
 		D9D41B48D93B56313E4D54DE /* Reminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Reminders.swift"; path = "GettingBetter/Views/Reminders.swift"; sourceTree = SOURCE_ROOT; };
 		BAE754118A34D9F3A9FF55FC /* Celebration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Celebration.swift"; path = "GettingBetter/Views/Celebration.swift"; sourceTree = SOURCE_ROOT; };
 		9FB4684277E98F911FE43BC5 /* Support.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Support.swift"; path = "GettingBetter/Views/Support.swift"; sourceTree = SOURCE_ROOT; };
@@ -108,6 +118,11 @@
 			isa = PBXGroup;
 			children = (
 				DB2322F06546538A9B8C29CF /* GettingBetterApp.swift */,
+				5FB04BE3EAA2FE2119F1CBC4 /* Localizable.xcstrings */,
+				390BA20E6620C65BE7DE80DC /* InfoPlist.xcstrings */,
+				487A01539E6E7DCCC596B2CE /* Privacy.swift */,
+				B79A7C63CCB8D0C2741817A7 /* PrivacyInfo.xcprivacy */,
+				CE269DDBF6E4BB37384AEC24 /* CloudMirror.swift */,
 				D9D41B48D93B56313E4D54DE /* Reminders.swift */,
 				BAE754118A34D9F3A9FF55FC /* Celebration.swift */,
 				9FB4684277E98F911FE43BC5 /* Support.swift */,
@@ -241,6 +256,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				99810209AD4FE3320BC122AD /* Assets.xcassets in Resources */,
+				4A87DF6AF6E323B1EF457424 /* Localizable.xcstrings in Resources */,
+				E202A3C7BBA804C9AED140AA /* InfoPlist.xcstrings in Resources */,
+				4750095993EA656863290D75 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -252,6 +270,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				468C8AC1B3F0720D24D47305 /* GettingBetterApp.swift in Sources */,
+				4E0A26931A731347DB5D834C /* Privacy.swift in Sources */,
+				BFCEA87EAC756D503500D903 /* CloudMirror.swift in Sources */,
 				26F73DA9D395E1459783EC9F /* Reminders.swift in Sources */,
 				941D03DD486A9DCFBD8805F5 /* Celebration.swift in Sources */,
 				B6C3D39F7020700D2D7DBB51 /* Support.swift in Sources */,
@@ -331,6 +351,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+                CODE_SIGN_ENTITLEMENTS = GettingBetter/GettingBetter.entitlements;
 				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GettingBetter/Info.plist;
@@ -370,6 +391,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
+                CODE_SIGN_ENTITLEMENTS = GettingBetter/GettingBetter.entitlements;
 				CURRENT_PROJECT_VERSION = 2;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GettingBetter/Info.plist;

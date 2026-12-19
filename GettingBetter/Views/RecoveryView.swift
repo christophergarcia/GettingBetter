@@ -7,7 +7,8 @@ extension RecoveryGoal {
         if now.timeIntervalSince(anchor) < 60 { return L("Just beginning") }
         let format = DateComponentsFormatter()
         format.unitsStyle = .full
-        format.allowedUnits = [.year,.month,.day,.hour,.minute]
+        if !includesTime && Calendar.current.isDate(anchor,inSameDayAs:now) { return L("Just beginning") }
+        format.allowedUnits = includesTime ? [.year,.month,.day,.hour,.minute] : [.year,.month,.day]
         format.maximumUnitCount = 3
         format.zeroFormattingBehavior = .dropAll
         return format.string(from:anchor,to:now) ?? L("Just beginning")
