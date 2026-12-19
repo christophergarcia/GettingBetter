@@ -10,7 +10,7 @@ enum AppTab: Hashable {
 
 struct ContentView: View {
     @State private var store = ProgressStore()
-    @State private var selectedTab: AppTab = .home
+    @State private var selectedTab: AppTab = .garden
     @State private var activeTechnique: TechniqueKind?
     @State private var showSOS = false
     @State private var showCheckIn = false

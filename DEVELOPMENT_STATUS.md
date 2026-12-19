@@ -3,7 +3,7 @@
 Local work only. Preserve MIT, com.cmgarcia.gettingbetter and iOS 18. Baseline b94fed1 on main used five tabs, defaults, limited histories, seeded a sample goal, and rewarded activity with drops and accessories on a 2D canvas. Xcode 27.3 simulator baseline built with missing Combine imports and an App Intents metadata notice.
 
 - [x] 1. Foundation. Protected versioned file and legacy importer. Tests/run.sh exercises migration, corruption, deduplication and retained history. Simulator build succeeds after adding Combine. Switch production reads when replacing the old UI, to avoid parallel stores.
-- [ ] 2. Interactive RealityKit prototype
+- [x] 2. RealityKit prototype. Built and inspected on iPhone 16e simulator. XCTest drag, pinch and water passed, attachment shows rotation, zoom and water.
 - [ ] 3. Garden progression, motivations and remembrance
 - [ ] 4. Garden-first navigation, onboarding and tracking
 - [ ] 5. Check-ins and insights

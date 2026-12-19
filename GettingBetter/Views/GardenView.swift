@@ -39,14 +39,7 @@ struct GardenView: View {
                     }
 
                     // Living animated meadow!
-                    RecoveryGardenCanvas(
-                        bloomCount: store.gardenBloomCount,
-                        milestonesUnlocked: store.unlockedMilestonesCount,
-                        accessory: store.selectedAccessory,
-                        wateringBurst: watering,
-                        height: 240,
-                        showBuddy: true
-                    )
+                    CottageScene(land: Landscape(), water: store.waterCount).frame(height: 340).clipShape(RoundedRectangle(cornerRadius: 28))
 
                     // Playful Watering Can button
                     Button {
