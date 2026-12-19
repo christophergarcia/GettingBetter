@@ -45,9 +45,13 @@ struct Archive: Codable, Equatable {
     var totalMinutes = 0
     var sessionCount = 0
     var waterCount = 0
-    var countsByTechnique: [String:Int] = [:]
+    var countsByTechnique: [String: Int] = [:]
 
-    static let oldKeys = ["goals", "checkIns", "urgeLogs", "recentSessions", "reasonsWhy", "warningSigns", "ifThenPlans", "safeContacts", "soundEnabled", "hapticsEnabled", "calmDrops", "selectedAccessory", "totalCycles", "totalMinutes", "sessionCount", "waterCount", "countsByTechnique"]
+    static let oldKeys = [
+        "goals", "checkIns", "urgeLogs", "recentSessions", "reasonsWhy", "warningSigns", "ifThenPlans",
+        "safeContacts", "soundEnabled", "hapticsEnabled", "calmDrops", "selectedAccessory", "totalCycles",
+        "totalMinutes", "sessionCount", "waterCount", "countsByTechnique",
+    ]
 
     static func legacy(_ defaults: UserDefaults) throws -> Self {
         var archive = Self()
@@ -57,7 +61,9 @@ struct Archive: Codable, Equatable {
                 value = try JSONDecoder().decode(T.self, from: bytes)
             } else if let typed = stored as? T {
                 value = typed
-            } else { throw CocoaError(.coderReadCorrupt) }
+            } else {
+                throw CocoaError(.coderReadCorrupt)
+            }
 
         }
         try field("goals", &archive.goals)
@@ -91,8 +97,9 @@ struct Archive: Codable, Equatable {
 struct Vault {
     let file: URL
     let defaults: UserDefaults
-    static let local = Vault(file: URL.applicationSupportDirectory.appending(path: "Garden/history.json"),
-                             defaults: .standard)
+    static let local = Vault(
+        file: URL.applicationSupportDirectory.appending(path: "Garden/history.json"),
+        defaults: .standard)
 
     static func decode(_ data: Data) throws -> Archive {
         let value = try JSONDecoder().decode(Archive.self, from: data)
@@ -104,9 +111,9 @@ struct Vault {
         var directory = file.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         #if os(iOS)
-        var attributes = URLResourceValues()
-        attributes.isExcludedFromBackup = true
-        try directory.setResourceValues(attributes)
+            var attributes = URLResourceValues()
+            attributes.isExcludedFromBackup = true
+            try directory.setResourceValues(attributes)
         #endif
         try JSONEncoder().encode(value).write(to: file, options: [.atomic, .completeFileProtection])
     }
@@ -127,5 +134,17 @@ struct Vault {
             defaults.removeObject(forKey: "gb_" + key)
         }
         return value
+    }
+}
+
+enum SyncDecision: Equatable {
+    case unchanged, upload, download, conflict, deleted
+
+    static func decide(local: UUID, remote: UUID?, previous: UUID?) -> Self {
+        guard let remote else { return previous == nil ? .upload : .deleted }
+        if local == remote { return .unchanged }
+        if local == previous { return .download }
+        if remote == previous { return .upload }
+        return .conflict
     }
 }

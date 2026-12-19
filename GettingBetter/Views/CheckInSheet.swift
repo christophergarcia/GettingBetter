@@ -1,21 +1,21 @@
-import SwiftUI
 import Charts
+import SwiftUI
 
 struct Choices: View {
     var options: [String]
     @Binding var selected: [String]
     var body: some View {
-        LazyVGrid(columns:[GridItem(.adaptive(minimum:123))],spacing:6) {
-            ForEach(options,id:\.self) { name in
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 123))], spacing: 6) {
+            ForEach(options, id: \.self) { name in
                 let active = selected.contains(name)
                 Button {
                     if active { selected.removeAll { $0 == name } } else { selected.append(name) }
                 } label: {
-                    Label(L(name),systemImage:active ? "checkmark.circle.fill":"circle")
+                    Label(L(name), systemImage: active ? "checkmark.circle.fill" : "circle")
                         .font(.subheadline.weight(.medium))
-                        .frame(maxWidth:.infinity,minHeight:44,alignment:.leading)
-                        .padding(.horizontal,8)
-                        .background(Color.fern.opacity(active ? 0.18 : 0.045),in:.rect(cornerRadius:14))
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.horizontal, 8)
+                        .background(Color.fern.opacity(active ? 0.18 : 0.045), in: .rect(cornerRadius: 14))
                 }.buttonStyle(.borderless).accessibilityAddTraits(active ? .isSelected : [])
             }
         }
@@ -26,17 +26,19 @@ struct Rating: View {
     var title: String
     @Binding var level: Int?
     var body: some View {
-        VStack(alignment:.leading) {
+        VStack(alignment: .leading) {
             Text(title).font(.headline)
             if let level {
                 HStack {
                     Text(level.formatted()).bold().monospacedDigit()
-                    Slider(value:Binding(get:{Double(level)},set:{self.level = Int($0)}),in:0...10,step:1)
-                        .accessibilityLabel(title)
+                    Slider(
+                        value: Binding(get: { Double(level) }, set: { self.level = Int($0) }), in: 0...10, step: 1
+                    )
+                    .accessibilityLabel(title)
                     Button(L("Clear")) { self.level = nil }.buttonStyle(.borderless)
                 }
             } else {
-                Button(L("Rate from 0 to 10")) { level = 5 }.frame(minHeight:44).buttonStyle(.borderless)
+                Button(L("Rate from 0 to 10")) { level = 5 }.frame(minHeight: 44).buttonStyle(.borderless)
             }
         }
     }
@@ -55,19 +57,21 @@ struct CheckInSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment:.leading,spacing:20) {
+                VStack(alignment: .leading, spacing: 20) {
                     Text(L("How does this moment feel?")).font(.title2.bold())
                     Text(L("Skip any question. Come back as often as you like.")).foregroundStyle(.secondary)
                     HStack {
                         ForEach(MoodRating.allCases) { m in
-                            Button { mood = mood == m ? nil : m } label: {
+                            Button {
+                                mood = mood == m ? nil : m
+                            } label: {
                                 ZStack {
-                                    ForEach(0..<3,id:\.self) { i in
-                                        Ellipse().fill(m.color.opacity(0.55)).frame(width:42,height:28)
-                                            .rotationEffect(.degrees(60*Double(i)))
+                                    ForEach(0..<3, id: \.self) { i in
+                                        Ellipse().fill(m.color.opacity(0.55)).frame(width: 42, height: 28)
+                                            .rotationEffect(.degrees(60 * Double(i)))
                                     }
-                                    Image(systemName:mood == m ? "checkmark" : m.icon).foregroundStyle(.black)
-                                }.frame(maxWidth:.infinity,minHeight:48)
+                                    Image(systemName: mood == m ? "checkmark" : m.icon).foregroundStyle(.black)
+                                }.frame(maxWidth: .infinity, minHeight: 48)
                             }.accessibilityLabel(L(m.label)).accessibilityIdentifier("mood-\(m.rawValue)")
                                 .accessibilityAddTraits(mood == m ? .isSelected : [])
                         }
@@ -79,25 +83,32 @@ struct CheckInSheet: View {
                         Spacer()
                         Text(L("Pleasant"))
                     }.font(.caption)
-                    Choices(options:["Sad","Afraid","Calm","Hopeful","Proud","Grateful","Frustrated","Relieved"],selected:$emotions)
-                    Rating(title:L("Urge intensity"),level:$urge)
+                    Choices(
+                        options: [
+                            "Sad", "Afraid", "Calm", "Hopeful", "Proud", "Grateful", "Frustrated", "Relieved",
+                        ], selected: $emotions)
+                    Rating(title: L("Urge intensity"), level: $urge)
                     Text(L("What’s influencing you?")).font(.headline)
-                    Choices(options:HALTFlag.allCases.map(\.rawValue),selected:$flags)
-                    TextField(L("Other influences or triggers"),text:$influence,axis:.vertical)
-                    TextField(L("A small win or a note"),text:$note,axis:.vertical)
+                    Choices(options: HALTFlag.allCases.map(\.rawValue), selected: $flags)
+                    TextField(L("Other influences or triggers"), text: $influence, axis: .vertical)
+                    TextField(L("A small win or a note"), text: $note, axis: .vertical)
                 }.padding(20).textFieldStyle(.roundedBorder)
             }.background(Color.paper)
                 .navigationTitle(L("Check in")).navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement:.cancellationAction) { Button(L("Cancel")) { dismiss() } }
-                    ToolbarItem(placement:.confirmationAction) {
+                    ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) {
                         Button(L("Save")) {
-                            journal.data.checkIns.insert(DailyCheckIn(id:UUID(),date:Date(),mood:mood,
-                                urgeLevel:urge,haltFlags:flags.compactMap(HALTFlag.init(rawValue:)),
-                                gratitudeNote:note,emotions:emotions,influence:influence),at:0)
+                            journal.data.checkIns.insert(
+                                DailyCheckIn(
+                                    id: UUID(), date: Date(), mood: mood,
+                                    urgeLevel: urge, haltFlags: flags.compactMap(HALTFlag.init(rawValue:)),
+                                    gratitudeNote: note, emotions: emotions, influence: influence), at: 0)
                             dismiss()
                         }.accessibilityIdentifier("saveCheck")
-                            .disabled(mood == nil && emotions.isEmpty && flags.isEmpty && urge == nil && note.isEmpty && influence.isEmpty)
+                            .disabled(
+                                mood == nil && emotions.isEmpty && flags.isEmpty && urge == nil && note.isEmpty
+                                    && influence.isEmpty)
                     }
                 }
         }
@@ -108,39 +119,46 @@ struct History: View {
     @Environment(Journal.self) private var journal
     @State private var date = Date()
     private var entries: [DailyCheckIn] { journal.data.checkIns }
-    private var day: [DailyCheckIn] { entries.filter { Calendar.current.isDate($0.date,inSameDayAs:date) } }
+    private var day: [DailyCheckIn] { entries.filter { Calendar.current.isDate($0.date, inSameDayAs: date) } }
     var body: some View {
-        let stats = Insights(entries:entries)
+        let stats = Insights(entries: entries)
         List {
             Section(L("Mood over time")) {
                 if entries.contains(where: { $0.mood != nil }) {
                     Chart(entries.prefix(60)) { item in
                         if let mood = item.mood {
-                            PointMark(x:.value(L("Date"),item.date),y:.value(L("Mood"),mood.rawValue))
+                            PointMark(x: .value(L("Date"), item.date), y: .value(L("Mood"), mood.rawValue))
                                 .accessibilityLabel(L(mood.label))
                         }
-                    }.chartYScale(domain:1...5).frame(height:170)
+                    }.chartYScale(domain: 1...5).frame(height: 170)
                     Text(L("1 is unpleasant. 5 is pleasant. Up to 60 recent entries.")).font(.caption)
                 }
                 if let c = stats.comparison {
-                    LabeledContent(L("Last five ratings"),value:c.recent.formatted())
-                    LabeledContent(L("Previous five"),value:c.previous.formatted())
-                } else { Text(L("After ten mood ratings you can compare your two latest groups of five.")) }
+                    LabeledContent(L("Last five ratings"), value: c.recent.formatted())
+                    LabeledContent(L("Previous five"), value: c.previous.formatted())
+                } else {
+                    Text(L("After ten mood ratings you can compare your two latest groups of five."))
+                }
                 if let flag = stats.association {
                     Text(L("Average urge ratings were higher with this influence") + " · " + L(flag.rawValue))
                     Text(L("This is an association in your entries. Many things could play a part."))
-                    Text(L(flag == .lonely ? "Consider a check-in with someone you trust." : "Would a pause to check your needs help?"))
+                    Text(
+                        L(
+                            flag == .lonely
+                                ? "Consider a check-in with someone you trust."
+                                : "Would a pause to check your needs help?"))
                 }
             }
             Section(L("Check-in history")) {
-                DatePicker(L("Date"),selection:$date,in:...Date(),displayedComponents:.date).datePickerStyle(.graphical)
-                LabeledContent(L("Entries"),value:day.count.formatted()).accessibilityIdentifier("entries")
+                DatePicker(L("Date"), selection: $date, in: ...Date(), displayedComponents: .date).datePickerStyle(
+                    .graphical)
+                LabeledContent(L("Entries"), value: day.count.formatted()).accessibilityIdentifier("entries")
                 ForEach(day) { e in
-                    VStack(alignment:.leading,spacing:6) {
-                        Text(e.date,style:.time).font(.headline)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(e.date, style: .time).font(.headline)
                         if let m = e.mood { Text(L(m.label)) }
                         if let level = e.urgeLevel { Text(L("Urge intensity") + " · " + level.formatted()) }
-                        Text(((e.emotions ?? [])+e.haltFlags.map(\.rawValue)).map(L).joined(separator:", "))
+                        Text(((e.emotions ?? []) + e.haltFlags.map(\.rawValue)).map(L).joined(separator: ", "))
                         if let influence = e.influence { Text(influence) }
                         Text(e.gratitudeNote)
                     }

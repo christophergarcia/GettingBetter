@@ -13,12 +13,14 @@ struct Memory: Codable, Equatable, Identifiable {
 }
 
 enum Growth {
-    static let labels = ["Seed", "Sprout", "Daisy", "Tulips", "Butterflies", "Stone path", "Young tree",
-                         "Bird pond", "Wildflower meadow", "Blossom tree", "Footbridge", "Woodland",
-                         "Lily garden", "Crystal spring", "Anniversary grove"]
-    static let steps: [(Calendar.Component,Int)] = [
-        (.hour,1),(.day,1),(.day,3),(.day,7),(.day,14),(.month,1),(.month,3),(.month,6),
-        (.year,1),(.year,2),(.year,3),(.year,5),(.year,10),(.year,20)
+    static let labels = [
+        "Seed", "Sprout", "Daisy", "Tulips", "Butterflies", "Stone path", "Young tree",
+        "Bird pond", "Wildflower meadow", "Blossom tree", "Footbridge", "Woodland",
+        "Lily garden", "Crystal spring", "Anniversary grove",
+    ]
+    static let steps: [(Calendar.Component, Int)] = [
+        (.hour, 1), (.day, 1), (.day, 3), (.day, 7), (.day, 14), (.month, 1), (.month, 3), (.month, 6),
+        (.year, 1), (.year, 2), (.year, 3), (.year, 5), (.year, 10), (.year, 20),
     ]
     static func stage(from start: Date, to end: Date, calendar: Calendar = .current) -> Int {
         steps.prefix { part, value in
@@ -38,7 +40,7 @@ extension RecoveryGoal {
     }
     func stage(at now: Date) -> Int {
         let legacy = Growth.steps.enumerated().filter { i, _ in
-            [1,1,3,7,14,30,90,180,365,730,1095,1825,3650,7300][i] <= longestRunDays
+            [1, 1, 3, 7, 14, 30, 90, 180, 365, 730, 1095, 1825, 3650, 7300][i] <= longestRunDays
         }.count
         return max(preservedStage ?? legacy, Growth.stage(from: gardenStart(), to: now))
     }
@@ -56,8 +58,10 @@ extension RecoveryGoal {
         bankedSeconds = accumulated + elapsedInterval(now: date)
         bankedDays += days
         longestRunDays = max(days, longestRunDays)
-        slips.insert(SlipReflection(id: UUID(), date: date, daysBeforeSlip: days, triggerNote: trigger,
-            compassionateNote: kindness, previousStart: startDate, previousIncludedTime: includesTime), at: 0)
+        slips.insert(
+            SlipReflection(
+                id: UUID(), date: date, daysBeforeSlip: days, triggerNote: trigger,
+                compassionateNote: kindness, previousStart: startDate, previousIncludedTime: includesTime), at: 0)
         startDate = date
         includesTime = true
     }

@@ -18,20 +18,20 @@ final class GardenTests: XCTestCase {
         let app = XCUIApplication()
         app.launchEnvironment["GARDEN_TEST_DAYS"] = "30"
         app.launch()
-        for value in [3,4] {
+        for value in [3, 4] {
             let begin = Date()
             let open = app.buttons["checkIn"]
             if !open.isHittable { app.swipeUp() }
             open.tap()
             app.buttons["mood-\(value)"].tap()
             app.buttons["saveCheck"].tap()
-            XCTAssertTrue(open.waitForExistence(timeout:4))
-            XCTAssertLessThan(Date().timeIntervalSince(begin),30)
+            XCTAssertTrue(open.waitForExistence(timeout: 4))
+            XCTAssertLessThan(Date().timeIntervalSince(begin), 30)
         }
         app.tabBars.buttons["Journey"].tap()
         app.buttons["Insights"].tap()
         app.swipeUp()
-        XCTAssertTrue(app.staticTexts["2"].exists || app.descendants(matching:.any)["entries"].label.contains("2"))
+        XCTAssertTrue(app.staticTexts["2"].exists || app.descendants(matching: .any)["entries"].label.contains("2"))
     }
 
     @MainActor func testHelpAndGrounding() {
@@ -39,27 +39,118 @@ final class GardenTests: XCTestCase {
         app.launchEnvironment["GARDEN_TEST_DAYS"] = "1"
         app.launch()
         app.buttons["support"].tap()
-        XCTAssertTrue(app.buttons["resources"].waitForExistence(timeout:4))
+        XCTAssertTrue(app.buttons["resources"].waitForExistence(timeout: 4))
         app.buttons["resources"].tap()
-        XCTAssertTrue(app.staticTexts["United States"].exists || app.staticTexts["988"].exists || app.links.firstMatch.exists)
+        XCTAssertTrue(
+            app.staticTexts["United States"].exists || app.staticTexts["988"].exists || app.links.firstMatch.exists)
         app.tabBars.buttons["Tools"].tap()
         app.buttons["ground"].tap()
         for _ in 0..<4 { app.buttons["next"].tap() }
         app.buttons["finish"].tap()
-        XCTAssertTrue(app.buttons["ground"].waitForExistence(timeout:3))
+        XCTAssertTrue(app.buttons["ground"].waitForExistence(timeout: 3))
     }
     @MainActor func testCard() {
         let app = XCUIApplication()
         app.launchEnvironment["GARDEN_TEST_DAYS"] = "370"
         app.launch()
         app.buttons["celebrate"].tap()
-        XCTAssertTrue(app.staticTexts["One year."].waitForExistence(timeout:5))
+        XCTAssertTrue(app.staticTexts["One year."].waitForExistence(timeout: 5))
         app.swipeUp()
         app.buttons["Preview card"].tap()
-        XCTAssertTrue(app.buttons["Save image"].waitForExistence(timeout:5))
+        XCTAssertTrue(app.buttons["Save image"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Finding my way"].isHittable)
-        let screen = XCTAttachment(screenshot:app.screenshot())
+        let screen = XCTAttachment(screenshot: app.screenshot())
         screen.lifetime = .keepAlways
         add(screen)
+    }
+    @MainActor func testPracticeWalkthrough() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "780"
+        app.launch()
+        attach(app, "garden")
+        app.tabBars.buttons["Tools"].tap()
+        attach(app, "tools")
+        let tools = [
+            "breathe", "urge", "halt", "muscles", "mindful", "reframe", "activity", "gratitude", "plan", "kind",
+            "letter",
+        ]
+        for tool in tools {
+            let row = app.buttons[tool]
+            if !row.isHittable { app.swipeUp() }
+            row.tap()
+            let finish = app.buttons["finish"]
+            if tool == "breathe" {
+                app.buttons["Start"].tap()
+                XCTAssertTrue(finish.wait(for: \.isEnabled, toEqual: true, timeout: 12))
+            } else if ["urge", "muscles", "mindful"].contains(tool) {
+                for _ in 0..<(tool == "muscles" ? 3 : 2) { app.buttons["next"].tap() }
+            } else if tool == "halt" {
+                app.buttons["Angry"].tap()
+            } else {
+                for i in 0..<(tool == "plan" ? 2 : 1) {
+                    let text = app.descendants(matching: .any)["answer-\(i)"]
+                    text.tap()
+                    text.typeText("Test")
+                }
+            }
+            if !finish.isHittable { app.swipeUp() }
+            finish.tap()
+            XCTAssertTrue(row.waitForExistence(timeout: 4))
+        }
+    }
+
+    @MainActor private func attach(_ app: XCUIApplication, _ name: String) {
+        let screen = XCTAttachment(screenshot: app.screenshot())
+        screen.lifetime = .keepAlways
+        screen.name = name
+        add(screen)
+    }
+    @MainActor func testOnboarding() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "-1"
+        app.launch()
+        let start = app.buttons["Start a journey"]
+        if !start.isHittable { app.swipeUp() }
+        start.tap()
+        app.textFields.firstMatch.tap()
+        app.textFields.firstMatch.typeText("Example")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.buttons["celebrate"].waitForExistence(timeout: 5))
+        app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.295)).tap()
+        XCTAssertTrue(app.staticTexts["Cottage"].waitForExistence(timeout: 4))
+        app.tabBars.buttons["My Plan"].tap()
+        app.buttons["Add a keepsake"].tap()
+        let name = app.textFields["Name"]
+        name.tap()
+        name.typeText("Example rose")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(
+            app.buttons["Example rose"].waitForExistence(timeout: 5) || app.staticTexts["Example rose"].exists)
+        app.tabBars.buttons["Garden"].tap()
+        app.swipeUp()
+        XCTAssertTrue(app.buttons["Example rose"].exists || app.staticTexts["Example rose"].exists)
+    }
+    @MainActor func testTour() {
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "370"
+        app.launch()
+        let check = app.buttons["checkIn"]
+        XCTAssertTrue(check.waitForExistence(timeout: 5))
+        if !check.isHittable { app.swipeUp() }
+        check.tap()
+        app.buttons["mood-4"].tap()
+        attach(app, "check")
+        app.buttons["saveCheck"].tap()
+        app.buttons["support"].tap()
+        XCTAssertTrue(app.buttons["resources"].waitForExistence(timeout: 5))
+        attach(app, "support")
+        app.tabBars.buttons["Tools"].tap()
+        XCTAssertTrue(app.buttons["ground"].waitForExistence(timeout: 5))
+        attach(app, "tools")
+        app.tabBars.buttons["Journey"].tap()
+        XCTAssertTrue(app.buttons["Insights"].waitForExistence(timeout: 5))
+        attach(app, "journey")
     }
 }

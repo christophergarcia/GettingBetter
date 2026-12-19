@@ -10,6 +10,8 @@ func L(_ key: String) -> String {
     private(set) var failure = false
     private(set) var readable = false
     let vault: Vault
+    enum Destination: Hashable { case garden, journey, tools, plan }
+    var destination = Destination.garden
     var selected: UUID?
     private(set) var preview = false
     private var writing = false
@@ -20,16 +22,19 @@ func L(_ key: String) -> String {
         self.vault = vault
         data = Archive()
         #if DEBUG
-        if let sample = ProcessInfo.processInfo.environment["GARDEN_TEST_DAYS"], let days = Int(sample) {
-            preview = true
-            if days >= 0 {
-                data.goals = [RecoveryGoal(title:L("Finding my way"), category:.custom,
-                    startDate:Calendar.current.date(byAdding:.day,value:-days,to:Date())!)]
-                data.welcomed = true
+            if let sample = ProcessInfo.processInfo.environment["GARDEN_TEST_DAYS"], let days = Int(sample) {
+                preview = true
+                if days >= 0 {
+                    data.goals = [
+                        RecoveryGoal(
+                            title: L("Finding my way"), category: .custom,
+                            startDate: Calendar.current.date(byAdding: .day, value: -days, to: Date())!)
+                    ]
+                    data.welcomed = true
+                }
+                readable = true
+                return
             }
-            readable = true
-            return
-        }
         #endif
         do {
             data = try vault.open()
@@ -57,7 +62,7 @@ func L(_ key: String) -> String {
             failure = false
         } catch { failure = true }
     }
-    func put<T: Identifiable>(_ item: T, in key: WritableKeyPath<Archive,[T]>) {
+    func put<T: Identifiable>(_ item: T, in key: WritableKeyPath<Archive, [T]>) {
         if let i = data[keyPath: key].firstIndex(where: { $0.id == item.id }) {
             data[keyPath: key][i] = item
         } else {

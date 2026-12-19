@@ -1,79 +1,28 @@
-<h1 align="center">
-  <img src="Screenshots/icon-256.png" width="80" alt=""><br>
-  Getting Better
-</h1>
+# Getting Better
 
-<p align="center">Track days in recovery from anything, surf urges, check in with HALT, and grow a calm living garden with playful, evidence-based breathwork and grounding tools on iPhone and iPad. Your data is never collected, never shared, and never leaves your device.</p>
+A free, open-source recovery companion for iPhone. Start with a seed or enter a date from your past. Over time a cottage garden comes to life with wildflowers, birds, a pond and a flowering tree. The garden keeps what you’ve grown through setbacks and time away.
 
 <p align="center">
-  <a href="https://cmgarcia.com/gettingbetter/">Product page</a> ·
-  <a href="https://cmgarcia.com/gettingbetter/#tour">App tour</a> ·
-  <a href="https://cmgarcia.com/">Christopher Garcia</a>
+<img src="Screenshots/garden.png" width="30%" alt="Cottage and blossom tree after a year">
+<img src="Screenshots/check.png" width="30%" alt="Skippable check-in with mood and influences">
+<img src="Screenshots/support.png" width="30%" alt="Immediate support with crisis resources and grounding">
 </p>
 
-<p align="center">
-  <img src="Screenshots/home.png" width="29%" alt="Home screen showing recovery day counter, Urge Surf, Box Reset, SOS buttons, living Recovery Garden preview, and daily HALT check-in">
-  &nbsp;
-  <img src="Screenshots/track.png" width="29%" alt="Recovery tracker showing multi-goal day counter, preserved total days, compassionate slip reset, and garden milestones">
-  &nbsp;
-  <img src="Screenshots/garden.png" width="29%" alt="Living Recovery Garden with animated meadow, watering button, dew drops, and unlockable Buddy Wardrobe">
-</p>
+## Explore the four tabs
 
-<p align="center">
-  <img src="Screenshots/calm.png" width="29%" alt="Calm Studio with Box Breathing, Cloud Sigh, 4-7-8 Lantern, Bloom Wave, 5-4-3-2-1 Hunt, and Urge Surf">
-  &nbsp;
-  <img src="Screenshots/urge.png" width="29%" alt="Urge Surf MBRP wave practice rating craving intensity before surfing">
-  &nbsp;
-  <img src="Screenshots/plan.png" width="29%" alt="Coping Plan with 988 and SAMHSA crisis info, My Reasons Why, and If-Then plans">
-</p>
+- **Garden** — Turn the island, zoom in, water your plants or take a quiet break. Open the collection without gestures. Tap the milestone below your journey to revisit a celebration or preview an anonymous card.
+- **Journey** — Choose consecutive time, cumulative time or a streak-free approach for each goal. Remember a personal victory. Explore the check-in calendar, chart and comparisons.
+- **Tools** — Try twelve optional practices, including breathing, grounding, urge surfing and a letter to your future self.
+- **My Plan** — Keep reasons, private memories, a remembrance tree, coping responses and trusted contacts close by.
 
-## Evidence-based recovery, kept gentle
+Built in SwiftUI and RealityKit for iOS 18 or later. Available in English and Spanish. No ads, purchases, tracking, developer accounts or external AI. Works offline. Optional private iCloud sync, user-directed exports and sharing can move data off-device. Calls, texts and reference pages need service.
 
-Getting Better blends playful SwiftUI gamification with practical, research-backed recovery tools—formerly released as *BreathePop*:
+Getting Better offers self-guided support. It cannot diagnose, provide treatment or respond to an emergency. In an emergency contact local emergency services. The in-app directory covers the US and an optional Kern County, California section.
 
-- **Multi-goal recovery tracker.** Track days and hours from substances, alcohol, nicotine/vaping, self-harm, gambling, screens, disordered eating, unhelpful habits, or any personal goal.
-- **Compassionate slip resets (Marlatt & Gordon).** If a slip happens, nothing you built is erased. Your prior days bank into your preserved **Total Days**, your **Longest Run** stays recorded, and every flower in your garden stays alive. Log an optional trigger reflection and a kind note to yourself.
-- **Urge Surfing (MBRP).** Ride an animated pastel wave (`2m / 3m / 5m`) while observing where the urge sits in your body. Rate intensity before and after to see real proof that cravings peak and soften.
-- **Daily HALT & Mood Check-In.** Check mood, urge level (0–10), **Hungry / Angry / Lonely / Tired / Stressed / Bored** triggers with quick suggestions, and a tiny daily win or gratitude note.
-- **Coping & Safety Plan.** Inspired by Stanley-Brown safety planning, DBT TIPP skills, and Gollwitzer's implementation intentions—editable **My Reasons Why**, **If–Then Plans**, **Safe People** (one-tap call/text), **Early Warning Signs**, and always-visible **988 / 741741 / SAMHSA 1-800-662-4357** crisis support.
+## Build and review
 
-## Calm Studio (breathwork & grounding)
+Open GettingBetter.xcodeproj, choose the shared GettingBetter scheme and run on an iPhone simulator. Run `Tests/run.sh` for the model and catalog checks, then use Product → Test for simulator workflows. No external packages are needed. Release review is still open.
 
-- **Box Breathing (`4·4·4·4`)** — Glowing rainbow square track with a gliding star-orb and adjustable `3s / 4s / 5s` pace.
-- **Cloud Sigh (`2+1·6`)** — Physiological sigh (double inhale + long bubble-blowing exhale) for fast stress relief.
-- **4-7-8 Lantern (`4·7·8`)** — Expanding sunlit rings and fireflies during the hold, with a gentle `4·4·6` option.
-- **Bloom Wave (`5.5·5.5`)** — Hold-free coherent breathing guided by an eight-petal pastel lotus.
-- **5-4-3-2-1 Hunt** — Interactive tactile bubble-popping sensory grounding game.
-- **Urge Surf (`MBRP`)** — Animated ocean wave timer with before/after urge intensity tracking.
+[Development guide](Docs/ARCHITECTURE.md) · [Status](DEVELOPMENT_STATUS.md) · [Privacy and security](Docs/PRIVACY.md) · [Evidence and resources](Docs/EVIDENCE.md) · [Accessibility](Docs/ACCESSIBILITY.md) · [Assets](Docs/ASSETS.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Draft release](Docs/RELEASE.md) · [Website source](Website/index.html)
 
-## Growing your Recovery Garden
-
-Every recovery day, milestone (`24 Hours` to `1 Year`), completed breath session, surfed urge, and daily HALT check-in plants new swaying flowers, sprouts, blossom trees, and lanterns in an animated sunlit meadow. Earn **Calm Drops**, tap **Water Garden** for animated rain drops, and unlock accessories for Buddy (*Sprout*, *Daisy Hat*, *Sun Hat*, *Star Crown*, *Sun Halo*). Nothing dies or wilts if you take a break.
-
-## Offline and private
-
-**Your data is never collected, never shared, and never leaves your device.** All goals, reflections, check-ins, contacts, and garden progress stay strictly on your iPhone or iPad in `UserDefaults`. There are no accounts, no servers, no analytics, no tracking, no ads, and no subscriptions. [SoundManager](GettingBetter/Audio/SoundManager.swift) synthesizes soft breath pads and chimes locally with `AVAudioEngine`.
-
-## Run in Xcode
-
-Open `GettingBetter.xcodeproj`, select the **GettingBetter** scheme, and choose an iPhone or iPad running iOS or iPadOS 18 or later. The app adapts to compact phones, foldable iPhone Duo displays (including the vertical side tab rail), and iPad widths. Choose your development team under **Signing & Capabilities** for a physical device, then press **⌘R**.
-
-```sh
-xcodebuild -project GettingBetter.xcodeproj -scheme GettingBetter \
-  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
-```
-
-If your shell points to Command Line Tools, prefix the command with `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer`.
-
-## Project structure
-
-- [RecoveryModels.swift](GettingBetter/Models/RecoveryModels.swift) — Recovery categories, goals, milestones, slip reflections, HALT check-ins, urge logs, If–Then plans, safe contacts, and coping tips.
-- [BreathTechnique.swift](GettingBetter/Models/BreathTechnique.swift) — Breathwork phase timings, pace presets, and Buddy accessories.
-- [ProgressStore.swift](GettingBetter/Models/ProgressStore.swift) — Local `UserDefaults` persistence for recovery goals, garden metrics, and preferences.
-- [RecoveryGardenCanvas.swift](GettingBetter/Components/RecoveryGardenCanvas.swift) — Animated sunlit meadow with swaying blooms, butterflies, rainbow arch, and watering rain.
-- [SoundManager.swift](GettingBetter/Audio/SoundManager.swift) — Procedural `AVAudioSourceNode` breath chords, chimes, celebration arpeggio, and haptics.
-- [HomeView.swift](GettingBetter/Views/HomeView.swift), [RecoveryView.swift](GettingBetter/Views/RecoveryView.swift), [CheckInSheet.swift](GettingBetter/Views/CheckInSheet.swift), [CalmHubView.swift](GettingBetter/Views/CalmHubView.swift), [PlanView.swift](GettingBetter/Views/PlanView.swift), [UrgeSurfView.swift](GettingBetter/Views/UrgeSurfView.swift), [GardenView.swift](GettingBetter/Views/GardenView.swift), [SOSCalmSheet.swift](GettingBetter/Views/SOSCalmSheet.swift).
-
-## License
-
-The [MIT License](LICENSE) permits free use, modification, and distribution, including in commercial products. Keep Christopher Garcia’s copyright notice and the MIT permission notice in all copies or substantial portions of the software.
+[MIT license](LICENSE)

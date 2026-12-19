@@ -48,7 +48,8 @@ final class SoundManager {
         let sr = outputFormat.sampleRate > 0 ? outputFormat.sampleRate : 44100.0
         sampleRate = sr
 
-        let format = AVAudioFormat(standardFormatWithSampleRate: sr, channels: 1)
+        let format =
+            AVAudioFormat(standardFormatWithSampleRate: sr, channels: 1)
             ?? outputFormat
 
         let node = AVAudioSourceNode { [weak self] _, _, frameCount, audioBufferList -> OSStatus in
@@ -79,7 +80,7 @@ final class SoundManager {
                 cGain += (tGain - cGain) * gainSmooth
 
                 p1 += twoPi * cFreq / rate
-                p2 += twoPi * (cFreq * 1.498) / rate // gentle fifth harmony
+                p2 += twoPi * (cFreq * 1.498) / rate  // gentle fifth harmony
                 if p1 > twoPi { p1 -= twoPi }
                 if p2 > twoPi { p2 -= twoPi }
 
@@ -149,19 +150,19 @@ final class SoundManager {
         lock.lock()
         switch phase {
         case .inhale:
-            targetFreq = 261.63 // C4
+            targetFreq = 261.63  // C4
             targetGain = 0.11
         case .topUpInhale:
-            targetFreq = 329.63 // E4
+            targetFreq = 329.63  // E4
             targetGain = 0.13
         case .holdFull:
-            targetFreq = 293.66 // D4
+            targetFreq = 293.66  // D4
             targetGain = 0.075
         case .exhale:
-            targetFreq = 196.00 // G3
+            targetFreq = 196.00  // G3
             targetGain = 0.09
         case .holdEmpty:
-            targetFreq = 174.61 // F3
+            targetFreq = 174.61  // F3
             targetGain = 0.045
         }
         lock.unlock()
@@ -186,11 +187,11 @@ final class SoundManager {
     func playPhaseCue(_ phase: BreathPhaseKind, soundEnabled: Bool, hapticsEnabled: Bool) {
         let note: Double
         switch phase {
-        case .inhale: note = 523.25 // C5
-        case .topUpInhale: note = 659.25 // E5
-        case .holdFull: note = 587.33 // D5
-        case .exhale: note = 392.00 // G4
-        case .holdEmpty: note = 349.23 // F4
+        case .inhale: note = 523.25  // C5
+        case .topUpInhale: note = 659.25  // E5
+        case .holdFull: note = 587.33  // D5
+        case .exhale: note = 392.00  // G4
+        case .holdEmpty: note = 349.23  // F4
         }
         playChime(note: note, volume: 0.12, enabled: soundEnabled)
         updatePad(for: phase, enabled: soundEnabled)

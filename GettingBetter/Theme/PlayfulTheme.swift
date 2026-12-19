@@ -1,6 +1,7 @@
 import SwiftUI
+
 #if canImport(UIKit)
-import UIKit
+    import UIKit
 #endif
 
 extension Color {
@@ -13,24 +14,26 @@ extension Color {
 }
 
 extension Color {
-#if canImport(UIKit)
-    static let fern = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ?
-            UIColor(red:0.45,green:0.91,blue:0.75,alpha:1) :
-            UIColor(red:0.06,green:0.36,blue:0.30,alpha:1)
-    })
-    static let paper = Color(uiColor: UIColor { traits in
-        traits.userInterfaceStyle == .dark ?
-            UIColor(red:0.062,green:0.12,blue:0.13,alpha:1) :
-            UIColor(red:1,green:0.977,blue:0.92,alpha:1)
-    })
-#endif
+    #if canImport(UIKit)
+        static let fern = Color(
+            uiColor: UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor(red: 0.45, green: 0.91, blue: 0.75, alpha: 1)
+                    : UIColor(red: 0.06, green: 0.36, blue: 0.30, alpha: 1)
+            })
+        static let paper = Color(
+            uiColor: UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor(red: 0.062, green: 0.12, blue: 0.13, alpha: 1)
+                    : UIColor(red: 1, green: 0.977, blue: 0.92, alpha: 1)
+            })
+    #endif
 }
 
 extension View {
     func panel() -> some View {
-        self.padding(18).frame(maxWidth: .infinity,alignment:.leading)
-            .background(.background,in:.rect(cornerRadius:24))
-            .shadow(color:.black.opacity(0.045),radius:9,y:4)
+        self.padding(18).frame(maxWidth: .infinity, alignment: .leading)
+            .background(.background, in: .rect(cornerRadius: 24))
+            .shadow(color: .black.opacity(0.045), radius: 9, y: 4)
     }
 }

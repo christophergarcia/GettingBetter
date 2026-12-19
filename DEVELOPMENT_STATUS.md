@@ -1,15 +1,21 @@
 # Getting Better • development status
 
-Local work only. Preserve MIT, com.cmgarcia.gettingbetter and iOS 18. Baseline b94fed1 on main used five tabs, defaults, limited histories, seeded a sample goal, and rewarded activity with drops and accessories on a 2D canvas. Xcode 27.3 simulator baseline built with missing Combine imports and an App Intents metadata notice.
+Local branch main. Original MIT license, com.cmgarcia.gettingbetter, iOS 18 minimum and iPad target retained. Baseline b94fed1 used five tabs, defaults, capped histories, a seeded goal, drops and a 2D garden. The baseline built with Combine warnings.
 
-- [x] 1. Foundation. Protected versioned file and legacy importer. Tests/run.sh exercises migration, corruption, deduplication and retained history. Simulator build succeeds after adding Combine. Switch production reads when replacing the old UI, to avoid parallel stores.
-- [x] 2. RealityKit prototype. Built and inspected on iPhone 16e simulator. XCTest drag, pinch and water passed, attachment shows rotation, zoom and water.
-- [x] 3. Growth rules and scene, goal plots, private keepsake and remembrance editor. Simulator build and all threshold tests pass. Beginning and two-year views inspected. Wire editor into new navigation in step 4.
-- [x] 4. Four tabs, onboarding, modes, journeys, history and plan. Production reads the archive. Simulator build, day-zero, year-one and Duo primary display 20-year views inspected. Fixed truncated toolbar title. Replacing legacy tool and check-in screens in steps 5–6.
-- [x] 5. Check-ins and insights. Threshold and comparison tests passed. Two same-day quick entries plus calendar lookup took 15.3 seconds in XCTest. Simulator suite 2 of 2 passed.
-- [x] 6. Twelve exercises with references, quick help, offline US and Kern numbers (Docs/EVIDENCE.md). Definition tests passed. XCTest reached help in one tap, opened directory and finished grounding. Further exercise walkthroughs pending.
-- [x] 7. Celebration replay, preview-only anonymous card flow, image export, ShareLink and discreet reminders. Build and card XCTest passed, artwork inspected. Device delivery and external actions untested.
-- [x] 8. App lock, switcher cover, export and erase, opt-in CloudKit, adjustable UI and English/Spanish catalogs implemented. Journal round trip and 324-key audit passed. Reviewed Duo Spanish and large-text dark mode. Device checks remain release gates.
-- [ ] 9. Verification, website, documentation and release preparation
+- [x] 1. Versioned file and verified migration. Synthetic fixtures cover all 17 defaults, corruption, repeat opening, original dates and records.
+- [x] 2. Interactive RealityKit cottage. Inspected rotation, zoom and watering on simulator.
+- [x] 3. Calendar growth and permanent discoveries, goal plots, photo keepsakes and remembrance. Tested thresholds, DST, leap dates, minutes, setbacks and multi-decade histories. Inspected seed through 20+ years and added anniversary lights.
+- [x] 4. Four tabs, onboarding, tracking options and plans. Tested creation, cottage tap and a rose in My Plan and Garden.
+- [x] 5. Skippable check-ins, chart, calendar and gated observations. Two quick ratings and history lookup took 15.3 seconds in a simulator test.
+- [x] 6. Twelve exercises and one-tap support. Simulator walkthrough saved each exercise. US and Kern contacts reviewed in [Evidence](Docs/EVIDENCE.md).
+- [x] 7. Celebration replay, card preview, PNG export, native sharing and local reminders. Inspected card preview with synthetic history.
+- [x] 8. App lock, switcher cover, protected export source, deletion, private CloudKit option, accessibility and localization. Tested local round trip, deletion, sync revision decisions and 324 bilingual keys. Inspected Spanish Duo primary display and large-text dark mode on iPhone 16e.
+- [x] 9. README, website, CI workflow, [release drafts](Docs/RELEASE.md), contributor and development guides. Inspected mobile and desktop website layouts and simulator screenshots. CI has not run remotely.
 
-Release gates include physical FPS, biometric and iCloud checks, signing, assistive technology testing and qualified review of health content and Spanish. No publication authorized.
+## Verification and remaining release gates
+
+December 19, 2026, Xcode 27.3. Generic iOS simulator and unsigned generic iOS Release builds passed without project compiler warnings. Xcode emits a skipped App Intents metadata warning. Tests/run.sh passed. All 7 UI tests passed in 134.4 seconds with synthetic data on iPhone 16e running iOS 26.5, with additional iOS 27.2 captures on iPhone 17 Pro Max and Duo.
+
+- [ ] Sign and provision, validate the private CloudKit database between devices including conflicts and removal. Review whole-archive performance with many photos.
+- [ ] Verify physical frame rate, authentication, preview concealment, notifications, full export and share destinations, iOS 18 and additional Duo configurations. Complete VoiceOver, increased contrast and Reduce Motion walkthroughs.
+- [ ] Obtain qualified clinical and Spanish review and follow the [release checklist](Docs/RELEASE.md). Nothing published or pushed.

@@ -36,7 +36,7 @@ enum RecoveryCategory: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    var sensitive: Bool { [.depression,.anxiety,.eating,.selfHarm].contains(self) }
+    var sensitive: Bool { [.depression, .anxiety, .eating, .selfHarm].contains(self) }
 }
 
 struct SlipReflection: Codable, Identifiable, Equatable {
@@ -55,7 +55,7 @@ struct RecoveryGoal: Codable, Identifiable, Equatable {
     var category: RecoveryCategory
     var startDate: Date
     var includesTime: Bool
-    var bankedDays: Int // Preserved days from before any slip so progress is never erased!
+    var bankedDays: Int  // Preserved days from before any slip so progress is never erased!
     var longestRunDays: Int
     var slips: [SlipReflection]
     var note: String
@@ -66,7 +66,8 @@ struct RecoveryGoal: Codable, Identifiable, Equatable {
     var bankedSeconds: Double?
 
     enum CodingKeys: String, CodingKey {
-        case id, title, category, startDate, includesTime, bankedDays, longestRunDays, slips, note, mode, memories, preservedStage, preservedYears, bankedSeconds
+        case id, title, category, startDate, includesTime, bankedDays, longestRunDays, slips, note, mode, memories,
+            preservedStage, preservedYears, bankedSeconds
     }
 
     init(
@@ -200,7 +201,7 @@ struct DailyCheckIn: Codable, Identifiable, Equatable {
     let id: UUID
     let date: Date
     let mood: MoodRating?
-    let urgeLevel: Int? // 0...10
+    let urgeLevel: Int?  // 0...10
     let haltFlags: [HALTFlag]
     let gratitudeNote: String
     var emotions: [String]?
@@ -211,8 +212,8 @@ struct UrgeSurfLog: Codable, Identifiable, Equatable {
     let id: UUID
     let date: Date
     let durationSeconds: Int
-    let intensityBefore: Int? // 1...10
-    let intensityAfter: Int? // 1...10
+    let intensityBefore: Int?  // 1...10
+    let intensityAfter: Int?  // 1...10
     let bodySensation: String
 
 }
@@ -244,4 +245,3 @@ struct SafeContact: Codable, Identifiable, Equatable {
         self.phone = phone
     }
 }
-
