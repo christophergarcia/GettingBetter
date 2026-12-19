@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B6C3D39F7020700D2D7DBB51 /* Support.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FB4684277E98F911FE43BC5 /* Support.swift */; };
+		88617EE07D6A63FD6A6E7CD3 /* PracticeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98C6B0D57A0DC673926469D8 /* PracticeView.swift */; };
+		110970006CB5538118977634 /* Exercises.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3146A8D0F3D4652584C7A43 /* Exercises.swift */; };
 		259D06364BC0569AF9D5F891 /* CheckInSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6F19E79FE1FE8FDB129C23E9 /* CheckInSheet.swift */; };
 		C67427631ECBDB5FF5B53C9D /* Insights.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECB8E559311D604C8AABFEFA /* Insights.swift */; };
 		67B3E7E0AF46D5C3DBA53939 /* Keepsakes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0618482F89F9A245EEE3FEC /* Keepsakes.swift */; };
@@ -40,6 +43,9 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		9FB4684277E98F911FE43BC5 /* Support.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Support.swift"; path = "GettingBetter/Views/Support.swift"; sourceTree = SOURCE_ROOT; };
+		98C6B0D57A0DC673926469D8 /* PracticeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PracticeView.swift"; path = "GettingBetter/Views/PracticeView.swift"; sourceTree = SOURCE_ROOT; };
+		A3146A8D0F3D4652584C7A43 /* Exercises.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Exercises.swift"; path = "GettingBetter/Models/Exercises.swift"; sourceTree = SOURCE_ROOT; };
 		6F19E79FE1FE8FDB129C23E9 /* CheckInSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CheckInSheet.swift"; path = "GettingBetter/Views/CheckInSheet.swift"; sourceTree = SOURCE_ROOT; };
 		ECB8E559311D604C8AABFEFA /* Insights.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Insights.swift"; path = "GettingBetter/Models/Insights.swift"; sourceTree = SOURCE_ROOT; };
 		A0618482F89F9A245EEE3FEC /* Keepsakes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Keepsakes.swift"; path = "GettingBetter/Views/Keepsakes.swift"; sourceTree = SOURCE_ROOT; };
@@ -98,6 +104,9 @@
 			isa = PBXGroup;
 			children = (
 				DB2322F06546538A9B8C29CF /* GettingBetterApp.swift */,
+				9FB4684277E98F911FE43BC5 /* Support.swift */,
+				98C6B0D57A0DC673926469D8 /* PracticeView.swift */,
+				A3146A8D0F3D4652584C7A43 /* Exercises.swift */,
 				6F19E79FE1FE8FDB129C23E9 /* CheckInSheet.swift */,
 				ECB8E559311D604C8AABFEFA /* Insights.swift */,
 				A0618482F89F9A245EEE3FEC /* Keepsakes.swift */,
@@ -237,6 +246,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				468C8AC1B3F0720D24D47305 /* GettingBetterApp.swift in Sources */,
+				B6C3D39F7020700D2D7DBB51 /* Support.swift in Sources */,
+				88617EE07D6A63FD6A6E7CD3 /* PracticeView.swift in Sources */,
+				110970006CB5538118977634 /* Exercises.swift in Sources */,
 				259D06364BC0569AF9D5F891 /* CheckInSheet.swift in Sources */,
 				C67427631ECBDB5FF5B53C9D /* Insights.swift in Sources */,
 				67B3E7E0AF46D5C3DBA53939 /* Keepsakes.swift in Sources */,

@@ -9,6 +9,7 @@ struct MyPlan: View {
     @State private var plan = IfThenPlan(cue:"",action:"")
     var body: some View {
         List {
+            NavigationLink(L("Professional resources")) { Directory() }
             Section(L("What matters to me")) {
                 ForEach(journal.data.keepsakes) { item in
                     Button { editing = item } label: { KeepsakeDetail(item:item) }.buttonStyle(.plain)

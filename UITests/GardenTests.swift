@@ -33,4 +33,19 @@ final class GardenTests: XCTestCase {
         app.swipeUp()
         XCTAssertTrue(app.staticTexts["2"].exists || app.descendants(matching:.any)["entries"].label.contains("2"))
     }
+
+    @MainActor func testHelpAndGrounding() {
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "1"
+        app.launch()
+        app.buttons["support"].tap()
+        XCTAssertTrue(app.buttons["resources"].waitForExistence(timeout:4))
+        app.buttons["resources"].tap()
+        XCTAssertTrue(app.staticTexts["United States"].exists || app.staticTexts["988"].exists || app.links.firstMatch.exists)
+        app.tabBars.buttons["Tools"].tap()
+        app.buttons["ground"].tap()
+        for _ in 0..<4 { app.buttons["next"].tap() }
+        app.buttons["finish"].tap()
+        XCTAssertTrue(app.buttons["ground"].waitForExistence(timeout:3))
+    }
 }

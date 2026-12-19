@@ -118,7 +118,7 @@ struct GardenView: View {
     }
     private var actions: some View {
         VStack(spacing:12) {
-            NavigationLink { MyPlan() } label: {
+            NavigationLink { Support() } label: {
                 Label(L("I’m struggling now"),systemImage:"heart.fill").frame(maxWidth:.infinity,minHeight:28)
             }.buttonStyle(.borderedProminent).tint(Color(hex:0x983E54)).accessibilityIdentifier("support")
             Button { check = true } label: { Label(L("Check in"),systemImage:"sun.max.fill") }

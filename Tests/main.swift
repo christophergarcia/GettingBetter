@@ -78,3 +78,10 @@ precondition(Insights(entries:Array(observations.prefix(9))).association == nil)
 precondition(Insights(entries:observations).comparison?.recent == 4)
 precondition(Insights(entries:observations).association == .tired)
 print("Insight thresholds and comparison passed")
+precondition(Exercise.allCases.count == 12)
+for tool in Exercise.allCases {
+    let guide = tool.guide
+    precondition(!guide.intro.isEmpty && URL(string:guide.reference)?.scheme == "https")
+    if ![.halt,.breathe].contains(tool) { precondition(!guide.prompts.isEmpty && guide.prompts.count <= 5) }
+}
+print("12 tool definitions and reference formats passed")
