@@ -89,16 +89,22 @@ struct RecoveryGoal: Codable, Identifiable, Equatable {
     var title: String
     var category: RecoveryCategory
     var startDate: Date
+    var includesTime: Bool
     var bankedDays: Int // Preserved days from before any slip so progress is never erased!
     var longestRunDays: Int
     var slips: [SlipReflection]
     var note: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, category, startDate, includesTime, bankedDays, longestRunDays, slips, note
+    }
 
     init(
         id: UUID = UUID(),
         title: String,
         category: RecoveryCategory,
         startDate: Date = Date(),
+        includesTime: Bool = false,
         bankedDays: Int = 0,
         longestRunDays: Int = 0,
         slips: [SlipReflection] = [],
@@ -107,19 +113,63 @@ struct RecoveryGoal: Codable, Identifiable, Equatable {
         self.id = id
         self.title = title
         self.category = category
-        self.startDate = startDate
+        self.startDate = includesTime ? startDate : Calendar.current.startOfDay(for: startDate)
+        self.includesTime = includesTime
         self.bankedDays = bankedDays
         self.longestRunDays = longestRunDays
         self.slips = slips
         self.note = note
     }
 
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        category = try c.decode(RecoveryCategory.self, forKey: .category)
+        startDate = try c.decode(Date.self, forKey: .startDate)
+        includesTime = try c.decodeIfPresent(Bool.self, forKey: .includesTime) ?? false
+        bankedDays = try c.decodeIfPresent(Int.self, forKey: .bankedDays) ?? 0
+        longestRunDays = try c.decodeIfPresent(Int.self, forKey: .longestRunDays) ?? 0
+        slips = try c.decodeIfPresent([SlipReflection].self, forKey: .slips) ?? []
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+    }
+
+    private var anchorDate: Date {
+        includesTime ? startDate : Calendar.current.startOfDay(for: startDate)
+    }
+
     func elapsedInterval(now: Date = Date()) -> TimeInterval {
-        max(0, now.timeIntervalSince(startDate))
+        max(0, now.timeIntervalSince(anchorDate))
     }
 
     func currentDays(now: Date = Date()) -> Int {
-        Int(elapsedInterval(now: now) / 86_400)
+        if includesTime {
+            return Int(elapsedInterval(now: now) / 86_400)
+        }
+        let cal = Calendar.current
+        let fromDay = cal.startOfDay(for: startDate)
+        let toDay = cal.startOfDay(for: now)
+        return max(0, cal.dateComponents([.day], from: fromDay, to: toDay).day ?? 0)
+    }
+
+    func runSummaryText(now: Date = Date()) -> String {
+        let days = currentDays(now: now)
+        if includesTime {
+            let hours = currentHoursRemainder(now: now)
+            return "\(days)d \(hours)h on current run"
+        }
+        let df = DateFormatter()
+        df.dateFormat = "MMM d"
+        return "Since \(df.string(from: startDate))"
+    }
+
+    func shortSummaryText(now: Date = Date()) -> String {
+        if includesTime {
+            return "\(currentDays(now: now))d \(currentHoursRemainder(now: now))h"
+        }
+        let df = DateFormatter()
+        df.dateFormat = "MMM d"
+        return "Since \(df.string(from: startDate))"
     }
 
     func currentHoursRemainder(now: Date = Date()) -> Int {

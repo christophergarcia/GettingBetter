@@ -270,7 +270,6 @@ struct RecoveryGoalCard: View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let now = context.date
             let days = goal.currentDays(now: now)
-            let hours = goal.currentHoursRemainder(now: now)
             let total = goal.totalRecoveryDays(now: now)
             let longest = goal.effectiveLongestDays(now: now)
             let next = goal.nextMilestone(now: now)
@@ -330,7 +329,7 @@ struct RecoveryGoalCard: View {
                     }
 
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("\(days)d \(hours)h on current run")
+                        Text(goal.runSummaryText(now: now))
                             .playfulFont(15, .heavy)
                             .foregroundStyle(PlayfulTheme.ink)
                         Text("Next bloom: **\(next.bloomName)** (\(next.badgeLabel))")
@@ -393,6 +392,7 @@ struct GoalEditorSheet: View {
     @State private var category: RecoveryCategory
     @State private var title: String
     @State private var startDate: Date
+    @State private var includesTime: Bool
     @State private var note: String
 
     init(store: ProgressStore, existing: RecoveryGoal?) {
@@ -401,6 +401,7 @@ struct GoalEditorSheet: View {
         _category = State(initialValue: existing?.category ?? .substances)
         _title = State(initialValue: existing?.title ?? "")
         _startDate = State(initialValue: existing?.startDate ?? Date())
+        _includesTime = State(initialValue: existing?.includesTime ?? false)
         _note = State(initialValue: existing?.note ?? "")
     }
 
@@ -449,13 +450,70 @@ struct GoalEditorSheet: View {
                         }
 
                         VStack(alignment: .leading, spacing: 8) {
-                            Text("Start date & time")
+                            Text(includesTime ? "Start date & time" : "Start date")
                                 .playfulFont(13, .bold)
                                 .foregroundStyle(PlayfulTheme.mutedInk)
-                            DatePicker("Start", selection: $startDate, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
-                                .labelsHidden()
-                                .padding(10)
-                                .background(RoundedRectangle(cornerRadius: 14).fill(.white))
+
+                            HStack(spacing: 10) {
+                                DatePicker("Start date", selection: $startDate, in: ...Date(), displayedComponents: .date)
+                                    .labelsHidden()
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white))
+
+                                if includesTime {
+                                    DatePicker("Start time", selection: $startDate, displayedComponents: .hourAndMinute)
+                                        .labelsHidden()
+                                        .padding(.horizontal, 10)
+                                        .padding(.vertical, 6)
+                                        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.white))
+                                        .transition(.scale(scale: 0.9).combined(with: .opacity))
+
+                                    Button {
+                                        withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) {
+                                            includesTime = false
+                                        }
+                                        SoundManager.shared.playPop(step: 1, soundEnabled: store.soundEnabled, hapticsEnabled: store.hapticsEnabled)
+                                    } label: {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .font(.system(size: 20))
+                                            .foregroundStyle(PlayfulTheme.mutedInk.opacity(0.65))
+                                    }
+                                    .accessibilityLabel("Remove start time")
+                                    .transition(.opacity)
+                                } else {
+                                    Button {
+                                        withAnimation(.spring(response: 0.32, dampingFraction: 0.74)) {
+                                            includesTime = true
+                                        }
+                                        SoundManager.shared.playPop(step: 3, soundEnabled: store.soundEnabled, hapticsEnabled: store.hapticsEnabled)
+                                    } label: {
+                                        HStack(spacing: 5) {
+                                            Image(systemName: "clock.fill")
+                                                .font(.system(size: 12.5, weight: .bold))
+                                            Text("Add time")
+                                                .playfulFont(12.5, .heavy)
+                                                .lineLimit(1)
+                                        }
+                                        .foregroundStyle(category.deepTint)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 10)
+                                        .background(
+                                            Capsule()
+                                                .fill(.white.opacity(0.95))
+                                                .overlay(
+                                                    Capsule()
+                                                        .strokeBorder(category.primaryColor.opacity(0.45), lineWidth: 1.5)
+                                                )
+                                                .shadow(color: category.primaryColor.opacity(0.14), radius: 5, y: 2)
+                                        )
+                                    }
+                                    .buttonStyle(SquishCardButtonStyle())
+                                    .transition(.scale(scale: 0.9).combined(with: .opacity))
+                                }
+
+                                Spacer(minLength: 0)
+                            }
                         }
 
                         VStack(alignment: .leading, spacing: 8) {
@@ -473,11 +531,12 @@ struct GoalEditorSheet: View {
                             if var updated = existing {
                                 updated.category = category
                                 updated.title = title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? category.suggestedTitle : title
-                                updated.startDate = startDate
+                                updated.includesTime = includesTime
+                                updated.startDate = includesTime ? startDate : Calendar.current.startOfDay(for: startDate)
                                 updated.note = note
                                 store.updateGoal(updated)
                             } else {
-                                store.addGoal(title: title, category: category, startDate: startDate, note: note)
+                                store.addGoal(title: title, category: category, startDate: startDate, includesTime: includesTime, note: note)
                             }
                             SoundManager.shared.playPop(step: 4, soundEnabled: store.soundEnabled, hapticsEnabled: store.hapticsEnabled)
                             dismiss()
@@ -527,6 +586,7 @@ struct SlipReflectionSheet: View {
     @State private var trigger = ""
     @State private var kindness = "Recovery isn't a straight line. Coming right back is strength."
     @State private var restartNow = Date()
+    @State private var includesTime = false
 
     var body: some View {
         NavigationStack {
@@ -579,17 +639,64 @@ struct SlipReflectionSheet: View {
                         .padding(16)
                         .tactileCard(radius: 22)
 
-                        DatePicker("Restart run from", selection: $restartNow, in: ...Date(), displayedComponents: [.date, .hourAndMinute])
-                            .playfulFont(14, .bold)
-                            .padding(16)
-                            .tactileCard(radius: 20)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(includesTime ? "Restart date & time" : "Restart date")
+                                .playfulFont(13, .heavy)
+                                .foregroundStyle(PlayfulTheme.ink)
+                            HStack(spacing: 10) {
+                                DatePicker("Restart date", selection: $restartNow, in: ...Date(), displayedComponents: .date)
+                                    .labelsHidden()
+                                if includesTime {
+                                    DatePicker("Restart time", selection: $restartNow, displayedComponents: .hourAndMinute)
+                                        .labelsHidden()
+                                        .transition(.scale(scale: 0.9).combined(with: .opacity))
+                                    Button {
+                                        withAnimation(.spring(response: 0.3, dampingFraction: 0.78)) {
+                                            includesTime = false
+                                        }
+                                    } label: {
+                                        Image(systemName: "xmark.circle.fill")
+                                            .font(.system(size: 19))
+                                            .foregroundStyle(PlayfulTheme.mutedInk.opacity(0.65))
+                                    }
+                                    .accessibilityLabel("Remove restart time")
+                                } else {
+                                    Button {
+                                        withAnimation(.spring(response: 0.32, dampingFraction: 0.74)) {
+                                            includesTime = true
+                                        }
+                                    } label: {
+                                        HStack(spacing: 5) {
+                                            Image(systemName: "clock.fill")
+                                                .font(.system(size: 11.5, weight: .bold))
+                                            Text("Add time")
+                                                .playfulFont(12, .heavy)
+                                                .lineLimit(1)
+                                        }
+                                        .foregroundStyle(Color(hex: 0x099268))
+                                        .padding(.horizontal, 11)
+                                        .padding(.vertical, 8)
+                                        .background(
+                                            Capsule()
+                                                .fill(Color(hex: 0xE6FCF5))
+                                                .overlay(Capsule().strokeBorder(Color(hex: 0x2EC4B6).opacity(0.45), lineWidth: 1.5))
+                                        )
+                                    }
+                                    .buttonStyle(SquishCardButtonStyle())
+                                }
+                                Spacer(minLength: 0)
+                            }
+                        }
+                        .padding(16)
+                        .tactileCard(radius: 20)
 
                         Button {
                             store.recordCompassionateSlip(
                                 goalID: goal.id,
                                 triggerNote: trigger,
                                 compassionateNote: kindness,
-                                restartAt: restartNow
+                                restartAt: restartNow,
+                                includesTime: includesTime
                             )
                             SoundManager.shared.playPop(step: 3, soundEnabled: store.soundEnabled, hapticsEnabled: store.hapticsEnabled)
                             dismiss()

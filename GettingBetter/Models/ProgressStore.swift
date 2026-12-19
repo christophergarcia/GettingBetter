@@ -284,12 +284,13 @@ final class ProgressStore {
         calmDrops += 1
     }
 
-    func addGoal(title: String, category: RecoveryCategory, startDate: Date, note: String) {
+    func addGoal(title: String, category: RecoveryCategory, startDate: Date, includesTime: Bool = false, note: String) {
         let cleanTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let goal = RecoveryGoal(
             title: cleanTitle.isEmpty ? category.suggestedTitle : cleanTitle,
             category: category,
             startDate: startDate,
+            includesTime: includesTime,
             note: note.trimmingCharacters(in: .whitespacesAndNewlines)
         )
         goals.append(goal)
@@ -306,7 +307,7 @@ final class ProgressStore {
     }
 
     /// Evidence-based compassionate slip reset: preserves banked total days, longest run, AND every flower in the garden!
-    func recordCompassionateSlip(goalID: UUID, triggerNote: String, compassionateNote: String, restartAt: Date = Date()) {
+    func recordCompassionateSlip(goalID: UUID, triggerNote: String, compassionateNote: String, restartAt: Date = Date(), includesTime: Bool = false) {
         guard let idx = goals.firstIndex(where: { $0.id == goalID }) else { return }
         var goal = goals[idx]
         let priorDays = goal.currentDays()
@@ -322,7 +323,8 @@ final class ProgressStore {
             ),
             at: 0
         )
-        goal.startDate = restartAt
+        goal.includesTime = includesTime
+        goal.startDate = includesTime ? restartAt : Calendar.current.startOfDay(for: restartAt)
         goals[idx] = goal
         // Reward honesty & returning to recovery rather than punishing it
         calmDrops += 2

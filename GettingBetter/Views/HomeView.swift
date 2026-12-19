@@ -247,7 +247,6 @@ struct HomeView: View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let now = context.date
             let days = goal.currentDays(now: now)
-            let hours = goal.currentHoursRemainder(now: now)
             let next = goal.nextMilestone(now: now)
             let progress = goal.milestoneProgress(now: now)
 
@@ -298,7 +297,7 @@ struct HomeView: View {
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
 
-                        Text("\(days)d \(hours)h · Next: \(next.bloomName)")
+                        Text("\(goal.shortSummaryText(now: now)) · Next: \(next.bloomName)")
                             .playfulFont(12, .semibold)
                             .foregroundStyle(PlayfulTheme.mutedInk)
                             .lineLimit(1)
