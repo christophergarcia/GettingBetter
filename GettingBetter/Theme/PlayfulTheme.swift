@@ -1,4 +1,7 @@
 import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
 
 extension Color {
     init(hex: UInt32, alpha: Double = 1.0) {
@@ -9,55 +12,25 @@ extension Color {
     }
 }
 
-enum PlayfulTheme {
-    static let canvasWarm = Color(hex: 0xFFF8EE)
-    static let canvasSoft = Color(hex: 0xFFFDF8)
-    static let ink = Color(hex: 0x2B2542)
-    static let mutedInk = Color(hex: 0x6B6485)
-    static let cardSurface = Color.white.opacity(0.92)
-    static let coralSOS = Color(hex: 0xFF5D7A)
-    static let coralSOSDeep = Color(hex: 0xD6335A)
-    static let sunnyGold = Color(hex: 0xFFC53D)
-    static let sunnyGoldDeep = Color(hex: 0xE09100)
-    static let mint = Color(hex: 0x2EC4B6)
-    static let mintDeep = Color(hex: 0x168A80)
-    static let sky = Color(hex: 0x4CC9F0)
-    static let lavender = Color(hex: 0x9775FA)
-    static let peach = Color(hex: 0xFF9F68)
-
-    static let rainbowColors: [Color] = [
-        Color(hex: 0x22B8CF),
-        Color(hex: 0x51CF66),
-        Color(hex: 0xFFD43B),
-        Color(hex: 0xFF8787),
-        Color(hex: 0xB197FC)
-    ]
-}
-
-struct RoundedFontModifier: ViewModifier {
-    let size: CGFloat
-    let weight: Font.Weight
-
-    func body(content: Content) -> some View {
-        content.font(.system(size: size, weight: weight, design: .rounded))
-    }
+extension Color {
+#if canImport(UIKit)
+    static let fern = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ?
+            UIColor(red:0.45,green:0.91,blue:0.75,alpha:1) :
+            UIColor(red:0.06,green:0.36,blue:0.30,alpha:1)
+    })
+    static let paper = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark ?
+            UIColor(red:0.062,green:0.12,blue:0.13,alpha:1) :
+            UIColor(red:1,green:0.977,blue:0.92,alpha:1)
+    })
+#endif
 }
 
 extension View {
-    func playfulFont(_ size: CGFloat, _ weight: Font.Weight = .semibold) -> some View {
-        modifier(RoundedFontModifier(size: size, weight: weight))
-    }
-
-    func tactileCard(tint: Color = .white, border: Color = .white.opacity(0.85), shadow: Color = Color(hex: 0x2B2542).opacity(0.08), radius: CGFloat = 24) -> some View {
-        self
-            .background(
-                RoundedRectangle(cornerRadius: radius, style: .continuous)
-                    .fill(tint)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: radius, style: .continuous)
-                            .strokeBorder(border, lineWidth: 1.5)
-                    )
-                    .shadow(color: shadow, radius: 14, x: 0, y: 7)
-            )
+    func panel() -> some View {
+        self.padding(18).frame(maxWidth: .infinity,alignment:.leading)
+            .background(.background,in:.rect(cornerRadius:24))
+            .shadow(color:.black.opacity(0.045),radius:9,y:4)
     }
 }

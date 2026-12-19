@@ -1,112 +1,45 @@
 import SwiftUI
 
-enum AppTab: Hashable {
-    case home
-    case track
-    case calm
-    case plan
-    case garden
+struct ContentView: View {
+    @Environment(Journal.self) private var journal
+    var body: some View {
+        TabView {
+            Tab(L("Garden"), systemImage:"leaf.fill") { NavigationStack { GardenView() } }
+            Tab(L("Journey"), systemImage:"point.topleft.down.to.point.bottomright.curvepath.fill") { NavigationStack { Journey() } }
+            Tab(L("Tools"), systemImage:"wind") { NavigationStack { Tools() } }
+            Tab(L("My Plan"), systemImage:"heart.text.square.fill") { NavigationStack { MyPlan() } }
+        }
+    }
 }
 
-struct ContentView: View {
-    @State private var store = ProgressStore()
-    @State private var selectedTab: AppTab = .garden
-    @State private var activeTechnique: TechniqueKind?
-    @State private var showSOS = false
-    @State private var showCheckIn = false
-    @State private var selectedPace: PaceOption = .classic
-    @State private var selectedLength: SessionLength = .twoMin
-
+struct Settings: View {
+    @Environment(Journal.self) private var journal
     var body: some View {
-        TabView(selection: $selectedTab) {
-            HomeView(
-                store: store,
-                onStartTechnique: { activeTechnique = $0 },
-                onOpenSOS: { showSOS = true },
-                onOpenCheckIn: { showCheckIn = true },
-                onSwitchTab: { selectedTab = $0 }
-            )
-            .tabItem {
-                Label("Home", systemImage: "house.fill")
-            }
-            .tag(AppTab.home)
+        @Bindable var journal = journal
+        Form {
+            Toggle(L("Sound"), isOn:$journal.data.soundEnabled)
+            Toggle(L("Haptics"), isOn:$journal.data.hapticsEnabled)
+            Toggle(L("Reduce stimulation"), isOn:$journal.data.quiet)
+            Toggle(L("Hide details in the garden"), isOn:$journal.data.discreet)
+        }.navigationTitle(L("Settings"))
+    }
+}
 
-            RecoveryView(
-                store: store,
-                onOpenCheckIn: { showCheckIn = true },
-                onStartUrgeSurf: { activeTechnique = .urgeSurf }
-            )
-            .tabItem {
-                Label("Track", systemImage: "calendar.badge.plus")
-            }
-            .tag(AppTab.track)
-
-            CalmHubView(
-                store: store,
-                selectedPace: $selectedPace,
-                selectedLength: $selectedLength,
-                onStartTechnique: { activeTechnique = $0 },
-                onOpenSOS: { showSOS = true }
-            )
-            .tabItem {
-                Label("Calm", systemImage: "wind")
-            }
-            .tag(AppTab.calm)
-
-            PlanView(
-                store: store,
-                onStartTechnique: { activeTechnique = $0 }
-            )
-            .tabItem {
-                Label("Plan", systemImage: "heart.text.square.fill")
-            }
-            .tag(AppTab.plan)
-
-            GardenView(store: store, showsCloseButton: false)
-                .tabItem {
-                    Label("Garden", systemImage: "leaf.fill")
-                }
-                .tag(AppTab.garden)
-        }
-        .tint(Color(hex: 0x18A2B8))
-        .fullScreenCover(item: $activeTechnique) { technique in
-            if technique == .grounding {
-                GroundingGameView(
-                    store: store,
-                    onClose: { activeTechnique = nil }
-                )
-            } else if technique == .urgeSurf {
-                UrgeSurfView(
-                    store: store,
-                    onClose: { activeTechnique = nil }
-                )
-            } else {
-                BreathSessionView(
-                    technique: technique,
-                    initialPace: selectedPace,
-                    initialLength: selectedLength,
-                    store: store,
-                    onClose: { activeTechnique = nil }
-                )
-            }
-        }
-        .sheet(isPresented: $showSOS) {
-            SOSCalmSheet(
-                store: store,
-                onLaunchTechnique: { tech in
-                    showSOS = false
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.32) {
-                        activeTechnique = tech
-                    }
-                }
-            )
-            .presentationDetents([.large])
-            .presentationCornerRadius(32)
-        }
-        .sheet(isPresented: $showCheckIn) {
-            CheckInSheet(store: store)
-                .presentationDetents([.large])
-                .presentationCornerRadius(32)
-        }
+struct Relax: View {
+    @Environment(Journal.self) private var journal
+    @Environment(\.dismiss) private var dismiss
+    @State private var playing = false
+    var body: some View {
+        ZStack(alignment:.top) {
+            CottageScene(land: Landscape(journal,now:Date()), quiet:journal.data.quiet).ignoresSafeArea()
+            HStack {
+                Button { dismiss() } label: { Label(L("Close"),systemImage:"xmark") }
+                Spacer()
+                Button {
+                    playing.toggle()
+                    SoundManager.shared.updatePad(for:.exhale, enabled:playing)
+                } label: { Label(L("Ambient sound"), systemImage: playing ? "speaker.wave.2.fill" : "speaker.slash.fill") }
+            }.labelStyle(.iconOnly).buttonStyle(.bordered).controlSize(.large).padding()
+        }.onDisappear { SoundManager.shared.silencePad() }
     }
 }

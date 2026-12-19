@@ -1,229 +1,156 @@
 import SwiftUI
 
 struct GardenView: View {
-    var store: ProgressStore
-    var showsCloseButton: Bool = true
-    @Environment(\.dismiss) private var dismiss
-    @State private var watering = false
+    @Environment(Journal.self) private var journal
+    @Environment(\.dynamicTypeSize) private var type
+    @State private var relax = false
+    @State private var editing: RecoveryGoal?
+    @State private var keep: Keepsake?
+    @State private var selection = ""
+    @State private var watered = false
 
     var body: some View {
-        ZStack {
-            AmbientBackdrop(
-                primary: Color(hex: 0xB2F2BB),
-                secondary: Color(hex: 0xFFE066),
-                accent: Color(hex: 0xD0BFFF),
-                intensity: 0.65
-            )
-
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 16) {
-                    HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Recovery Garden")
-                                .playfulFont(26, .heavy)
-                                .foregroundStyle(PlayfulTheme.ink)
-                            Text("Level \(store.gardenLevel) · \(store.gardenGrowthStage)")
-                                .playfulFont(13, .bold)
-                                .foregroundStyle(Color(hex: 0x099268))
-                        }
-                        Spacer()
-                        if showsCloseButton {
-                            Button { dismiss() } label: {
-                                Image(systemName: "xmark")
-                                    .font(.system(size: 15, weight: .bold))
-                                    .foregroundStyle(PlayfulTheme.ink)
-                                    .frame(width: 36, height: 36)
-                                    .background(Circle().fill(.white.opacity(0.92)))
-                            }
-                        }
-                    }
-
-                    // Living animated meadow!
-                    CottageScene(land: Landscape(stage: store.primaryGoal?.stage(at: Date()) ?? 0, years: store.primaryGoal?.years(at: Date()) ?? 0), water: store.waterCount).frame(height: 340).clipShape(RoundedRectangle(cornerRadius: 28))
-
-                    // Playful Watering Can button
-                    Button {
-                        guard !watering else { return }
-                        watering = true
-                        store.waterGarden()
-                        SoundManager.shared.playPop(step: 6, soundEnabled: store.soundEnabled, hapticsEnabled: store.hapticsEnabled)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                            watering = false
-                        }
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: "drop.fill")
-                                .font(.system(size: 15, weight: .bold))
-                            Text(watering ? "Watering your blooms…" : "Water Garden (+1 Calm Drop)")
-                                .playfulFont(15, .heavy)
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(ChunkyButtonStyle(
-                        topColor: Color(hex: 0x22B8CF),
-                        bottomColor: Color(hex: 0x0C8599),
-                        cornerRadius: 20,
-                        verticalPadding: 13
-                    ))
-
-                    // Stats & Level progress
-                    VStack(spacing: 12) {
-                        HStack(spacing: 10) {
-                            miniStat("\(store.gardenBloomCount)", "Plants", Color(hex: 0x2B8A3E), "leaf.fill")
-                            miniStat("\(store.calmDrops)", "Drops", Color(hex: 0x22B8CF), "drop.fill")
-                            miniStat(store.totalDaysAcrossGoals >= 365 ? (store.primaryGoal?.smartDurationText(compact: true) ?? "\(store.totalDaysAcrossGoals.formatted())d") : "\(store.totalDaysAcrossGoals.formatted())d", "Recovery", Color(hex: 0x9775FA), "calendar")
-                            miniStat("\(store.sessionCount)", "Practices", Color(hex: 0xFF6B8A), "sparkles")
-                        }
-
-                        VStack(alignment: .leading, spacing: 6) {
-                            HStack {
-                                Text("Next level (\(store.levelTitle))")
-                                    .playfulFont(12, .bold)
-                                    .foregroundStyle(PlayfulTheme.mutedInk)
-                                Spacer()
-                                Text("\(store.dropsIntoCurrentLevel)/8 drops")
-                                    .playfulFont(12, .heavy)
-                                    .foregroundStyle(Color(hex: 0x099268))
-                            }
-                            GeometryReader { geo in
-                                ZStack(alignment: .leading) {
-                                    Capsule().fill(Color(hex: 0xE6FCF5)).frame(height: 10)
-                                    Capsule()
-                                        .fill(LinearGradient(colors: [Color(hex: 0x38D9A9), Color(hex: 0xFFD43B)], startPoint: .leading, endPoint: .trailing))
-                                        .frame(width: max(12, geo.size.width * CGFloat(store.dropsIntoCurrentLevel) / 8.0), height: 10)
+        TimelineView(.periodic(from: .now, by: 60)) { context in
+            let land = Landscape(journal,now:context.date)
+            GeometryReader { proxy in
+                ScrollView {
+                    let split = proxy.size.width >= 690 && !type.isAccessibilitySize
+                    let layout = split ? AnyLayout(HStackLayout(alignment:.top, spacing:22)) : AnyLayout(VStackLayout(spacing:16))
+                    layout {
+                        scene(land)
+                            .frame(width: split ? proxy.size.width * 0.51 : nil,
+                                   height: split ? max(336,proxy.size.height-48) : min(410, max(238,proxy.size.height*0.51)))
+                        VStack(spacing:14) {
+                            if journal.data.welcomed { progress(context.date, land) } else { welcome }
+                            actions
+                            if !journal.data.discreet {
+                                ForEach(journal.data.keepsakes.filter { $0.goal == nil || $0.goal == journal.active?.id }) { k in
+                                    Button { keep = k } label: { KeepsakeDetail(item:k).panel() }.buttonStyle(.plain)
                                 }
                             }
-                            .frame(height: 10)
                         }
                     }
-                    .padding(16)
-                    .tactileCard(radius: 24)
-
-                    // Buddy Wardrobe
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Buddy Wardrobe")
-                            .playfulFont(18, .heavy)
-                            .foregroundStyle(PlayfulTheme.ink)
-
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 12) {
-                                ForEach(BuddyAccessory.allCases) { item in
-                                    let unlocked = store.isUnlocked(item)
-                                    let equipped = store.selectedAccessory == item
-                                    Button {
-                                        guard unlocked else { return }
-                                        store.selectedAccessory = item
-                                        SoundManager.shared.playPop(step: 5, soundEnabled: store.soundEnabled, hapticsEnabled: store.hapticsEnabled)
-                                    } label: {
-                                        VStack(spacing: 6) {
-                                            ZStack {
-                                                Circle()
-                                                    .fill(equipped ? Color(hex: 0x38D9A9) : (unlocked ? Color(hex: 0xF3F0FF) : Color(hex: 0xF1F3F5)))
-                                                    .frame(width: 50, height: 50)
-                                                Image(systemName: unlocked ? item.icon : "lock.fill")
-                                                    .font(.system(size: 20, weight: .bold))
-                                                    .foregroundStyle(equipped ? .white : (unlocked ? Color(hex: 0x7950F2) : PlayfulTheme.mutedInk.opacity(0.6)))
-                                            }
-                                            Text(item.title)
-                                                .playfulFont(12, .heavy)
-                                                .foregroundStyle(PlayfulTheme.ink)
-                                            Text(unlocked ? (equipped ? "Equipped" : "Tap") : "\(item.requiredDrops) drops")
-                                                .playfulFont(10, .bold)
-                                                .foregroundStyle(equipped ? Color(hex: 0x099268) : PlayfulTheme.mutedInk)
-                                        }
-                                        .frame(width: 92)
-                                        .padding(.vertical, 12)
-                                        .tactileCard(
-                                            tint: equipped ? Color(hex: 0xE6FCF5) : .white.opacity(0.92),
-                                            border: equipped ? Color(hex: 0x38D9A9) : .white,
-                                            radius: 20
-                                        )
-                                    }
-                                    .buttonStyle(SquishCardButtonStyle())
-                                }
-                            }
-                            .padding(.vertical, 4)
-                        }
-                    }
-
-                    // Grown Blooms shelf
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Your Blooms")
-                            .playfulFont(18, .heavy)
-                            .foregroundStyle(PlayfulTheme.ink)
-
-                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
-                            ForEach(TechniqueKind.allCases) { tech in
-                                let count = store.count(for: tech)
-                                VStack(spacing: 8) {
-                                    ZStack {
-                                        Circle()
-                                            .fill(count > 0 ? tech.cardTint : Color(hex: 0xF1F3F5))
-                                            .frame(width: 50, height: 50)
-                                        Image(systemName: count > 0 ? tech.iconName : "leaf")
-                                            .font(.system(size: 21, weight: .bold))
-                                            .foregroundStyle(count > 0 ? tech.primaryColor : PlayfulTheme.mutedInk.opacity(0.45))
-                                    }
-                                    Text(tech.bloomRewardName)
-                                        .playfulFont(13, .heavy)
-                                        .foregroundStyle(PlayfulTheme.ink)
-                                        .multilineTextAlignment(.center)
-                                    Text(count > 0 ? "×\(count) grown" : "Try \(tech.title)")
-                                        .playfulFont(11, .bold)
-                                        .foregroundStyle(count > 0 ? tech.deepTint : PlayfulTheme.mutedInk)
-                                }
-                                .frame(maxWidth: .infinity)
-                                .padding(13)
-                                .tactileCard(tint: .white.opacity(0.92), radius: 22)
-                            }
-                        }
-                    }
-
-                    // Comfort toggles
-                    VStack(spacing: 12) {
-                        Toggle(isOn: Binding(get: { store.soundEnabled }, set: { store.soundEnabled = $0 })) {
-                            Label("Gentle breath chimes & pad", systemImage: "music.note")
-                                .playfulFont(14, .bold)
-                                .foregroundStyle(PlayfulTheme.ink)
-                        }
-                        .tint(Color(hex: 0x22B8CF))
-
-                        Toggle(isOn: Binding(get: { store.hapticsEnabled }, set: { store.hapticsEnabled = $0 })) {
-                            Label("Soft haptic rhythm cues", systemImage: "waveform.path")
-                                .playfulFont(14, .bold)
-                                .foregroundStyle(PlayfulTheme.ink)
-                        }
-                        .tint(Color(hex: 0x9775FA))
-                    }
-                    .padding(16)
-                    .tactileCard(radius: 22)
-                }
-                .padding(.horizontal, 18)
-                .padding(.top, 10)
-                .padding(.bottom, 26)
-                .frame(maxWidth: 820)
-                .frame(maxWidth: .infinity)
+                    .frame(maxWidth:1050).padding(.horizontal,18).padding(.vertical,8)
+                }.frame(maxWidth:.infinity)
             }
         }
+        .background(Color.paper.ignoresSafeArea())
+        .navigationTitle(L("My garden"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement:.topBarTrailing) {
+                Button { relax = true } label: { Label(L("Relax"),systemImage:"arrow.up.left.and.arrow.down.right") }
+                NavigationLink { Settings() } label: { Label(L("Settings"),systemImage:"gearshape") }
+            }
+        }
+        .fullScreenCover(isPresented:$relax) { Relax() }
+        .sheet(item:$editing) { GoalEditor(goal:$0) }
+        .sheet(item:$keep) { KeepsakeEditor(item:$0) }
     }
 
-    private func miniStat(_ value: String, _ label: String, _ color: Color, _ icon: String) -> some View {
-        VStack(spacing: 4) {
-            Image(systemName: icon)
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(color)
-            Text(value)
-                .playfulFont(16, .heavy)
-                .foregroundStyle(PlayfulTheme.ink)
-                .lineLimit(1)
-                .minimumScaleFactor(0.65)
-            Text(label)
-                .playfulFont(10, .bold)
-                .foregroundStyle(PlayfulTheme.mutedInk)
-                .lineLimit(1)
+    private func scene(_ land: Landscape) -> some View {
+        CottageScene(land:land, water:journal.data.waterCount, quiet:journal.data.quiet) { name in
+            if let plot = journal.data.goals.first(where:{ $0.id.uuidString == name }) {
+                journal.selected = plot.id
+                selection = ""
+            } else if let k = journal.data.keepsakes.first(where:{ $0.sceneID == name }) {
+                keep = k
+            } else {
+                selection = L(name == "Seed" ? Growth.labels[min(2,land.stage)] : name)
+            }
+            feedback()
         }
-        .frame(maxWidth: .infinity)
-        .padding(.vertical, 9)
-        .background(RoundedRectangle(cornerRadius: 15, style: .continuous).fill(color.opacity(0.10)))
+        .accessibilityElement(children:.ignore)
+        .accessibilityLabel(L("Cottage garden") + " · " + L(Growth.labels[land.stage]))
+        .overlay(alignment:.bottomTrailing) {
+            HStack {
+                if !selection.isEmpty {
+                    Text(selection).font(.callout.bold()).padding(10).background(.regularMaterial,in:.capsule)
+                }
+                Spacer()
+                Button {
+                    journal.data.waterCount += 1
+                    watered = true
+                    selection = L("Thank you!")
+                    feedback()
+                } label: {
+                    Label(L("Water"), systemImage:watered ? "checkmark" : "drop.fill")
+                        .font(.callout.bold()).padding(.horizontal,15).frame(minHeight:44)
+                        .background(.regularMaterial,in:.capsule)
+                }.accessibilityIdentifier("water")
+            }.padding(12)
+        }
+        .clipShape(.rect(cornerRadius:30))
+        .task(id:journal.data.waterCount) {
+            try? await Task.sleep(for:.seconds(2))
+            if !Task.isCancelled && watered { watered = false; selection = "" }
+        }
+    }
+    private func feedback() {
+        SoundManager.shared.playPop(step:4,soundEnabled:journal.data.soundEnabled,hapticsEnabled:journal.data.hapticsEnabled)
+    }
+    private func progress(_ date: Date, _ land: Landscape) -> some View {
+        VStack(alignment:.leading,spacing:8) {
+            HStack {
+                if let goal = journal.active, !journal.data.discreet {
+                    Menu {
+                        ForEach(journal.data.goals) { g in
+                            Button(g.title) { journal.selected = g.id; selection = "" }
+                        }
+                        Button(L("Edit journey")) { editing = goal }
+                    } label: { Label(goal.title,systemImage:"chevron.down.circle").font(.headline) }
+                } else { Text(L("Room to grow")).font(.headline) }
+                Spacer()
+                NavigationLink { Discoveries(land:land) } label: {
+                    Label(L("Collection"),systemImage:"books.vertical.fill").labelStyle(.iconOnly)
+                        .frame(minWidth:44,minHeight:44)
+                }
+            }
+            if let goal = journal.active, !journal.data.discreet {
+                Text(goal.duration(date)).font(.title.bold())
+                Text(L(Growth.labels[land.stage])).foregroundStyle(.secondary)
+            } else {
+                Text(L("Take a moment for yourself.")).foregroundStyle(.secondary)
+            }
+        }.panel()
+    }
+    private var actions: some View {
+        VStack(spacing:12) {
+            NavigationLink { MyPlan() } label: {
+                Label(L("I’m struggling now"),systemImage:"heart.fill").frame(maxWidth:.infinity,minHeight:28)
+            }.buttonStyle(.borderedProminent).tint(Color(hex:0x983E54)).accessibilityIdentifier("support")
+            Button { keep = Keepsake() } label: { Label(L("Add a keepsake"),systemImage:"camera.macro") }
+                .frame(minHeight:44)
+        }
+    }
+    private var welcome: some View {
+        VStack(alignment:.leading, spacing:12) {
+            Text(L("Welcome to Getting Better")).font(.headline)
+            Text(L("Start today or bring your history. Your garden keeps growing even when you take a break."))
+            Button(L("Start a journey")) { editing = RecoveryGoal(title:"",category:.custom) }
+                .buttonStyle(.borderedProminent)
+            Button(L("Explore first")) { journal.data.welcomed = true }
+        }.panel()
+    }
+}
+
+struct Discoveries: View {
+    var land: Landscape
+    var items: [String] {
+        var names = Array(Growth.labels.prefix(land.stage+1))
+        names.append(contentsOf:["Cottage","Rabbit","Fireflies"])
+        if land.stage >= 7 { names.append("Bluebird") }
+        return names + journal.data.discoveries
+    }
+    @Environment(Journal.self) private var journal
+    var body: some View {
+        List {
+            Section(L("Your landscape")) {
+                ForEach(items,id:\.self) { name in
+                    Label(L(name),systemImage:"leaf")
+                }
+            }
+            ForEach(journal.data.keepsakes) { KeepsakeDetail(item:$0) }
+        }.navigationTitle(L("Collection"))
     }
 }

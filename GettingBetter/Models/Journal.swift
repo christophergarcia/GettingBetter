@@ -11,6 +11,7 @@ func L(_ key: String) -> String {
     private(set) var readable = false
     let vault: Vault
     var selected: UUID?
+    private(set) var preview = false
     private var writing = false
     var active: RecoveryGoal? {
         data.goals.first { $0.id == selected } ?? data.goals.first
@@ -18,6 +19,18 @@ func L(_ key: String) -> String {
     init(vault: Vault = .local) {
         self.vault = vault
         data = Archive()
+        #if DEBUG
+        if let sample = ProcessInfo.processInfo.environment["GARDEN_TEST_DAYS"], let days = Int(sample) {
+            preview = true
+            if days >= 0 {
+                data.goals = [RecoveryGoal(title:L("Finding my way"), category:.custom,
+                    startDate:Calendar.current.date(byAdding:.day,value:-days,to:Date())!)]
+                data.welcomed = true
+            }
+            readable = true
+            return
+        }
+        #endif
         do {
             data = try vault.open()
             readable = true
@@ -27,7 +40,7 @@ func L(_ key: String) -> String {
         guard !writing else { return }
         writing = true
         defer { writing = false }
-        guard readable else { return }
+        guard readable && !preview else { return }
         do {
             data.revision = UUID()
             try vault.write(data)
