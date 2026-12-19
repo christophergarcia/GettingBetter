@@ -1,55 +1,65 @@
 <h1 align="center">
   <img src="Screenshots/icon-256.png" width="80" alt=""><br>
-  BreathePop
+  Getting Better
 </h1>
 
-<p align="center">A playful, colorful iOS breathwork and grounding app for moments of anxiety or overwhelm. Built with SwiftUI, soft procedural audio, gentle haptics, and zero pressure.</p>
+<p align="center">Track days in recovery from anything, surf urges, check in with HALT, and grow a calm living garden with playful, evidence-based breathwork and grounding tools on iPhone and iPad.</p>
 
 <p align="center">
-  <a href="https://cmgarcia.com/breathepop/">Product page</a> ·
-  <a href="https://cmgarcia.com/breathepop/#tour">App tour</a> ·
+  <a href="https://cmgarcia.com/gettingbetter/">Product page</a> ·
+  <a href="https://cmgarcia.com/gettingbetter/#tour">App tour</a> ·
   <a href="https://cmgarcia.com/">Christopher Garcia</a>
 </p>
 
 <p align="center">
-  <img src="Screenshots/home.png" width="29%" alt="Home screen showing BreatheBuddy, Box Reset and SOS Calm buttons, duration and pace controls, and breath game cards">
+  <img src="Screenshots/home.png" width="29%" alt="Home screen showing recovery day counter, Urge Surf, Box Reset, SOS buttons, living Recovery Garden preview, and daily HALT check-in">
   &nbsp;
-  <img src="Screenshots/box.png" width="29%" alt="Box Breathing session mid-hold with a glowing orb moving along the top edge and smiling BreatheBuddy">
+  <img src="Screenshots/track.png" width="29%" alt="Recovery tracker showing multi-goal day counter, preserved total days, compassionate slip reset, and garden milestones">
   &nbsp;
-  <img src="Screenshots/sigh.png" width="29%" alt="Cloud Sigh physiological sigh exhale with rosy BreatheBuddy blowing floating bubbles">
+  <img src="Screenshots/garden.png" width="29%" alt="Living Recovery Garden with animated meadow, watering button, dew drops, and unlockable Buddy Wardrobe">
 </p>
 
 <p align="center">
-  <img src="Screenshots/bloom.png" width="29%" alt="Bloom Wave coherent breathing with expanding pastel lotus petals">
+  <img src="Screenshots/calm.png" width="29%" alt="Calm Studio with Box Breathing, Cloud Sigh, 4-7-8 Lantern, Bloom Wave, 5-4-3-2-1 Hunt, and Urge Surf">
   &nbsp;
-  <img src="Screenshots/grounding.png" width="29%" alt="5-4-3-2-1 Hunt sensory grounding mini-game with five tappable blue bubbles">
+  <img src="Screenshots/urge.png" width="29%" alt="Urge Surf MBRP wave practice rating craving intensity before surfing">
   &nbsp;
-  <img src="Screenshots/garden.png" width="29%" alt="Calm Garden showing level progress, calm drops, and unlockable Buddy Wardrobe accessories">
+  <img src="Screenshots/plan.png" width="29%" alt="Coping Plan with 988 and SAMHSA crisis info, My Reasons Why, and If-Then plans">
 </p>
 
-## Five ways to reset
+## Evidence-based recovery, kept gentle
 
-Every technique pairs an evidence-based calming pattern with its own interactive visual and **Gentle**, **Classic**, or **Deep** pace options (`1m`, `2m`, `3m`, `5m`, or `∞` open flow):
+Getting Better blends playful SwiftUI gamification with practical, research-backed recovery tools—formerly released as *BreathePop*:
 
-- **Box Breathing (`4·4·4·4`)** — Follow a glowing star-orb around a rounded rainbow square with even inhales, holds, exhales, and rests to steady racing thoughts.
-- **Cloud Sigh (`2+1·6`)** — A physiological sigh: a deep inhale, a tiny top-up sip to open the lungs, and a long exhale blowing floating soap bubbles.
-- **4-7-8 Lantern (`4·7·8`)** — Expanding concentric sunlit rings and orbiting fireflies during the hold, with a gentle `4·4·6` pace option when longer holds feel uncomfortable.
-- **Bloom Wave (`5.5·5.5`)** — Coherent breathing with no breath holds, driven by an eight-petal pastel lotus that opens and folds in a smooth cosine rhythm.
-- **5-4-3-2-1 Hunt** — A tactile sensory grounding game. Tap glowing bubbles as you notice 5 things you see, 4 you touch, 3 you hear, 2 you smell, and 1 you taste.
+- **Multi-goal recovery tracker.** Track days and hours from substances, alcohol, nicotine/vaping, self-harm, gambling, screens, disordered eating, unhelpful habits, or any personal goal.
+- **Compassionate slip resets (Marlatt & Gordon).** If a slip happens, nothing you built is erased. Your prior days bank into your preserved **Total Days**, your **Longest Run** stays recorded, and every flower in your garden stays alive. Log an optional trigger reflection and a kind note to yourself.
+- **Urge Surfing (MBRP).** Ride an animated pastel wave (`2m / 3m / 5m`) while observing where the urge sits in your body. Rate intensity before and after to see real proof that cravings peak and soften.
+- **Daily HALT & Mood Check-In.** Check mood, urge level (0–10), **Hungry / Angry / Lonely / Tired / Stressed / Bored** triggers with quick suggestions, and a tiny daily win or gratitude note.
+- **Coping & Safety Plan.** Inspired by Stanley-Brown safety planning, DBT TIPP skills, and Gollwitzer's implementation intentions—editable **My Reasons Why**, **If–Then Plans**, **Safe People** (one-tap call/text), **Early Warning Signs**, and always-visible **988 / 741741 / SAMHSA 1-800-662-4357** crisis support.
 
-## Gentle by design
+## Calm Studio (breathwork & grounding)
 
-- **SOS Calm Kit.** Tap **SOS Calm** on the home screen for immediate reassurance, one-tap launches into Cloud Sigh, 5-4-3-2-1 Hunt, or Box Breathing, and 988 / 741741 crisis support information.
-- **No streaks or fail states.** Every completed session adds **Calm Drops**, grows blooms in the **Calm Garden**, and unlocks hats for BreatheBuddy (*Sprout*, *Daisy Hat*, *Star Crown*, and *Sun Halo*). Nothing resets if you take a break.
-- **Offline and private.** All progress and preferences live locally in `UserDefaults`. No accounts, analytics, or network calls.
-- **Procedural audio and haptics.** [SoundManager](BreathePop/Audio/SoundManager.swift) synthesizes soft harmonic breath pads and transition chimes with `AVAudioEngine`—no bundled audio files required—paired with subtle `UIImpactFeedbackGenerator` cues and quick mute toggles.
+- **Box Breathing (`4·4·4·4`)** — Glowing rainbow square track with a gliding star-orb and adjustable `3s / 4s / 5s` pace.
+- **Cloud Sigh (`2+1·6`)** — Physiological sigh (double inhale + long bubble-blowing exhale) for fast stress relief.
+- **4-7-8 Lantern (`4·7·8`)** — Expanding sunlit rings and fireflies during the hold, with a gentle `4·4·6` option.
+- **Bloom Wave (`5.5·5.5`)** — Hold-free coherent breathing guided by an eight-petal pastel lotus.
+- **5-4-3-2-1 Hunt** — Interactive tactile bubble-popping sensory grounding game.
+- **Urge Surf (`MBRP`)** — Animated ocean wave timer with before/after urge intensity tracking.
+
+## Growing your Recovery Garden
+
+Every recovery day, milestone (`24 Hours` to `1 Year`), completed breath session, surfed urge, and daily HALT check-in plants new swaying flowers, sprouts, blossom trees, and lanterns in an animated sunlit meadow. Earn **Calm Drops**, tap **Water Garden** for animated rain drops, and unlock accessories for Buddy (*Sprout*, *Daisy Hat*, *Sun Hat*, *Star Crown*, *Sun Halo*). Nothing dies or wilts if you take a break.
+
+## Offline and private
+
+All goals, reflections, check-ins, contacts, and garden progress stay strictly on your device in `UserDefaults`. No accounts, tracking, ads, or subscriptions. [SoundManager](GettingBetter/Audio/SoundManager.swift) synthesizes soft breath pads and chimes locally with `AVAudioEngine`.
 
 ## Run in Xcode
 
-Open `BreathePop.xcodeproj`, select the **BreathePop** scheme, and choose an iPhone or iPad running iOS or iPadOS 18 or later. The project uses native Apple frameworks (`SwiftUI`, `AVFoundation`, `UIKit`) and adapts to both compact screens and wider unfolded layouts (such as iPhone Duo). Choose your development team under **Signing & Capabilities** for a physical device, then press **⌘R**.
+Open `GettingBetter.xcodeproj`, select the **GettingBetter** scheme, and choose an iPhone or iPad running iOS or iPadOS 18 or later. The app adapts to compact phones, foldable iPhone Duo displays (including the vertical side tab rail), and iPad widths. Choose your development team under **Signing & Capabilities** for a physical device, then press **⌘R**.
 
 ```sh
-xcodebuild -project BreathePop.xcodeproj -scheme BreathePop \
+xcodebuild -project GettingBetter.xcodeproj -scheme GettingBetter \
   -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 ```
 
@@ -57,13 +67,12 @@ If your shell points to Command Line Tools, prefix the command with `DEVELOPER_D
 
 ## Project structure
 
-- [BreathTechnique.swift](BreathePop/Models/BreathTechnique.swift) — Technique definitions, phase timings, pace presets, and Buddy accessories.
-- [ProgressStore.swift](BreathePop/Models/ProgressStore.swift) — Local `UserDefaults` persistence for Calm Drops, grown blooms, equipped accessories, and audio/haptics settings.
-- [SoundManager.swift](BreathePop/Audio/SoundManager.swift) — Real-time `AVAudioSourceNode` breath pad, chime pings, celebration arpeggio, and haptic cues.
-- [AmbientBackdrop.swift](BreathePop/Components/AmbientBackdrop.swift) & [PlayfulTheme.swift](BreathePop/Theme/PlayfulTheme.swift) — Animated pastel `MeshGradient`, floating bokeh bubbles, rounded typography, and card styling.
-- [BreatheBuddyView.swift](BreathePop/Components/BreatheBuddyView.swift) — Animated companion with phase expressions, blinking, rosy cheeks, and unlockable accessories.
-- [TechniqueVisualizers.swift](BreathePop/Components/TechniqueVisualizers.swift) — Bespoke visualizers for Box Breathing, Cloud Sigh, 4-7-8 Lantern, and Bloom Wave.
-- [HomeView.swift](BreathePop/Views/HomeView.swift), [BreathSessionView.swift](BreathePop/Views/BreathSessionView.swift), [GroundingGameView.swift](BreathePop/Views/GroundingGameView.swift), [SOSCalmSheet.swift](BreathePop/Views/SOSCalmSheet.swift), [GardenView.swift](BreathePop/Views/GardenView.swift) — Core app screens and interactive flows.
+- [RecoveryModels.swift](GettingBetter/Models/RecoveryModels.swift) — Recovery categories, goals, milestones, slip reflections, HALT check-ins, urge logs, If–Then plans, safe contacts, and coping tips.
+- [BreathTechnique.swift](GettingBetter/Models/BreathTechnique.swift) — Breathwork phase timings, pace presets, and Buddy accessories.
+- [ProgressStore.swift](GettingBetter/Models/ProgressStore.swift) — Local `UserDefaults` persistence for recovery goals, garden metrics, and preferences.
+- [RecoveryGardenCanvas.swift](GettingBetter/Components/RecoveryGardenCanvas.swift) — Animated sunlit meadow with swaying blooms, butterflies, rainbow arch, and watering rain.
+- [SoundManager.swift](GettingBetter/Audio/SoundManager.swift) — Procedural `AVAudioSourceNode` breath chords, chimes, celebration arpeggio, and haptics.
+- [HomeView.swift](GettingBetter/Views/HomeView.swift), [RecoveryView.swift](GettingBetter/Views/RecoveryView.swift), [CheckInSheet.swift](GettingBetter/Views/CheckInSheet.swift), [CalmHubView.swift](GettingBetter/Views/CalmHubView.swift), [PlanView.swift](GettingBetter/Views/PlanView.swift), [UrgeSurfView.swift](GettingBetter/Views/UrgeSurfView.swift), [GardenView.swift](GettingBetter/Views/GardenView.swift), [SOSCalmSheet.swift](GettingBetter/Views/SOSCalmSheet.swift).
 
 ## License
 

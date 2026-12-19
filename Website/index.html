@@ -3,30 +3,30 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BreathePop — Playful Breathwork &amp; Grounding for iPhone &amp; iPad</title>
-  <meta name="description" content="BreathePop is a free, colorful iOS breathwork and sensory grounding app for moments of anxiety or overwhelm—featuring Box Breathing, Cloud Sigh, 4-7-8 Lantern, Bloom Wave, and 5-4-3-2-1 Hunt." />
-  <link rel="canonical" href="https://cmgarcia.com/breathepop" />
-  <link rel="icon" type="image/png" href="/breathepop/assets/icon-256.png" />
-  <link rel="apple-touch-icon" href="/breathepop/assets/icon-512.png" />
+  <title>Getting Better — Playful Recovery Tracker &amp; Calm Garden for iPhone &amp; iPad</title>
+  <meta name="description" content="Getting Better is a free, private iOS app for tracking days in recovery from anything, surfing urges, daily HALT check-ins, evidence-based coping plans, breathwork, and growing a living recovery garden." />
+  <link rel="canonical" href="https://cmgarcia.com/gettingbetter" />
+  <link rel="icon" type="image/png" href="/gettingbetter/assets/icon-256.png" />
+  <link rel="apple-touch-icon" href="/gettingbetter/assets/icon-512.png" />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://cmgarcia.com/breathepop" />
-  <meta property="og:title" content="BreathePop — Playful Breathwork &amp; Grounding for iPhone &amp; iPad" />
-  <meta property="og:description" content="Five playful breathwork and grounding techniques with soft procedural audio, gentle haptics, zero streaks, and 100% on-device storage." />
-  <meta property="og:image" content="https://cmgarcia.com/breathepop/assets/icon-512.png" />
-  <meta name="theme-color" content="#22B8CF" />
+  <meta property="og:url" content="https://cmgarcia.com/gettingbetter" />
+  <meta property="og:title" content="Getting Better — Playful Recovery Tracker &amp; Calm Garden for iPhone &amp; iPad" />
+  <meta property="og:description" content="Evidence-based recovery tracking, compassionate slip resets, urge surfing, HALT check-ins, breathwork games, and a living meadow that grows with you—100% on device." />
+  <meta property="og:image" content="https://cmgarcia.com/gettingbetter/assets/icon-512.png" />
+  <meta name="theme-color" content="#2EC4B6" />
   <style>
     :root {
       --canvas: #FFF9F2;
       --surface: #FFFFFF;
-      --surface-alt: #F3F8FB;
+      --surface-alt: #F1FAF6;
       --ink: #241F38;
       --muted: #5E5875;
-      --border: #E4DFEC;
+      --border: #DCEAE4;
       --accent: #18A2B8;
       --accent-strong: #0C7E91;
-      --accent-deep: #0C5F73;
-      --coral: #FF5D7A;
+      --green: #2B8A3E;
       --mint: #2EC4B6;
+      --coral: #FF5D7A;
       --gold: #F59F00;
       --lavender: #7950F2;
       --shadow-sm: 0 2px 10px rgba(36, 31, 56, 0.06);
@@ -36,22 +36,21 @@
       --sans: -apple-system, BlinkMacSystemFont, "SF Pro Rounded", "SF Pro Display", "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       --radius-lg: 22px;
       --radius-md: 16px;
-      --radius-sm: 11px;
     }
 
     @media (prefers-color-scheme: dark) {
       :root {
-        --canvas: #141624;
-        --surface: #1D2133;
-        --surface-alt: #181B2B;
+        --canvas: #121821;
+        --surface: #1B2330;
+        --surface-alt: #161D28;
         --ink: #F5F3FA;
-        --muted: #B6B1CC;
-        --border: #2F354F;
+        --muted: #B6B5C8;
+        --border: #2C3748;
         --accent: #4CC9F0;
         --accent-strong: #74D8F8;
-        --accent-deep: #154A63;
-        --coral: #FF7B95;
+        --green: #69DB7C;
         --mint: #52E0CE;
+        --coral: #FF7B95;
         --gold: #FFD43B;
         --lavender: #B197FC;
         --shadow-sm: 0 2px 12px rgba(0, 0, 0, 0.28);
@@ -67,7 +66,6 @@
     a:hover { text-decoration: underline; }
     .container { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 24px; }
 
-    /* Topbar */
     .topbar {
       position: sticky; top: 0; z-index: 40;
       backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px);
@@ -80,14 +78,14 @@
     .brand-icon { width: 34px; height: 34px; border-radius: 9px; display: block; box-shadow: 0 2px 6px rgba(0,0,0,0.16); }
     .brand-tag {
       font-family: var(--mono); font-size: 0.68rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
-      color: var(--accent-strong); background: color-mix(in srgb, var(--accent) 14%, transparent);
+      color: var(--accent-strong); background: color-mix(in srgb, var(--mint) 16%, transparent);
       padding: 3px 8px; border-radius: 999px; margin-left: 2px;
     }
     .nav-links { display: flex; align-items: center; gap: 22px; font-size: 0.9rem; font-weight: 500; }
     .nav-links a { color: var(--muted); transition: color 0.16s ease; }
     .nav-links a:hover { color: var(--ink); text-decoration: none; }
     .nav-back { font-family: var(--mono); font-size: 0.78rem; padding: 6px 12px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--ink) !important; }
-    .nav-back:hover { border-color: var(--accent); }
+    .nav-back:hover { border-color: var(--mint); }
     .nav-back svg { display: none; }
     .nav-links .nav-github {
       display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 8px 16px;
@@ -101,7 +99,6 @@
       .nav-links .nav-github:hover { background: #e6edf3; }
     }
 
-    /* Eyebrows & Sections */
     .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 0.74rem; font-weight: 600; letter-spacing: 0.11em; text-transform: uppercase; color: var(--accent-strong); }
     .pulse-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 0 4px color-mix(in srgb, var(--mint) 28%, transparent); display: inline-block; }
     .section { padding: 84px 0; }
@@ -110,16 +107,15 @@
     .section-header h2 { margin: 10px 0 12px; font-size: clamp(1.75rem, 3.2vw, 2.45rem); line-height: 1.14; letter-spacing: -0.025em; }
     .section-header p { margin: 0; font-size: 1.05rem; color: var(--muted); }
 
-    /* Hero */
     .hero { position: relative; padding: 64px 0 76px; overflow: hidden; }
     .hero::before {
       content: ""; position: absolute; inset: -140px -100px auto auto; width: 720px; height: 720px; border-radius: 50%;
-      background: radial-gradient(circle, rgba(34, 184, 207, 0.17) 0%, rgba(255, 196, 61, 0.10) 40%, rgba(255, 93, 122, 0.08) 60%, transparent 74%);
+      background: radial-gradient(circle, rgba(81, 207, 102, 0.18) 0%, rgba(34, 184, 207, 0.12) 40%, rgba(255, 212, 59, 0.08) 65%, transparent 76%);
       pointer-events: none; z-index: 0;
     }
     .hero-grid { position: relative; z-index: 1; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(300px, 0.88fr); gap: 48px; align-items: center; }
     .hero-badge-row { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
-    .hero-app-icon { width: 68px; height: 68px; border-radius: 17px; box-shadow: 0 10px 24px rgba(34, 184, 207, 0.28); flex-shrink: 0; }
+    .hero-app-icon { width: 68px; height: 68px; border-radius: 17px; box-shadow: 0 10px 24px rgba(46, 196, 182, 0.28); flex-shrink: 0; }
     .hero h1 { margin: 0 0 18px; font-size: clamp(2.25rem, 4.6vw, 3.4rem); line-height: 1.06; letter-spacing: -0.032em; }
     .hero-lead { margin: 0 0 28px; font-size: 1.12rem; color: var(--muted); max-width: 560px; }
     .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 30px; }
@@ -128,12 +124,11 @@
     .btn-primary { background: #18A2B8; color: #FFFFFF; box-shadow: 0 8px 20px rgba(24, 162, 184, 0.30); }
     .btn-primary:hover { background: #12899C; }
     .btn-secondary { background: var(--surface); color: var(--ink); border-color: var(--border); box-shadow: var(--shadow-sm); }
-    .btn-secondary:hover { border-color: var(--accent); }
+    .btn-secondary:hover { border-color: var(--mint); }
     .pill-list { display: flex; flex-wrap: wrap; gap: 9px; }
     .stat-pill { display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); font-size: 0.82rem; font-weight: 500; color: var(--ink); box-shadow: var(--shadow-sm); }
     .stat-pill strong { color: var(--accent-strong); font-family: var(--mono); font-size: 0.78rem; }
 
-    /* Device Frame (tuned for iPhone Duo cover screen aspect ratio 680x989) */
     .phone-stage { display: flex; flex-direction: column; align-items: center; gap: 16px; }
     .iphone-frame {
       position: relative; width: 344px; max-width: 100%; padding: 11px; border-radius: 46px;
@@ -148,27 +143,25 @@
     .screen-switcher button[aria-pressed="true"] { background: #18A2B8; color: #FFFFFF; }
     .screen-switcher button:focus-visible, .playback:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 
-    /* Highlight Banner Strip */
     .banner-strip {
-      background: linear-gradient(135deg, #0E7490 0%, #18A2B8 46%, #7950F2 100%);
+      background: linear-gradient(135deg, #0E7490 0%, #18A2B8 44%, #2B8A3E 100%);
       color: #F7FBFE; border-radius: var(--radius-lg); padding: 28px 32px; margin-top: 12px;
       display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px;
       position: relative; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.18); box-shadow: var(--shadow-md);
     }
-    .banner-metric-label { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #CCF3FF; margin-bottom: 6px; }
+    .banner-metric-label { font-family: var(--mono); font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase; color: #D3F9D8; margin-bottom: 6px; }
     .banner-metric-value { font-size: 1.38rem; font-weight: 700; letter-spacing: -0.02em; color: #FFFFFF; margin-bottom: 4px; }
     .banner-metric-desc { font-size: 0.86rem; color: rgba(247, 251, 254, 0.88); margin: 0; }
 
-    /* Interactive App Tour */
     .tour-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr); gap: 44px; align-items: center; }
     .tour-steps { display: flex; flex-direction: column; gap: 10px; }
     .tour-step { text-align: left; width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 15px 18px; cursor: pointer; transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease; font-family: var(--sans); color: var(--ink); }
-    .tour-step:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); transform: translateY(-1px); }
-    .tour-step[aria-selected="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, var(--surface)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 26%, transparent), var(--shadow-md); }
+    .tour-step:hover { border-color: color-mix(in srgb, var(--mint) 55%, var(--border)); transform: translateY(-1px); }
+    .tour-step[aria-selected="true"] { border-color: var(--mint); background: color-mix(in srgb, var(--mint) 9%, var(--surface)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--mint) 26%, transparent), var(--shadow-md); }
     .tour-step-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 4px; }
     .tour-step-num { font-family: var(--mono); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-strong); }
     .tour-step-tag { font-family: var(--mono); font-size: 0.7rem; padding: 3px 8px; border-radius: 999px; background: var(--surface-alt); color: var(--muted); }
-    .tour-step[aria-selected="true"] .tour-step-tag { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent-strong); }
+    .tour-step[aria-selected="true"] .tour-step-tag { background: color-mix(in srgb, var(--mint) 18%, transparent); color: var(--accent-strong); }
     .tour-step h3 { margin: 0 0 4px; font-size: 1.04rem; letter-spacing: -0.015em; }
     .tour-step p { margin: 0; font-size: 0.9rem; color: var(--muted); }
     .tour-caption-card { width: 100%; max-width: 390px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 15px 18px; box-shadow: var(--shadow-sm); }
@@ -185,7 +178,6 @@
     .playback .pause, .playback.playing .play { display: none; }
     .playback.playing .pause { display: block; }
 
-    /* Grids & Cards */
     .cards-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
     .cards-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 22px; box-shadow: var(--shadow-sm); display: flex; flex-direction: column; gap: 10px; }
@@ -196,29 +188,26 @@
       font-family: var(--mono); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.05em;
       padding: 4px 10px; border-radius: 999px;
     }
-    .chip-box { background: rgba(34, 184, 207, 0.14); color: #0C7E91; }
-    .chip-sigh { background: rgba(255, 93, 122, 0.14); color: #C2255C; }
-    .chip-478 { background: rgba(151, 117, 250, 0.15); color: #5F3DC4; }
-    .chip-bloom { background: rgba(46, 196, 182, 0.15); color: #099268; }
-    .chip-hunt { background: rgba(255, 169, 77, 0.18); color: #D9480F; }
-    .chip-sos { background: rgba(255, 93, 122, 0.14); color: #C2255C; }
+    .chip-green { background: rgba(46, 196, 182, 0.16); color: #099268; }
+    .chip-wave { background: rgba(51, 154, 240, 0.15); color: #1864AB; }
+    .chip-halt { background: rgba(151, 117, 250, 0.15); color: #5F3DC4; }
+    .chip-coral { background: rgba(255, 93, 122, 0.14); color: #C2255C; }
+    .chip-gold { background: rgba(255, 169, 77, 0.18); color: #D9480F; }
+    .chip-sky { background: rgba(34, 184, 207, 0.14); color: #0C7E91; }
     @media (prefers-color-scheme: dark) {
-      .chip-box { color: #74D8F8; }
-      .chip-sigh, .chip-sos { color: #FFA8B8; }
-      .chip-478 { color: #D0BFFF; }
-      .chip-bloom { color: #63E6BE; }
-      .chip-hunt { color: #FFD08A; }
+      .chip-green { color: #63E6BE; }
+      .chip-wave, .chip-sky { color: #74D8F8; }
+      .chip-halt { color: #D0BFFF; }
+      .chip-coral { color: #FFA8B8; }
+      .chip-gold { color: #FFD08A; }
     }
-    .craft-icon { width: 38px; height: 38px; border-radius: 11px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-strong); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+    .craft-icon { width: 38px; height: 38px; border-radius: 11px; background: color-mix(in srgb, var(--mint) 15%, transparent); color: var(--accent-strong); display: inline-flex; align-items: center; justify-content: center; margin-bottom: 4px; }
 
     footer { border-top: 1px solid var(--border); padding: 34px 0 46px; font-size: 0.88rem; color: var(--muted); }
     .footer-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; }
     .footer-links { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
 
-    @media (max-width: 1119px) {
-      .brand-tag { display: none; }
-      .nav-links { gap: 16px; }
-    }
+    @media (max-width: 1119px) { .brand-tag { display: none; } .nav-links { gap: 16px; } }
     @media (min-width: 681px) and (max-width: 980px), (max-width: 540px) {
       .nav-links { gap: 10px; text-align: center; line-height: 1.3; }
       .nav-back { padding: 10px; }
@@ -230,12 +219,8 @@
       .topbar-inner { gap: 8px; padding-inline: 14px; }
       .topbar .brand { gap: 8px; font-size: 0.94rem; }
     }
-    @media (min-width: 681px) and (max-width: 800px) {
-      .nav-links { font-size: 0.82rem; }
-    }
-    @media (max-width: 350px) {
-      .topbar .brand-icon { display: none; }
-    }
+    @media (min-width: 681px) and (max-width: 800px) { .nav-links { font-size: 0.82rem; } }
+    @media (max-width: 350px) { .topbar .brand-icon { display: none; } }
     @media (max-width: 960px) {
       .hero-grid, .tour-layout { grid-template-columns: 1fr; gap: 36px; }
       .hero { padding: 44px 0 56px; }
@@ -248,23 +233,20 @@
       .banner-strip, .cards-3, .cards-4 { grid-template-columns: 1fr; }
       .iphone-frame { width: 300px; }
     }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      .iphone-screen img { transition: none; }
-    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .iphone-screen img { transition: none; } }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a class="brand" href="/breathepop">
-        <img class="brand-icon" src="/breathepop/assets/icon-256.png" alt="BreathePop app icon" width="34" height="34" />
-        <span>BreathePop</span>
+      <a class="brand" href="/gettingbetter">
+        <img class="brand-icon" src="/gettingbetter/assets/icon-256.png" alt="Getting Better app icon" width="34" height="34" />
+        <span>Getting Better</span>
         <span class="brand-tag">iOS &amp; iPadOS</span>
       </a>
       <nav class="nav-links" aria-label="Product navigation">
         <a href="#tour">App Tour</a>
-        <a href="#techniques">Techniques</a>
+        <a href="#recovery">Evidence-Based</a>
         <a href="#craft">Privacy &amp; Craft</a>
         <a class="nav-back" href="/" aria-label="cmgarcia.com home">
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
@@ -272,7 +254,7 @@
           </svg>
           <span>cmgarcia.com</span>
         </a>
-        <a class="nav-github" href="https://github.com/christophergarcia/BreathePop" target="_blank" rel="noopener noreferrer" aria-label="View on GitHub, BreathePop (opens in a new tab)">
+        <a class="nav-github" href="https://github.com/christophergarcia/GettingBetter" target="_blank" rel="noopener noreferrer" aria-label="View on GitHub, Getting Better (opens in a new tab)">
           <svg aria-hidden="true" width="20" height="20" viewBox="0 0 16 16" fill="currentColor">
             <path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/>
           </svg>
@@ -288,66 +270,66 @@
         <div class="hero-grid">
           <div>
             <div class="hero-badge-row">
-              <img class="hero-app-icon" src="/breathepop/assets/icon-256.png" alt="BreathePop icon" width="68" height="68" />
+              <img class="hero-app-icon" src="/gettingbetter/assets/icon-256.png" alt="Getting Better icon" width="68" height="68" />
               <div>
                 <div class="eyebrow"><span class="pulse-dot" aria-hidden="true"></span> Free &amp; Open Source · SwiftUI</div>
-                <div style="font-size: 0.9rem; color: var(--muted); margin-top: 3px;">Playful Breathwork &amp; Grounding for iPhone &amp; iPad</div>
+                <div style="font-size: 0.9rem; color: var(--muted); margin-top: 3px;">Formerly BreathePop · Now with Full Recovery Tracking</div>
               </div>
             </div>
 
-            <h1>Playful calm for moments of anxiety or overwhelm.</h1>
+            <h1>Track recovery gently—and watch your garden grow.</h1>
             <p class="hero-lead">
-              Most breathing apps feel clinical or push subscriptions when you just need to catch your breath. BreathePop pairs five evidence-based calming techniques with colorful animated visuals, soft procedural chimes, gentle haptics, and zero-pressure encouragement.
+              Getting Better pairs evidence-based recovery tools (multi-goal day tracking, compassionate slip resets, urge surfing, HALT check-ins, and safety planning) with playful breathwork games and a living meadow that preserves every step you take.
             </p>
 
             <div class="hero-actions">
-              <a class="btn btn-primary" href="https://github.com/christophergarcia/BreathePop" target="_blank" rel="noopener noreferrer">View Source on GitHub &#8599;</a>
+              <a class="btn btn-primary" href="https://github.com/christophergarcia/GettingBetter" target="_blank" rel="noopener noreferrer">View Source on GitHub &#8599;</a>
               <a class="btn btn-secondary" href="#tour">Explore the App Tour</a>
             </div>
 
             <div class="pill-list">
-              <span class="stat-pill"><strong>5</strong> Breath Games</span>
-              <span class="stat-pill"><strong>0</strong> Streaks or Ads</span>
-              <span class="stat-pill"><strong>1-Tap</strong> SOS Calm Kit</span>
-              <span class="stat-pill"><strong>100%</strong> Offline &amp; Private</span>
+              <span class="stat-pill"><strong>Any Goal</strong> Substances, Self-Harm &amp; More</span>
+              <span class="stat-pill"><strong>0</strong> Shame or Wilted Plants</span>
+              <span class="stat-pill"><strong>6</strong> Calm &amp; Wave Tools</span>
+              <span class="stat-pill"><strong>100%</strong> On-Device &amp; Private</span>
             </div>
           </div>
 
           <div class="phone-stage">
-            <div class="iphone-frame" aria-label="BreathePop iPhone Duo preview">
+            <div class="iphone-frame" aria-label="Getting Better iPhone Duo preview">
               <div class="iphone-screen">
-                <img id="hero-shot" src="/breathepop/assets/home.png" alt="BreathePop home screen with smiling BreatheBuddy, Box Reset and SOS Calm buttons, duration and pace controls, and breath game cards" />
+                <img id="hero-shot" src="/gettingbetter/assets/home.png" alt="Getting Better home screen showing recovery day counter, Urge Surf, Box Reset, SOS buttons, living Recovery Garden preview, and daily HALT check-in" />
               </div>
             </div>
             <div class="screen-switcher" role="group" aria-label="Hero preview screen">
-              <button type="button" aria-pressed="true" data-src="/breathepop/assets/home.png" data-alt="BreathePop home screen with BreatheBuddy and breath game cards">Home</button>
-              <button type="button" aria-pressed="false" data-src="/breathepop/assets/box.png" data-alt="BreathePop Box Breathing session mid-hold with glowing orb and smiling BreatheBuddy">Box</button>
-              <button type="button" aria-pressed="false" data-src="/breathepop/assets/sigh.png" data-alt="BreathePop Cloud Sigh physiological sigh exhale blowing bubbles">Cloud Sigh</button>
-              <button type="button" aria-pressed="false" data-src="/breathepop/assets/bloom.png" data-alt="BreathePop Bloom Wave pastel lotus breathing visualizer">Bloom</button>
+              <button type="button" aria-pressed="true" data-src="/gettingbetter/assets/home.png" data-alt="Getting Better home screen with day counter and garden preview">Home</button>
+              <button type="button" aria-pressed="false" data-src="/gettingbetter/assets/track.png" data-alt="Getting Better Recovery tab showing milestones and compassionate reset">Track</button>
+              <button type="button" aria-pressed="false" data-src="/gettingbetter/assets/garden.png" data-alt="Getting Better Recovery Garden with watering button and wardrobe">Garden</button>
+              <button type="button" aria-pressed="false" data-src="/gettingbetter/assets/calm.png" data-alt="Getting Better Calm Studio with breathwork games">Calm</button>
             </div>
           </div>
         </div>
 
         <div class="banner-strip" aria-label="Key highlights">
           <div>
-            <div class="banner-metric-label">Steady Reset</div>
-            <div class="banner-metric-value">Box Breathing</div>
-            <p class="banner-metric-desc">Trace a glowing rainbow square with adjustable 3s, 4s, or 5s sides to quiet racing thoughts.</p>
+            <div class="banner-metric-label">Marlatt &amp; Gordon</div>
+            <div class="banner-metric-value">Kind Resets</div>
+            <p class="banner-metric-desc">A slip banks your prior days into Total Days and keeps every single bloom in your garden alive.</p>
           </div>
           <div>
-            <div class="banner-metric-label">Fastest Relief</div>
-            <div class="banner-metric-value">Cloud Sigh</div>
-            <p class="banner-metric-desc">Physiological double inhale plus a long bubble-blowing exhale to dial down sudden stress spikes.</p>
+            <div class="banner-metric-label">MBRP Practice</div>
+            <div class="banner-metric-value">Urge Surfing</div>
+            <p class="banner-metric-desc">Rate cravings before and after riding an animated ocean wave to prove urges rise and fade.</p>
           </div>
           <div>
-            <div class="banner-metric-label">Here &amp; Now</div>
-            <div class="banner-metric-value">5-4-3-2-1 Hunt</div>
-            <p class="banner-metric-desc">Pop colorful sensory bubbles as you spot things you see, touch, hear, smell, and taste.</p>
+            <div class="banner-metric-label">Daily Awareness</div>
+            <div class="banner-metric-value">HALT Check-Ins</div>
+            <p class="banner-metric-desc">Notice Hungry, Angry, Lonely, Tired, Stressed, or Bored cues while watering your meadow.</p>
           </div>
           <div>
-            <div class="banner-metric-label">Zero Pressure</div>
-            <div class="banner-metric-value">Calm Garden</div>
-            <p class="banner-metric-desc">Earn Calm Drops, grow blooms, and unlock hats for BreatheBuddy—never lose progress for missing a day.</p>
+            <div class="banner-metric-label">Stanley-Brown &amp; DBT</div>
+            <div class="banner-metric-value">Coping Plan</div>
+            <p class="banner-metric-desc">Keep your Reasons Why, If–Then plans, safe contacts, and 988/SAMHSA support one tap away.</p>
           </div>
         </div>
       </div>
@@ -357,88 +339,88 @@
       <div class="container">
         <div class="section-header">
           <div class="eyebrow">App Tour · Real iOS Screens</div>
-          <h2>Colorful visuals that guide your breath without clutter.</h2>
-          <p>Click through real screenshots captured on iPhone Duo to explore every guided session and reward screen.</p>
+          <h2>Playful visuals that support real recovery work.</h2>
+          <p>Click through real screenshots captured on iPhone Duo to explore all five tabs and the Urge Surf wave game.</p>
         </div>
 
         <div class="tour-layout">
-          <div class="tour-steps" role="tablist" aria-label="BreathePop screens">
+          <div class="tour-steps" role="tablist" aria-label="Getting Better screens">
             <button type="button" class="tour-step" role="tab" aria-selected="true"
-              data-src="/breathepop/assets/home.png"
-              data-alt="BreathePop home screen with BreatheBuddy, Box Reset, SOS Calm, duration and pace controls, and breath game cards"
+              data-src="/gettingbetter/assets/home.png"
+              data-alt="Getting Better home screen with recovery day counter, Urge Surf, Box Reset, SOS buttons, living Recovery Garden preview, and daily HALT check-in"
               data-eyebrow="Screen 01 · Home"
-              data-caption="Pick a duration (1m to open flow) and pace (Gentle, Classic, or Deep), start a quick Box Reset, or jump straight into the SOS Calm Kit whenever overwhelm hits.">
+              data-caption="See your current recovery day and milestone ring, launch Urge Surf, Box Reset, or SOS immediately, preview your swaying meadow, and complete your daily HALT check-in.">
               <div class="tour-step-head">
                 <span class="tour-step-num">01 · Home</span>
-                <span class="tour-step-tag">One-tap reset</span>
+                <span class="tour-step-tag">One-tap support</span>
               </div>
-              <h3>Fast access to Box Reset &amp; SOS Calm</h3>
-              <p>Friendly pastel cards let you choose the right rhythm immediately without scrolling through menus or paywalls.</p>
+              <h3>Calm and encouragement at a glance</h3>
+              <p>Big friendly controls keep help close without overwhelming menus or guilt-inducing streak warnings.</p>
             </button>
 
             <button type="button" class="tour-step" role="tab" aria-selected="false"
-              data-src="/breathepop/assets/box.png"
-              data-alt="Box Breathing session mid-hold with a glowing yellow orb on the top edge and smiling BreatheBuddy"
-              data-eyebrow="Screen 02 · Box Breathing (4·4·4·4)"
-              data-caption="A glowing star-orb glides along each candy-colored edge as BreatheBuddy puffs up on the inhale, squints warmly on the holds, and sighs back down on the exhale.">
+              data-src="/gettingbetter/assets/track.png"
+              data-alt="Getting Better Recovery tab showing multi-goal day counter, preserved total days, compassionate reset button, and garden milestones"
+              data-eyebrow="Screen 02 · Recovery Tracker"
+              data-caption="Track multiple goals at once—substances, alcohol, nicotine, self-harm, gambling, screens, habits, or custom goals—with live days, preserved total days, longest run, and milestone blooms.">
               <div class="tour-step-head">
-                <span class="tour-step-num">02 · Box Breathing</span>
-                <span class="tour-step-tag">4·4·4·4</span>
+                <span class="tour-step-num">02 · Track</span>
+                <span class="tour-step-tag">Multi-goal</span>
               </div>
-              <h3>Trace the glowing rainbow square</h3>
-              <p>Switch cleanly between Gentle (3s), Classic (4s), and Deep (5s) right inside the session toolbar.</p>
+              <h3>Progress that survives setbacks</h3>
+              <p>Use the gentle “Had a slip?” reflection sheet to learn from triggers while keeping every past day counted.</p>
             </button>
 
             <button type="button" class="tour-step" role="tab" aria-selected="false"
-              data-src="/breathepop/assets/sigh.png"
-              data-alt="Cloud Sigh physiological sigh exhale with rosy BreatheBuddy blowing bubbles inside a rainbow ring"
-              data-eyebrow="Screen 03 · Cloud Sigh (2+1·6)"
-              data-caption="A seamless dual-stage ring separates the main inhale from the extra top-up sip, then erupts in drifting pastel soap bubbles during the long slow exhale.">
+              data-src="/gettingbetter/assets/garden.png"
+              data-alt="Getting Better living Recovery Garden with animated meadow, watering button, dew drops, and unlockable Buddy Wardrobe"
+              data-eyebrow="Screen 03 · Living Recovery Garden"
+              data-caption="Every recovery day, milestone, breath session, surfed urge, and check-in plants swaying flowers, blossom trees, and lanterns—plus tap Water Garden for sparkling rain and unlock hats for Buddy.">
               <div class="tour-step-head">
-                <span class="tour-step-num">03 · Cloud Sigh</span>
-                <span class="tour-step-tag">Double inhale</span>
+                <span class="tour-step-num">03 · Garden</span>
+                <span class="tour-step-tag">Living meadow</span>
               </div>
-              <h3>Blow bubbles through a long exhale</h3>
-              <p>Modeled on the physiological sigh for fast down-regulation when panic or chest tightness spikes.</p>
+              <h3>Watch recovery bloom in real time</h3>
+              <p>No plants ever die or wilt. Your garden is a permanent visual record of every brave effort you’ve made.</p>
             </button>
 
             <button type="button" class="tour-step" role="tab" aria-selected="false"
-              data-src="/breathepop/assets/bloom.png"
-              data-alt="Bloom Wave coherent breathing with expanding pastel lotus petals"
-              data-eyebrow="Screen 04 · Bloom Wave (5.5·5.5)"
-              data-caption="Eight pastel lotus petals bloom open and fold shut in a smooth cosine wave with zero breath holds—ideal when pauses feel tight or uncomfortable.">
+              data-src="/gettingbetter/assets/calm.png"
+              data-alt="Getting Better Calm Studio showing Box Breathing, Cloud Sigh, and 4-7-8 Lantern cards with duration and pace pickers"
+              data-eyebrow="Screen 04 · Calm Studio"
+              data-caption="Choose Box Breathing, Cloud Sigh, 4-7-8 Lantern, Bloom Wave, 5-4-3-2-1 Hunt, or Urge Surf with Gentle, Classic, or Deep pace options and custom durations from 1m to open flow.">
               <div class="tour-step-head">
-                <span class="tour-step-num">04 · Bloom Wave</span>
-                <span class="tour-step-tag">No holds</span>
+                <span class="tour-step-num">04 · Calm Studio</span>
+                <span class="tour-step-tag">6 tools</span>
               </div>
-              <h3>Continuous petal rhythm</h3>
-              <p>Smooth coherent breathing tuned for steady heart-rate harmony with soft rising and falling synth chords.</p>
+              <h3>All five breath games plus Urge Surf</h3>
+              <p>Every tool pairs playful visuals with soft real-time synth audio and gentle haptic cues.</p>
             </button>
 
             <button type="button" class="tour-step" role="tab" aria-selected="false"
-              data-src="/breathepop/assets/grounding.png"
-              data-alt="5-4-3-2-1 Hunt sensory grounding game with five tappable blue bubbles"
-              data-eyebrow="Screen 05 · 5-4-3-2-1 Hunt"
-              data-caption="Walk through sight, touch, hearing, smell, and taste at your own pace. Every bubble pop plays an ascending chime and haptic tap until you feel anchored.">
+              data-src="/gettingbetter/assets/urge.png"
+              data-alt="Getting Better Urge Surf MBRP wave practice screen rating craving intensity before surfing"
+              data-eyebrow="Screen 05 · Urge Surf (MBRP)"
+              data-caption="Rate craving intensity (1–10), notice where it sits in your body, ride an animated ocean wave for 2–5 minutes with Buddy, and rate it again afterward to build confidence.">
               <div class="tour-step-head">
-                <span class="tour-step-num">05 · Grounding</span>
-                <span class="tour-step-tag">Interactive</span>
+                <span class="tour-step-num">05 · Urge Surf</span>
+                <span class="tour-step-tag">Craving relief</span>
               </div>
-              <h3>Pop bubbles as you notice your senses</h3>
-              <p>A tactile treasure hunt that gently interrupts looping thoughts and brings attention back to the room.</p>
+              <h3>Ride urges instead of fighting them</h3>
+              <p>Tracks your average urge drop over time and plants a Wave Lily every time you pause and surf.</p>
             </button>
 
             <button type="button" class="tour-step" role="tab" aria-selected="false"
-              data-src="/breathepop/assets/garden.png"
-              data-alt="Calm Garden screen showing level progress, Calm Drops, cycles, and Buddy Wardrobe accessories"
-              data-eyebrow="Screen 06 · Calm Garden &amp; Wardrobe"
-              data-caption="Every finished session adds Calm Drops, grows blooms for each technique, and unlocks cozy accessories like the Sprout, Daisy Hat, Star Crown, and Sun Halo.">
+              data-src="/gettingbetter/assets/plan.png"
+              data-alt="Getting Better Coping Plan showing 988 and SAMHSA crisis resources, My Reasons Why, and If-Then plans"
+              data-eyebrow="Screen 06 · Coping &amp; Safety Plan"
+              data-caption="Keep 988, Crisis Text Line (741741), and SAMHSA (1-800-662-4357) handy alongside editable Reasons Why, If–Then plans, Safe People with one-tap call/text, and DBT TIPP cards.">
               <div class="tour-step-head">
-                <span class="tour-step-num">06 · Calm Garden</span>
-                <span class="tour-step-tag">Rewards</span>
+                <span class="tour-step-num">06 · Coping Plan</span>
+                <span class="tour-step-tag">Evidence-based</span>
               </div>
-              <h3>Cozy progress that never resets</h3>
-              <p>No streaks to break and no timers counting against you—just a growing meadow and customizable friend.</p>
+              <h3>Pre-decide your safest next step</h3>
+              <p>Log each time you follow an If–Then plan to earn Calm Drops and reinforce resilient habits.</p>
             </button>
           </div>
 
@@ -452,56 +434,56 @@
             </button>
             <div class="iphone-frame">
               <div class="iphone-screen">
-                <img id="tour-shot" src="/breathepop/assets/home.png" alt="BreathePop home screen with BreatheBuddy, Box Reset, SOS Calm, duration and pace controls, and breath game cards" />
+                <img id="tour-shot" src="/gettingbetter/assets/home.png" alt="Getting Better home screen with recovery day counter, Urge Surf, Box Reset, SOS buttons, living Recovery Garden preview, and daily HALT check-in" />
               </div>
             </div>
             <div class="tour-caption-card" aria-live="polite">
               <div class="eyebrow" id="tour-caption-eyebrow">Screen 01 · Home</div>
-              <p id="tour-caption-text">Pick a duration (1m to open flow) and pace (Gentle, Classic, or Deep), start a quick Box Reset, or jump straight into the SOS Calm Kit whenever overwhelm hits.</p>
+              <p id="tour-caption-text">See your current recovery day and milestone ring, launch Urge Surf, Box Reset, or SOS immediately, preview your swaying meadow, and complete your daily HALT check-in.</p>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <section id="techniques" class="section">
+    <section id="recovery" class="section">
       <div class="container">
         <div class="section-header">
-          <div class="eyebrow">Built-In Breathwork Library</div>
-          <h2>Five evidence-based tools plus a one-tap SOS kit.</h2>
-          <p>Different anxious moments call for different rhythms. Pick the visual and pace that feels safest right now.</p>
+          <div class="eyebrow">Evidence-Based Foundations</div>
+          <h2>Grounded in real recovery psychology, never shame.</h2>
+          <p>Every feature draws from established clinical frameworks while keeping the daily experience warm, approachable, and encouraging.</p>
         </div>
 
         <div class="cards-3">
           <article class="card">
-            <span class="technique-chip chip-box">4 · 4 · 4 · 4</span>
-            <h3>Box Breathing</h3>
-            <p>Even inhale, hold, exhale, and rest edges around a rainbow square—great for refocusing during work stress or overwhelm.</p>
+            <span class="technique-chip chip-green">MARLATT &amp; GORDON</span>
+            <h3>Compassionate Slip Resets</h3>
+            <p>Reframes lapses as learning moments rather than total failure. Prior days move into Total Days, longest runs persist, and garden blooms stay alive.</p>
           </article>
           <article class="card">
-            <span class="technique-chip chip-sigh">2+1 · 6</span>
-            <h3>Cloud Sigh</h3>
-            <p>A quick double inhale followed by a long sighing exhale to offload CO₂ and trigger a rapid nervous-system reset.</p>
+            <span class="technique-chip chip-wave">MBRP</span>
+            <h3>Urge Surfing Wave Timer</h3>
+            <p>Mindfulness-Based Relapse Prevention teaches you to observe cravings as passing waves, logging intensity before and after.</p>
           </article>
           <article class="card">
-            <span class="technique-chip chip-478">4 · 7 · 8</span>
-            <h3>4-7-8 Lantern</h3>
-            <p>Expanding sunlit rings and orbiting fireflies during the hold, with a gentler <strong>4·4·6</strong> option if 7 seconds feels too long.</p>
+            <span class="technique-chip chip-halt">HALT AWARENESS</span>
+            <h3>Daily Mood &amp; Need Check-Ins</h3>
+            <p>Spots Hungry, Angry, Lonely, Tired, Stressed, and Bored triggers early with tailored, actionable micro-suggestions.</p>
           </article>
           <article class="card">
-            <span class="technique-chip chip-bloom">5.5 · 5.5</span>
-            <h3>Bloom Wave</h3>
-            <p>Hold-free coherent breathing guided by an eight-petal lotus flower for smooth, unhurried grounding and sleep wind-downs.</p>
+            <span class="technique-chip chip-gold">GOLLWITZER</span>
+            <h3>If–Then Implementation Plans</h3>
+            <p>Pre-plan concrete responses for risky moments so healthy choices take less willpower when stress spikes.</p>
           </article>
           <article class="card">
-            <span class="technique-chip chip-hunt">SENSORY GAME</span>
-            <h3>5-4-3-2-1 Hunt</h3>
-            <p>Interactive bubble-popping grounding exercise stepping through sight, touch, sound, smell, and taste at your own speed.</p>
+            <span class="technique-chip chip-sky">DBT · TIPP &amp; BREATH</span>
+            <h3>Nervous-System Resets</h3>
+            <p>Combines cold-water reset tips, Box Breathing, Cloud Sigh, 4-7-8 Lantern, Bloom Wave, and 5-4-3-2-1 sensory grounding.</p>
           </article>
           <article class="card">
-            <span class="technique-chip chip-sos">RESCUE SHEET</span>
-            <h3>SOS Calm Kit</h3>
-            <p>Instant reassurance, direct launchers to the fastest calming modes, and 988 / 741741 crisis lifeline details in one calm sheet.</p>
+            <span class="technique-chip chip-coral">STANLEY-BROWN</span>
+            <h3>Safety Plan &amp; Crisis Info</h3>
+            <p>Personal Reasons Why, early warning signs, one-tap safe contacts, and 988, 741741, and SAMHSA 1-800-662-4357 always within reach.</p>
           </article>
         </div>
       </div>
@@ -511,38 +493,38 @@
       <div class="container">
         <div class="section-header">
           <div class="eyebrow">Native SwiftUI &amp; Privacy</div>
-          <h2>Lightweight, adaptive, and completely yours.</h2>
-          <p>Zero dependencies, zero external audio assets, and zero tracking—built with native Apple frameworks and MIT licensed.</p>
+          <h2>Deeply personal data that never leaves your phone.</h2>
+          <p>Recovery reflections, goals, and contacts are sensitive. Getting Better stores everything strictly on-device with zero accounts or tracking.</p>
         </div>
 
         <div class="cards-4">
           <div class="card">
             <div class="craft-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <h3>100% On-Device</h3>
+            <p>Goals, check-ins, urge logs, contacts, and garden blooms persist locally in <code>UserDefaults</code>. Zero cloud sync or analytics.</p>
+          </div>
+          <div class="card">
+            <div class="craft-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
             </div>
             <h3>Procedural Synth Audio</h3>
-            <p>Real-time <code>AVAudioSourceNode</code> chords swell on inhales, soften on holds, and chime playfully on bubble pops.</p>
+            <p>Real-time <code>AVAudioSourceNode</code> chords swell on inhales, soften on holds, and chime playfully on pops and milestones.</p>
           </div>
           <div class="card">
             <div class="craft-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 3v14"/><path d="M8 21h8"/></svg>
             </div>
-            <h3>Adaptive Layouts</h3>
-            <p>Scales dynamically across compact iPhone screens, foldable iPhone Duo cover/inner displays, and iPad split widths.</p>
-          </div>
-          <div class="card">
-            <div class="craft-icon" aria-hidden="true">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-            </div>
-            <h3>100% On-Device</h3>
-            <p>Progress, blooms, and wardrobe unlocks live in local <code>UserDefaults</code>. No sign-in, analytics, or network access.</p>
+            <h3>iPhone Duo &amp; iPad Ready</h3>
+            <p>Adapts naturally to compact screens, iPhone Duo’s vertical Liquid Glass tab rail, unfolded displays, and iPad.</p>
           </div>
           <div class="card">
             <div class="craft-icon" aria-hidden="true">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2 2"/></svg>
             </div>
             <h3>Free &amp; MIT Licensed</h3>
-            <p>Open the Xcode project and run on iOS 18+ with zero subscriptions, paywalls, or third-party packages.</p>
+            <p>No subscriptions, no ads, no third-party SDKs—just open in Xcode and build for iOS or iPadOS 18+.</p>
           </div>
         </div>
       </div>
@@ -552,8 +534,8 @@
   <footer>
     <div class="container footer-inner">
       <div class="brand" style="font-size: 0.94rem;">
-        <img class="brand-icon" src="/breathepop/assets/icon-256.png" alt="" width="28" height="28" style="width: 28px; height: 28px; border-radius: 7px;" />
-        <span>BreathePop · Playful Breathwork &amp; Grounding</span>
+        <img class="brand-icon" src="/gettingbetter/assets/icon-256.png" alt="" width="28" height="28" style="width: 28px; height: 28px; border-radius: 7px;" />
+        <span>Getting Better · Recovery &amp; Calm Garden</span>
       </div>
       <div class="footer-links">
         <a href="/bugchaser">Bug Chaser</a>
@@ -569,7 +551,6 @@
     (function () {
       const heroShot = document.getElementById("hero-shot");
       const heroButtons = Array.from(document.querySelectorAll(".screen-switcher button"));
-
       heroButtons.forEach(function (btn) {
         btn.addEventListener("click", function () {
           heroShot.src = btn.dataset.src;

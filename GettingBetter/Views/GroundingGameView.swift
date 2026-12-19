@@ -288,7 +288,7 @@ struct GroundingGameView: View {
             Button {
                 onClose()
             } label: {
-                Text("Back to Calm")
+                Text("Back to Getting Better")
                     .playfulFont(18, .heavy)
                     .frame(minWidth: 180)
             }

@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct BreathePopApp: App {
+struct GettingBetterApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()

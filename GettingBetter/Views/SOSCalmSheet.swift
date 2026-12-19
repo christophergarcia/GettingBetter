@@ -56,6 +56,16 @@ struct SOSCalmSheet: View {
 
                     // Big immediate options
                     sosActionCard(
+                        title: "Ride the Craving: Urge Surf",
+                        subtitle: "Watch the urge crest and fall like a gentle ocean wave",
+                        icon: "water.waves",
+                        topColor: Color(hex: 0x339AF0),
+                        bottomColor: Color(hex: 0x1864AB)
+                    ) {
+                        onLaunchTechnique(.urgeSurf)
+                    }
+
+                    sosActionCard(
                         title: "Fastest Relief: Cloud Sigh",
                         subtitle: "Double sip inhale + long exhale (under 60 seconds)",
                         icon: "cloud.fill",
@@ -96,7 +106,7 @@ struct SOSCalmSheet: View {
                                 .foregroundStyle(PlayfulTheme.ink)
                         }
 
-                        Text("US & Canada: Call or text **988** (Suicide & Crisis Lifeline, free, 24/7). Or text **HOME** to **741741** for Crisis Text Line.")
+                        Text("US & Canada: Call or text **988** (Suicide & Crisis Lifeline, free, 24/7). Text **HOME** to **741741** (Crisis Text Line). Substance & mental health support: **1-800-662-4357** (SAMHSA, free, confidential, 24/7).")
                             .playfulFont(13, .medium)
                             .foregroundStyle(PlayfulTheme.mutedInk)
                     }

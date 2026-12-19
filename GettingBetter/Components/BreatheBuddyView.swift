@@ -199,6 +199,24 @@ struct BreatheBuddyView: View {
             }
             .offset(x: size * 0.14, y: size * 0.04)
             .rotationEffect(.degrees(14))
+        case .gardenerHat:
+            ZStack {
+                // Cozy straw sunhat
+                Ellipse()
+                    .fill(Color(hex: 0xFFD43B))
+                    .overlay(Ellipse().stroke(Color(hex: 0xF08C00).opacity(0.45), lineWidth: 2))
+                    .frame(width: size * 0.56, height: size * 0.17)
+                    .offset(y: size * 0.04)
+                RoundedRectangle(cornerRadius: size * 0.09, style: .continuous)
+                    .fill(Color(hex: 0xFFE066))
+                    .frame(width: size * 0.34, height: size * 0.18)
+                    .offset(y: -size * 0.03)
+                Capsule()
+                    .fill(Color(hex: 0xFF6B8A))
+                    .frame(width: size * 0.35, height: size * 0.048)
+                    .offset(y: size * 0.01)
+            }
+            .rotationEffect(.degrees(-5))
         case .crown:
             Image(systemName: "crown.fill")
                 .font(.system(size: size * 0.28, weight: .bold))

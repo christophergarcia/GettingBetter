@@ -1,0 +1,297 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		468C8AC1B3F0720D24D47305 /* GettingBetterApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = DB2322F06546538A9B8C29CF /* GettingBetterApp.swift */; };
+		FEBD835DE3F9EF470A46D712 /* BreathTechnique.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1407D02B281922BEF60A7A94 /* BreathTechnique.swift */; };
+		78450F0649E37BF698560BDF /* RecoveryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADD59A0777F62B2FC4011E2 /* RecoveryModels.swift */; };
+		7ABBFBCF6AAE840CA3A6FB65 /* ProgressStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E71040910B5BB68C19F76492 /* ProgressStore.swift */; };
+		28013171FB33EEE2536182B7 /* SoundManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 748B61E9CC47C7898B351B45 /* SoundManager.swift */; };
+		532CE1340161938986655F17 /* PlayfulTheme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56D5C2541D5C8387554129CC /* PlayfulTheme.swift */; };
+		86BD0AB438DF35F0FB9659EE /* AmbientBackdrop.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E2484189CC637D66333D94E /* AmbientBackdrop.swift */; };
+		07C9CC2BA45BFCCFD234FC34 /* ChunkyButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B151D3D90F557BF6AE182E0 /* ChunkyButtonStyle.swift */; };
+		8206F7C508ED0BE723F55C90 /* BreatheBuddyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4817BA8EEFEDFFE00FF40A0 /* BreatheBuddyView.swift */; };
+		1CF7A271A42CFBE1038F3BAB /* TechniqueVisualizers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 641D3430032C4D043D516507 /* TechniqueVisualizers.swift */; };
+		B3F1817B3C47FACE2E08CDA7 /* RecoveryGardenCanvas.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DC34EC3D5FE31DD8D76250E /* RecoveryGardenCanvas.swift */; };
+		0341872970B194EAE20076C8 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D27CB9A2EE04552B6193ABA2 /* ContentView.swift */; };
+		30A8D54CCCDDC156FA1AB1C1 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F2EA9DFBFB3DF75385930C3 /* HomeView.swift */; };
+		9CE561B7D880880E9328701F /* RecoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3029CFCDB32E7BCDF964EC82 /* RecoveryView.swift */; };
+		C71BF67DBF0C39B8FBF0C53E /* CheckInSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6800C6BA8D28E4CCAF868D02 /* CheckInSheet.swift */; };
+		527C91F4B574A163E0B3B85F /* CalmHubView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 627D9DB344F5339B3D59F0C8 /* CalmHubView.swift */; };
+		1EA6B49E67816083AECBA5E2 /* PlanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 094AB97D3D1008258464A33D /* PlanView.swift */; };
+		2B98437DB66430E7BC238D89 /* BreathSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E905C52DEF0DFC89CEA0111 /* BreathSessionView.swift */; };
+		53AEA959A525F89961A0CC4F /* GroundingGameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60CEF4D4205C196F5F88064A /* GroundingGameView.swift */; };
+		B2ED00BD3A873D6F71CB8126 /* UrgeSurfView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29F27898DD28751CF2015736 /* UrgeSurfView.swift */; };
+		CD6FC6F5E3B2039295F9CB7E /* SOSCalmSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BE9A5FCE998620AD768A85B /* SOSCalmSheet.swift */; };
+		F8F8DB38786BF63ECD25B8BC /* GardenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CA275FC475A2B79429D886D /* GardenView.swift */; };
+		99810209AD4FE3320BC122AD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 58F02208A1E6A99468703A4E /* Assets.xcassets */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		DB2322F06546538A9B8C29CF /* GettingBetterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GettingBetterApp.swift"; path = "GettingBetter/GettingBetterApp.swift"; sourceTree = SOURCE_ROOT; };
+		1407D02B281922BEF60A7A94 /* BreathTechnique.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BreathTechnique.swift"; path = "GettingBetter/Models/BreathTechnique.swift"; sourceTree = SOURCE_ROOT; };
+		BADD59A0777F62B2FC4011E2 /* RecoveryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecoveryModels.swift"; path = "GettingBetter/Models/RecoveryModels.swift"; sourceTree = SOURCE_ROOT; };
+		E71040910B5BB68C19F76492 /* ProgressStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ProgressStore.swift"; path = "GettingBetter/Models/ProgressStore.swift"; sourceTree = SOURCE_ROOT; };
+		748B61E9CC47C7898B351B45 /* SoundManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SoundManager.swift"; path = "GettingBetter/Audio/SoundManager.swift"; sourceTree = SOURCE_ROOT; };
+		56D5C2541D5C8387554129CC /* PlayfulTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PlayfulTheme.swift"; path = "GettingBetter/Theme/PlayfulTheme.swift"; sourceTree = SOURCE_ROOT; };
+		6E2484189CC637D66333D94E /* AmbientBackdrop.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "AmbientBackdrop.swift"; path = "GettingBetter/Components/AmbientBackdrop.swift"; sourceTree = SOURCE_ROOT; };
+		0B151D3D90F557BF6AE182E0 /* ChunkyButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ChunkyButtonStyle.swift"; path = "GettingBetter/Components/ChunkyButtonStyle.swift"; sourceTree = SOURCE_ROOT; };
+		E4817BA8EEFEDFFE00FF40A0 /* BreatheBuddyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BreatheBuddyView.swift"; path = "GettingBetter/Components/BreatheBuddyView.swift"; sourceTree = SOURCE_ROOT; };
+		641D3430032C4D043D516507 /* TechniqueVisualizers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TechniqueVisualizers.swift"; path = "GettingBetter/Components/TechniqueVisualizers.swift"; sourceTree = SOURCE_ROOT; };
+		3DC34EC3D5FE31DD8D76250E /* RecoveryGardenCanvas.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecoveryGardenCanvas.swift"; path = "GettingBetter/Components/RecoveryGardenCanvas.swift"; sourceTree = SOURCE_ROOT; };
+		D27CB9A2EE04552B6193ABA2 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "ContentView.swift"; path = "GettingBetter/Views/ContentView.swift"; sourceTree = SOURCE_ROOT; };
+		7F2EA9DFBFB3DF75385930C3 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "HomeView.swift"; path = "GettingBetter/Views/HomeView.swift"; sourceTree = SOURCE_ROOT; };
+		3029CFCDB32E7BCDF964EC82 /* RecoveryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecoveryView.swift"; path = "GettingBetter/Views/RecoveryView.swift"; sourceTree = SOURCE_ROOT; };
+		6800C6BA8D28E4CCAF868D02 /* CheckInSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CheckInSheet.swift"; path = "GettingBetter/Views/CheckInSheet.swift"; sourceTree = SOURCE_ROOT; };
+		627D9DB344F5339B3D59F0C8 /* CalmHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "CalmHubView.swift"; path = "GettingBetter/Views/CalmHubView.swift"; sourceTree = SOURCE_ROOT; };
+		094AB97D3D1008258464A33D /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PlanView.swift"; path = "GettingBetter/Views/PlanView.swift"; sourceTree = SOURCE_ROOT; };
+		5E905C52DEF0DFC89CEA0111 /* BreathSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "BreathSessionView.swift"; path = "GettingBetter/Views/BreathSessionView.swift"; sourceTree = SOURCE_ROOT; };
+		60CEF4D4205C196F5F88064A /* GroundingGameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GroundingGameView.swift"; path = "GettingBetter/Views/GroundingGameView.swift"; sourceTree = SOURCE_ROOT; };
+		29F27898DD28751CF2015736 /* UrgeSurfView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "UrgeSurfView.swift"; path = "GettingBetter/Views/UrgeSurfView.swift"; sourceTree = SOURCE_ROOT; };
+		7BE9A5FCE998620AD768A85B /* SOSCalmSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SOSCalmSheet.swift"; path = "GettingBetter/Views/SOSCalmSheet.swift"; sourceTree = SOURCE_ROOT; };
+		8CA275FC475A2B79429D886D /* GardenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "GardenView.swift"; path = "GettingBetter/Views/GardenView.swift"; sourceTree = SOURCE_ROOT; };
+		58F02208A1E6A99468703A4E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = "Assets.xcassets"; path = "GettingBetter/Assets.xcassets"; sourceTree = SOURCE_ROOT; };
+		D644AFBB5A54E9F05256CDF1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = "Info.plist"; path = "GettingBetter/Info.plist"; sourceTree = SOURCE_ROOT; };
+		F6ADF08FD012926F8704A51C /* GettingBetter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GettingBetter.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		EF509478986639DC9CE1C4CD /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		2C7D1DA619E8A2A6AC96C22E = {
+			isa = PBXGroup;
+			children = (
+				5BAF57943B36AF3653233A6D /* GettingBetter */,
+				C52D5431B61452279983A1FF /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		5BAF57943B36AF3653233A6D /* GettingBetter */ = {
+			isa = PBXGroup;
+			children = (
+				DB2322F06546538A9B8C29CF /* GettingBetterApp.swift */,
+				1407D02B281922BEF60A7A94 /* BreathTechnique.swift */,
+				BADD59A0777F62B2FC4011E2 /* RecoveryModels.swift */,
+				E71040910B5BB68C19F76492 /* ProgressStore.swift */,
+				748B61E9CC47C7898B351B45 /* SoundManager.swift */,
+				56D5C2541D5C8387554129CC /* PlayfulTheme.swift */,
+				6E2484189CC637D66333D94E /* AmbientBackdrop.swift */,
+				0B151D3D90F557BF6AE182E0 /* ChunkyButtonStyle.swift */,
+				E4817BA8EEFEDFFE00FF40A0 /* BreatheBuddyView.swift */,
+				641D3430032C4D043D516507 /* TechniqueVisualizers.swift */,
+				3DC34EC3D5FE31DD8D76250E /* RecoveryGardenCanvas.swift */,
+				D27CB9A2EE04552B6193ABA2 /* ContentView.swift */,
+				7F2EA9DFBFB3DF75385930C3 /* HomeView.swift */,
+				3029CFCDB32E7BCDF964EC82 /* RecoveryView.swift */,
+				6800C6BA8D28E4CCAF868D02 /* CheckInSheet.swift */,
+				627D9DB344F5339B3D59F0C8 /* CalmHubView.swift */,
+				094AB97D3D1008258464A33D /* PlanView.swift */,
+				5E905C52DEF0DFC89CEA0111 /* BreathSessionView.swift */,
+				60CEF4D4205C196F5F88064A /* GroundingGameView.swift */,
+				29F27898DD28751CF2015736 /* UrgeSurfView.swift */,
+				7BE9A5FCE998620AD768A85B /* SOSCalmSheet.swift */,
+				8CA275FC475A2B79429D886D /* GardenView.swift */,
+				58F02208A1E6A99468703A4E /* Assets.xcassets */,
+				D644AFBB5A54E9F05256CDF1 /* Info.plist */,
+			);
+			name = GettingBetter;
+			sourceTree = "<group>";
+		};
+		C52D5431B61452279983A1FF /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F6ADF08FD012926F8704A51C /* GettingBetter.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		ED3F2989BE5EC3668E43EDDE /* GettingBetter */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 164507AABABCC49681883602 /* Build configuration list for PBXNativeTarget "GettingBetter" */;
+			buildPhases = (
+				9321D7087B103EEBE626391F /* Sources */,
+				EF509478986639DC9CE1C4CD /* Frameworks */,
+				FDB6FECA8E86E5622E1E8F6A /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = GettingBetter;
+			productName = GettingBetter;
+			productReference = F6ADF08FD012926F8704A51C /* GettingBetter.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		37CF4E7B6E0A93694A2A3BB0 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+			};
+			buildConfigurationList = 3548067E029BF56ECB096260 /* Build configuration list for PBXProject "GettingBetter" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (en, Base);
+			mainGroup = 2C7D1DA619E8A2A6AC96C22E;
+			productRefGroup = C52D5431B61452279983A1FF /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (ED3F2989BE5EC3668E43EDDE /* GettingBetter */,);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		FDB6FECA8E86E5622E1E8F6A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				99810209AD4FE3320BC122AD /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		9321D7087B103EEBE626391F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				468C8AC1B3F0720D24D47305 /* GettingBetterApp.swift in Sources */,
+				FEBD835DE3F9EF470A46D712 /* BreathTechnique.swift in Sources */,
+				78450F0649E37BF698560BDF /* RecoveryModels.swift in Sources */,
+				7ABBFBCF6AAE840CA3A6FB65 /* ProgressStore.swift in Sources */,
+				28013171FB33EEE2536182B7 /* SoundManager.swift in Sources */,
+				532CE1340161938986655F17 /* PlayfulTheme.swift in Sources */,
+				86BD0AB438DF35F0FB9659EE /* AmbientBackdrop.swift in Sources */,
+				07C9CC2BA45BFCCFD234FC34 /* ChunkyButtonStyle.swift in Sources */,
+				8206F7C508ED0BE723F55C90 /* BreatheBuddyView.swift in Sources */,
+				1CF7A271A42CFBE1038F3BAB /* TechniqueVisualizers.swift in Sources */,
+				B3F1817B3C47FACE2E08CDA7 /* RecoveryGardenCanvas.swift in Sources */,
+				0341872970B194EAE20076C8 /* ContentView.swift in Sources */,
+				30A8D54CCCDDC156FA1AB1C1 /* HomeView.swift in Sources */,
+				9CE561B7D880880E9328701F /* RecoveryView.swift in Sources */,
+				C71BF67DBF0C39B8FBF0C53E /* CheckInSheet.swift in Sources */,
+				527C91F4B574A163E0B3B85F /* CalmHubView.swift in Sources */,
+				1EA6B49E67816083AECBA5E2 /* PlanView.swift in Sources */,
+				2B98437DB66430E7BC238D89 /* BreathSessionView.swift in Sources */,
+				53AEA959A525F89961A0CC4F /* GroundingGameView.swift in Sources */,
+				B2ED00BD3A873D6F71CB8126 /* UrgeSurfView.swift in Sources */,
+				CD6FC6F5E3B2039295F9CB7E /* SOSCalmSheet.swift in Sources */,
+				F8F8DB38786BF63ECD25B8BC /* GardenView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		A324F01D39BA090988E1096C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		2D0D8AC70768B03C6836D4BE /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				SDKROOT = iphoneos;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		31D07A41FE68F174BA716F4E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GettingBetter/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		595EAEC6FB439E85656F1154 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = GettingBetter/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 1.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		3548067E029BF56ECB096260 /* Build configuration list for PBXProject "GettingBetter" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (A324F01D39BA090988E1096C /* Debug */, 2D0D8AC70768B03C6836D4BE /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		164507AABABCC49681883602 /* Build configuration list for PBXNativeTarget "GettingBetter" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (31D07A41FE68F174BA716F4E /* Debug */, 595EAEC6FB439E85656F1154 /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 37CF4E7B6E0A93694A2A3BB0 /* Project object */;
+}

@@ -78,11 +78,12 @@ enum TechniqueKind: String, CaseIterable, Identifiable, Codable {
     case fourSevenEight
     case coherent
     case grounding
+    case urgeSurf
 
     var id: String { rawValue }
 
     var isInteractiveGame: Bool {
-        self == .grounding
+        self == .grounding || self == .urgeSurf
     }
 
     var title: String {
@@ -92,6 +93,7 @@ enum TechniqueKind: String, CaseIterable, Identifiable, Codable {
         case .fourSevenEight: return "4-7-8 Lantern"
         case .coherent: return "Bloom Wave"
         case .grounding: return "5-4-3-2-1 Hunt"
+        case .urgeSurf: return "Urge Surf"
         }
     }
 
@@ -102,6 +104,7 @@ enum TechniqueKind: String, CaseIterable, Identifiable, Codable {
         case .fourSevenEight: return "4 · 7 · 8"
         case .coherent: return "5.5 · 5.5"
         case .grounding: return "SENSORY"
+        case .urgeSurf: return "MBRP WAVE"
         }
     }
 
@@ -112,6 +115,7 @@ enum TechniqueKind: String, CaseIterable, Identifiable, Codable {
         case .fourSevenEight: return "Calm & Unwind"
         case .coherent: return "Heart Harmony"
         case .grounding: return "Here & Now"
+        case .urgeSurf: return "Ride the Urge"
         }
     }
 
@@ -127,6 +131,8 @@ enum TechniqueKind: String, CaseIterable, Identifiable, Codable {
             return "Smooth petal blooms with no breath holds—ideal when pauses feel tight or overwhelming."
         case .grounding:
             return "Pop playful sensory gems as you spot things you see, touch, hear, smell, and taste around you."
+        case .urgeSurf:
+            return "Urges rise, crest, and pass like waves. Rate yours before and after riding the wave together."
         }
     }
 
@@ -137,6 +143,7 @@ enum TechniqueKind: String, CaseIterable, Identifiable, Codable {
         case .fourSevenEight: return "sparkles"
         case .coherent: return "camera.macro"
         case .grounding: return "hand.tap.fill"
+        case .urgeSurf: return "water.waves"
         }
     }
 
@@ -147,6 +154,7 @@ enum TechniqueKind: String, CaseIterable, Identifiable, Codable {
         case .fourSevenEight: return Color(hex: 0x9775FA)
         case .coherent: return Color(hex: 0x38D9A9)
         case .grounding: return Color(hex: 0xFFA94D)
+        case .urgeSurf: return Color(hex: 0x339AF0)
         }
     }
 
@@ -157,6 +165,7 @@ enum TechniqueKind: String, CaseIterable, Identifiable, Codable {
         case .fourSevenEight: return Color(hex: 0xC0EB75)
         case .coherent: return Color(hex: 0x63E6BE)
         case .grounding: return Color(hex: 0xFFD43B)
+        case .urgeSurf: return Color(hex: 0x63E6BE)
         }
     }
 
@@ -167,6 +176,7 @@ enum TechniqueKind: String, CaseIterable, Identifiable, Codable {
         case .fourSevenEight: return Color(hex: 0xF3EEFF)
         case .coherent: return Color(hex: 0xE9FCF4)
         case .grounding: return Color(hex: 0xFFF5E6)
+        case .urgeSurf: return Color(hex: 0xE7F5FF)
         }
     }
 
@@ -177,6 +187,7 @@ enum TechniqueKind: String, CaseIterable, Identifiable, Codable {
         case .fourSevenEight: return Color(hex: 0x5F3DC4)
         case .coherent: return Color(hex: 0x099268)
         case .grounding: return Color(hex: 0xD9480F)
+        case .urgeSurf: return Color(hex: 0x1864AB)
         }
     }
 
@@ -187,6 +198,7 @@ enum TechniqueKind: String, CaseIterable, Identifiable, Codable {
         case .fourSevenEight: return ["Sleep", "Tension", "Evening"]
         case .coherent: return ["No Holds", "HRV", "Gentle"]
         case .grounding: return ["Overwhelm", "Racing Mind", "Tactile"]
+        case .urgeSurf: return ["Cravings", "Urges", "MBRP"]
         }
     }
 
@@ -197,6 +209,7 @@ enum TechniqueKind: String, CaseIterable, Identifiable, Codable {
         case .fourSevenEight: return "Lavender Starbell"
         case .coherent: return "Mint Lotus"
         case .grounding: return "Sunny Marigold"
+        case .urgeSurf: return "Wave Lily"
         }
     }
 
@@ -228,6 +241,8 @@ enum TechniqueKind: String, CaseIterable, Identifiable, Codable {
             }
         case .grounding:
             return "At your pace"
+        case .urgeSurf:
+            return "2–5 min"
         }
     }
 
@@ -289,7 +304,7 @@ enum TechniqueKind: String, CaseIterable, Identifiable, Codable {
                 BreathPhase(kind: .inhale, duration: d),
                 BreathPhase(kind: .exhale, duration: d)
             ]
-        case .grounding:
+        case .grounding, .urgeSurf:
             return []
         }
     }
@@ -332,8 +347,9 @@ enum SessionLength: Int, CaseIterable, Identifiable {
 enum BuddyAccessory: String, CaseIterable, Identifiable, Codable {
     case none
     case sprout
-    case crown
     case flower
+    case gardenerHat
+    case crown
     case halo
 
     var id: String { rawValue }
@@ -342,8 +358,9 @@ enum BuddyAccessory: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .none: return "Bare Puff"
         case .sprout: return "Sprout"
-        case .crown: return "Star Crown"
         case .flower: return "Daisy Hat"
+        case .gardenerHat: return "Sun Hat"
+        case .crown: return "Star Crown"
         case .halo: return "Sun Halo"
         }
     }
@@ -352,8 +369,9 @@ enum BuddyAccessory: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .none: return "face.smiling"
         case .sprout: return "leaf.fill"
-        case .crown: return "crown.fill"
         case .flower: return "camera.macro"
+        case .gardenerHat: return "sun.haze.fill"
+        case .crown: return "crown.fill"
         case .halo: return "sun.max.fill"
         }
     }
@@ -362,9 +380,10 @@ enum BuddyAccessory: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .none: return 0
         case .sprout: return 3
-        case .flower: return 8
-        case .crown: return 15
-        case .halo: return 25
+        case .flower: return 10
+        case .gardenerHat: return 18
+        case .crown: return 28
+        case .halo: return 42
         }
     }
 }

@@ -277,7 +277,7 @@ struct BreathSessionView: View {
                 accessory: store.selectedAccessory,
                 side: side
             )
-        case .coherent, .grounding:
+        case .coherent, .grounding, .urgeSurf:
             CoherentBloomVisualizer(
                 phase: currentPhase.kind,
                 phaseProgress: phaseProgress,
