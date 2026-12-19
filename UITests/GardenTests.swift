@@ -48,4 +48,18 @@ final class GardenTests: XCTestCase {
         app.buttons["finish"].tap()
         XCTAssertTrue(app.buttons["ground"].waitForExistence(timeout:3))
     }
+    @MainActor func testCard() {
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "370"
+        app.launch()
+        app.buttons["celebrate"].tap()
+        XCTAssertTrue(app.staticTexts["One year."].waitForExistence(timeout:5))
+        app.swipeUp()
+        app.buttons["Preview card"].tap()
+        XCTAssertTrue(app.buttons["Save image"].waitForExistence(timeout:5))
+        XCTAssertFalse(app.staticTexts["Finding my way"].isHittable)
+        let screen = XCTAttachment(screenshot:app.screenshot())
+        screen.lifetime = .keepAlways
+        add(screen)
+    }
 }

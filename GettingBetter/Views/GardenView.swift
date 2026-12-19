@@ -4,6 +4,7 @@ struct GardenView: View {
     @Environment(Journal.self) private var journal
     @Environment(\.dynamicTypeSize) private var type
     @State private var relax = false
+    @State private var celebration: RecoveryGoal?
     @State private var check = false
     @State private var editing: RecoveryGoal?
     @State private var keep: Keepsake?
@@ -19,6 +20,13 @@ struct GardenView: View {
                     let layout = split ? AnyLayout(HStackLayout(alignment:.top, spacing:22)) : AnyLayout(VStackLayout(spacing:16))
                     layout {
                         scene(land)
+                            .task(id:land.stage) {
+                                if land.stage >= 9, let g = journal.active,
+                                   !(journal.data.celebrated ?? []).contains(g.id),
+                                   !journal.preview && !journal.data.discreet && !journal.data.quiet && g.tracking != .gentle {
+                                    celebration = g
+                                }
+                            }
                             .frame(width: split ? proxy.size.width * 0.51 : nil,
                                    height: split ? max(336,proxy.size.height-48) : min(410, max(238,proxy.size.height*0.51)))
                         VStack(spacing:14) {
@@ -45,6 +53,13 @@ struct GardenView: View {
             }
         }
         .fullScreenCover(isPresented:$relax) { Relax() }
+        .sheet(item:$celebration) { goal in
+            Celebration(goal:goal).onAppear {
+                if !(journal.data.celebrated ?? []).contains(goal.id) {
+                    journal.data.celebrated = (journal.data.celebrated ?? []) + [goal.id]
+                }
+            }
+        }
         .sheet(isPresented:$check) { CheckInSheet() }
         .sheet(item:$editing) { GoalEditor(goal:$0) }
         .sheet(item:$keep) { KeepsakeEditor(item:$0) }
@@ -110,7 +125,9 @@ struct GardenView: View {
             }
             if let goal = journal.active, !journal.data.discreet {
                 Text(goal.duration(date)).font(.title.bold())
-                Text(L(Growth.labels[land.stage])).foregroundStyle(.secondary)
+                Button { celebration = goal } label: {
+                    Label(L(Growth.labels[land.stage]),systemImage:"sparkles").font(.subheadline.bold())
+                }.accessibilityIdentifier("celebrate")
             } else {
                 Text(L("Take a moment for yourself.")).foregroundStyle(.secondary)
             }

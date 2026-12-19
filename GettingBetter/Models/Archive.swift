@@ -37,6 +37,7 @@ struct Archive: Codable, Equatable {
     var quiet = false
     var discreet = false
     var welcomed = false
+    var celebrated: [UUID]?
     var calmDrops = 0
     var selectedAccessory = ""
     var discoveries: [String] = []

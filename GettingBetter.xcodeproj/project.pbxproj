@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		26F73DA9D395E1459783EC9F /* Reminders.swift in Sources */ = {isa = PBXBuildFile; fileRef = D9D41B48D93B56313E4D54DE /* Reminders.swift */; };
+		941D03DD486A9DCFBD8805F5 /* Celebration.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAE754118A34D9F3A9FF55FC /* Celebration.swift */; };
 		B6C3D39F7020700D2D7DBB51 /* Support.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9FB4684277E98F911FE43BC5 /* Support.swift */; };
 		88617EE07D6A63FD6A6E7CD3 /* PracticeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98C6B0D57A0DC673926469D8 /* PracticeView.swift */; };
 		110970006CB5538118977634 /* Exercises.swift in Sources */ = {isa = PBXBuildFile; fileRef = A3146A8D0F3D4652584C7A43 /* Exercises.swift */; };
@@ -43,6 +45,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		D9D41B48D93B56313E4D54DE /* Reminders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Reminders.swift"; path = "GettingBetter/Views/Reminders.swift"; sourceTree = SOURCE_ROOT; };
+		BAE754118A34D9F3A9FF55FC /* Celebration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Celebration.swift"; path = "GettingBetter/Views/Celebration.swift"; sourceTree = SOURCE_ROOT; };
 		9FB4684277E98F911FE43BC5 /* Support.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Support.swift"; path = "GettingBetter/Views/Support.swift"; sourceTree = SOURCE_ROOT; };
 		98C6B0D57A0DC673926469D8 /* PracticeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "PracticeView.swift"; path = "GettingBetter/Views/PracticeView.swift"; sourceTree = SOURCE_ROOT; };
 		A3146A8D0F3D4652584C7A43 /* Exercises.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Exercises.swift"; path = "GettingBetter/Models/Exercises.swift"; sourceTree = SOURCE_ROOT; };
@@ -104,6 +108,8 @@
 			isa = PBXGroup;
 			children = (
 				DB2322F06546538A9B8C29CF /* GettingBetterApp.swift */,
+				D9D41B48D93B56313E4D54DE /* Reminders.swift */,
+				BAE754118A34D9F3A9FF55FC /* Celebration.swift */,
 				9FB4684277E98F911FE43BC5 /* Support.swift */,
 				98C6B0D57A0DC673926469D8 /* PracticeView.swift */,
 				A3146A8D0F3D4652584C7A43 /* Exercises.swift */,
@@ -246,6 +252,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				468C8AC1B3F0720D24D47305 /* GettingBetterApp.swift in Sources */,
+				26F73DA9D395E1459783EC9F /* Reminders.swift in Sources */,
+				941D03DD486A9DCFBD8805F5 /* Celebration.swift in Sources */,
 				B6C3D39F7020700D2D7DBB51 /* Support.swift in Sources */,
 				88617EE07D6A63FD6A6E7CD3 /* PracticeView.swift in Sources */,
 				110970006CB5538118977634 /* Exercises.swift in Sources */,

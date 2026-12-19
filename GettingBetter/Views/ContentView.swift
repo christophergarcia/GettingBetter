@@ -8,6 +8,8 @@ struct ContentView: View {
             Tab(L("Journey"), systemImage:"point.topleft.down.to.point.bottomright.curvepath.fill") { NavigationStack { Journey() } }
             Tab(L("Tools"), systemImage:"wind") { NavigationStack { Tools() } }
             Tab(L("My Plan"), systemImage:"heart.text.square.fill") { NavigationStack { MyPlan() } }
+        }.onChange(of:journal.data.goals) {
+            Task { _ = await Reminders.refresh(journal.data.goals) }
         }
     }
 }
@@ -17,6 +19,7 @@ struct Settings: View {
     var body: some View {
         @Bindable var journal = journal
         Form {
+            Reminders()
             Toggle(L("Sound"), isOn:$journal.data.soundEnabled)
             Toggle(L("Haptics"), isOn:$journal.data.hapticsEnabled)
             Toggle(L("Reduce stimulation"), isOn:$journal.data.quiet)

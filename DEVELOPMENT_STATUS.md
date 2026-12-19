@@ -8,7 +8,7 @@ Local work only. Preserve MIT, com.cmgarcia.gettingbetter and iOS 18. Baseline b
 - [x] 4. Four tabs, onboarding, modes, journeys, history and plan. Production reads the archive. Simulator build, day-zero, year-one and Duo primary display 20-year views inspected. Fixed truncated toolbar title. Replacing legacy tool and check-in screens in steps 5–6.
 - [x] 5. Check-ins and insights. Threshold and comparison tests passed. Two same-day quick entries plus calendar lookup took 15.3 seconds in XCTest. Simulator suite 2 of 2 passed.
 - [x] 6. Twelve exercises with references, quick help, offline US and Kern numbers (Docs/EVIDENCE.md). Definition tests passed. XCTest reached help in one tap, opened directory and finished grounding. Further exercise walkthroughs pending.
-- [ ] 7. Milestones, anonymous artwork and reminders
+- [x] 7. Celebration replay, preview-only anonymous card flow, image export, ShareLink and discreet reminders. Build and card XCTest passed, artwork inspected. Device delivery and external actions untested.
 - [ ] 8. Privacy, accessibility, sync and localization
 - [ ] 9. Verification, website, documentation and release preparation
 
