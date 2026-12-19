@@ -51,7 +51,7 @@ struct RecoveryView: View {
 
                     // Summary stats strip
                     HStack(spacing: 10) {
-                        summaryPill("\(store.totalDaysAcrossGoals)", "Total Days", Color(hex: 0x2EC4B6), "leaf.fill")
+                        summaryPill(store.totalDaysAcrossGoals.formatted(), "Total Days", Color(hex: 0x2EC4B6), "leaf.fill")
                         summaryPill("\(store.checkIns.count)", "Check-Ins", Color(hex: 0x9775FA), "checkmark.seal.fill")
                         summaryPill(
                             store.urgeLogs.isEmpty ? "—" : String(format: "-%.1f", max(0, store.averageUrgeDrop)),
@@ -207,6 +207,8 @@ struct RecoveryView: View {
             Text(value)
                 .playfulFont(18, .heavy)
                 .foregroundStyle(PlayfulTheme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Text(label)
                 .playfulFont(10.5, .bold)
                 .foregroundStyle(PlayfulTheme.mutedInk)
@@ -269,6 +271,7 @@ struct RecoveryGoalCard: View {
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let now = context.date
+            let ring = goal.ringDisplay(now: now)
             let days = goal.currentDays(now: now)
             let total = goal.totalRecoveryDays(now: now)
             let longest = goal.effectiveLongestDays(now: now)
@@ -307,49 +310,65 @@ struct RecoveryGoalCard: View {
                     }
                 }
 
-                // Big day counter + ring
-                HStack(spacing: 16) {
+                // Smart spacious duration ring + breakdown
+                HStack(spacing: 15) {
                     ZStack {
                         Circle()
-                            .stroke(goal.category.primaryColor.opacity(0.18), lineWidth: 10)
-                            .frame(width: 82, height: 82)
+                            .stroke(goal.category.primaryColor.opacity(0.18), lineWidth: 9)
+                            .frame(width: 88, height: 88)
                         Circle()
                             .trim(from: 0, to: prog)
-                            .stroke(goal.category.primaryColor, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                            .stroke(goal.category.primaryColor, style: StrokeStyle(lineWidth: 9, lineCap: .round))
                             .rotationEffect(.degrees(-90))
-                            .frame(width: 82, height: 82)
+                            .frame(width: 88, height: 88)
                         VStack(spacing: 0) {
-                            Text("\(days)")
-                                .playfulFont(26, .heavy)
+                            Text(ring.value)
+                                .playfulFont(28, .heavy)
                                 .foregroundStyle(PlayfulTheme.ink)
-                            Text(days == 1 ? "DAY" : "DAYS")
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                            Text(ring.unit)
                                 .playfulFont(9, .heavy)
                                 .foregroundStyle(goal.category.deepTint)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                         }
+                        .frame(width: 62)
                     }
 
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(goal.runSummaryText(now: now))
-                            .playfulFont(15, .heavy)
+                        Text(goal.smartDurationText(now: now))
+                            .playfulFont(16, .heavy)
                             .foregroundStyle(PlayfulTheme.ink)
-                        Text("Next bloom: **\(next.bloomName)** (\(next.badgeLabel))")
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Text(goal.includesTime && days < 30
+                             ? "Next bloom: **\(next.bloomName)** (\(next.badgeLabel))"
+                             : "Since \(goal.startDate.formatted(.dateTime.month(.abbreviated).day().year())) · Next: **\(next.bloomName)**")
                             .playfulFont(12, .medium)
                             .foregroundStyle(PlayfulTheme.mutedInk)
+                            .fixedSize(horizontal: false, vertical: true)
+
                         HStack(spacing: 8) {
-                            Text("Total: \(total)d")
+                            Text("\(total.formatted()) total days")
                                 .playfulFont(11, .heavy)
                                 .foregroundStyle(goal.category.deepTint)
+                                .lineLimit(1)
                                 .padding(.horizontal, 8)
                                 .padding(.vertical, 3)
                                 .background(Capsule().fill(.white.opacity(0.85)))
-                            Text("Longest: \(longest)d")
-                                .playfulFont(11, .heavy)
-                                .foregroundStyle(PlayfulTheme.mutedInk)
-                                .padding(.horizontal, 8)
-                                .padding(.vertical, 3)
-                                .background(Capsule().fill(.white.opacity(0.85)))
+                            if longest != total {
+                                Text("Best: \(longest.formatted())d")
+                                    .playfulFont(11, .heavy)
+                                    .foregroundStyle(PlayfulTheme.mutedInk)
+                                    .lineLimit(1)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(Capsule().fill(.white.opacity(0.85)))
+                            }
                         }
                     }
+                    Spacer(minLength: 0)
                 }
 
                 if !goal.note.isEmpty {

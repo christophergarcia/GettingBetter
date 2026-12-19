@@ -246,7 +246,8 @@ struct HomeView: View {
     private func primaryRecoveryCard(goal: RecoveryGoal, isWide: Bool) -> some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let now = context.date
-            let days = goal.currentDays(now: now)
+            let ring = goal.ringDisplay(now: now)
+            let totalDays = goal.currentDays(now: now)
             let next = goal.nextMilestone(now: now)
             let progress = goal.milestoneProgress(now: now)
 
@@ -256,25 +257,30 @@ struct HomeView: View {
                 HStack(spacing: 14) {
                     ZStack {
                         Circle()
-                            .stroke(goal.category.primaryColor.opacity(0.18), lineWidth: 10)
-                            .frame(width: 86, height: 86)
+                            .stroke(goal.category.primaryColor.opacity(0.18), lineWidth: 9)
+                            .frame(width: 88, height: 88)
                         Circle()
                             .trim(from: 0, to: progress)
                             .stroke(
                                 LinearGradient(colors: [goal.category.primaryColor, Color(hex: 0x38D9A9)], startPoint: .top, endPoint: .bottom),
-                                style: StrokeStyle(lineWidth: 10, lineCap: .round)
+                                style: StrokeStyle(lineWidth: 9, lineCap: .round)
                             )
                             .rotationEffect(.degrees(-90))
-                            .frame(width: 86, height: 86)
+                            .frame(width: 88, height: 88)
 
-                        VStack(spacing: -1) {
-                            Text("\(days)")
+                        VStack(spacing: 0) {
+                            Text(ring.value)
                                 .playfulFont(28, .heavy)
                                 .foregroundStyle(PlayfulTheme.ink)
-                            Text(days == 1 ? "DAY" : "DAYS")
-                                .playfulFont(9.5, .heavy)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.6)
+                            Text(ring.unit)
+                                .playfulFont(9, .heavy)
                                 .foregroundStyle(goal.category.deepTint)
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
                         }
+                        .frame(width: 62)
                     }
 
                     VStack(alignment: .leading, spacing: 5) {
@@ -297,10 +303,13 @@ struct HomeView: View {
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
 
-                        Text("\(goal.shortSummaryText(now: now)) · Next: \(next.bloomName)")
+                        Text(totalDays >= 30
+                             ? "\(goal.smartDurationText(now: now, compact: true)) (\(totalDays.formatted())d) · Next: \(next.bloomName)"
+                             : "\(goal.shortSummaryText(now: now)) · Next: \(next.bloomName)")
                             .playfulFont(12, .semibold)
                             .foregroundStyle(PlayfulTheme.mutedInk)
-                            .lineLimit(1)
+                            .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                     }
 
                     Spacer(minLength: 0)

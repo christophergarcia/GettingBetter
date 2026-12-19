@@ -78,7 +78,7 @@ struct GardenView: View {
                         HStack(spacing: 10) {
                             miniStat("\(store.gardenBloomCount)", "Plants", Color(hex: 0x2B8A3E), "leaf.fill")
                             miniStat("\(store.calmDrops)", "Drops", Color(hex: 0x22B8CF), "drop.fill")
-                            miniStat("\(store.totalDaysAcrossGoals)d", "Recovery", Color(hex: 0x9775FA), "calendar")
+                            miniStat(store.totalDaysAcrossGoals >= 365 ? (store.primaryGoal?.smartDurationText(compact: true) ?? "\(store.totalDaysAcrossGoals.formatted())d") : "\(store.totalDaysAcrossGoals.formatted())d", "Recovery", Color(hex: 0x9775FA), "calendar")
                             miniStat("\(store.sessionCount)", "Practices", Color(hex: 0xFF6B8A), "sparkles")
                         }
 
@@ -222,6 +222,8 @@ struct GardenView: View {
             Text(value)
                 .playfulFont(16, .heavy)
                 .foregroundStyle(PlayfulTheme.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
             Text(label)
                 .playfulFont(10, .bold)
                 .foregroundStyle(PlayfulTheme.mutedInk)

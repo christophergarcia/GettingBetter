@@ -152,20 +152,75 @@ struct RecoveryGoal: Codable, Identifiable, Equatable {
         return max(0, cal.dateComponents([.day], from: fromDay, to: toDay).day ?? 0)
     }
 
+    func calendarParts(now: Date = Date()) -> (years: Int, months: Int, days: Int) {
+        let cal = Calendar.current
+        let fromDay = cal.startOfDay(for: anchorDate)
+        let toDay = cal.startOfDay(for: now)
+        guard toDay >= fromDay else { return (0, 0, 0) }
+        let comps = cal.dateComponents([.year, .month, .day], from: fromDay, to: toDay)
+        return (comps.year ?? 0, comps.month ?? 0, comps.day ?? 0)
+    }
+
+    func ringDisplay(now: Date = Date()) -> (value: String, unit: String) {
+        let totalDays = currentDays(now: now)
+        let parts = calendarParts(now: now)
+        if parts.years >= 1 {
+            return ("\(parts.years)", parts.years == 1 ? "YEAR" : "YEARS")
+        }
+        if parts.months >= 1 {
+            return ("\(parts.months)", parts.months == 1 ? "MONTH" : "MONTHS")
+        }
+        return ("\(totalDays)", totalDays == 1 ? "DAY" : "DAYS")
+    }
+
+    func smartDurationText(now: Date = Date(), compact: Bool = false) -> String {
+        let parts = calendarParts(now: now)
+        let totalDays = currentDays(now: now)
+        if totalDays == 0 {
+            if includesTime {
+                return "\(currentHoursRemainder(now: now))h \(currentMinutesRemainder(now: now))m"
+            }
+            return "Day 0"
+        }
+        if parts.years == 0 && parts.months == 0 {
+            if includesTime {
+                return "\(totalDays)d \(currentHoursRemainder(now: now))h"
+            }
+            return totalDays == 1 ? "1 day" : "\(totalDays) days"
+        }
+
+        if compact {
+            var tokens: [String] = []
+            if parts.years > 0 { tokens.append("\(parts.years)y") }
+            if parts.months > 0 { tokens.append("\(parts.months)m") }
+            if parts.days > 0 { tokens.append("\(parts.days)d") }
+            return tokens.joined(separator: " ")
+        } else {
+            var tokens: [String] = []
+            if parts.years > 0 { tokens.append(parts.years == 1 ? "1 yr" : "\(parts.years) yrs") }
+            if parts.months > 0 { tokens.append(parts.months == 1 ? "1 mo" : "\(parts.months) mos") }
+            if parts.days > 0 { tokens.append(parts.days == 1 ? "1 day" : "\(parts.days) days") }
+            return tokens.joined(separator: ", ")
+        }
+    }
+
     func runSummaryText(now: Date = Date()) -> String {
-        let days = currentDays(now: now)
-        if includesTime {
-            let hours = currentHoursRemainder(now: now)
-            return "\(days)d \(hours)h on current run"
+        let formatted = smartDurationText(now: now)
+        if includesTime && currentDays(now: now) < 30 {
+            return "\(formatted) on current run"
         }
         let df = DateFormatter()
-        df.dateFormat = "MMM d"
-        return "Since \(df.string(from: startDate))"
+        df.dateFormat = "MMM d, yyyy"
+        return "\(formatted) · since \(df.string(from: startDate))"
     }
 
     func shortSummaryText(now: Date = Date()) -> String {
+        let totalDays = currentDays(now: now)
+        if totalDays >= 30 {
+            return smartDurationText(now: now, compact: true)
+        }
         if includesTime {
-            return "\(currentDays(now: now))d \(currentHoursRemainder(now: now))h"
+            return "\(totalDays)d \(currentHoursRemainder(now: now))h"
         }
         let df = DateFormatter()
         df.dateFormat = "MMM d"
@@ -218,7 +273,8 @@ struct RecoveryMilestone: Identifiable, Equatable {
         if days == 1 { return "24 Hours" }
         if days == 180 { return "6 Months" }
         if days == 365 { return "1 Year" }
-        return "\(days) Days"
+        if days % 365 == 0 { return "\(days / 365) Years" }
+        return "\(days.formatted()) Days"
     }
 
     static let all: [RecoveryMilestone] = [
@@ -230,7 +286,10 @@ struct RecoveryMilestone: Identifiable, Equatable {
         RecoveryMilestone(days: 60, title: "Two Months Growing", bloomName: "Lavender Arch", icon: "sparkles", colorHex: 0x9775FA),
         RecoveryMilestone(days: 90, title: "90-Day Season", bloomName: "Rainbow Willow", icon: "rainbow", colorHex: 0x2EC4B6),
         RecoveryMilestone(days: 180, title: "Half a Year", bloomName: "Golden Lantern", icon: "lamp.desk.fill", colorHex: 0xFFA94D),
-        RecoveryMilestone(days: 365, title: "One Full Year", bloomName: "Sunlit Orchard", icon: "crown.fill", colorHex: 0xFAB005)
+        RecoveryMilestone(days: 365, title: "One Full Year", bloomName: "Sunlit Orchard", icon: "crown.fill", colorHex: 0xFAB005),
+        RecoveryMilestone(days: 730, title: "Two Years Strong", bloomName: "Silver Birch", icon: "sparkles", colorHex: 0x4DABF7),
+        RecoveryMilestone(days: 1095, title: "Three Years Deep", bloomName: "Cedar Grove", icon: "tree.fill", colorHex: 0x2EC4B6),
+        RecoveryMilestone(days: 1825, title: "Five Years Bright", bloomName: "Emerald Oak", icon: "star.fill", colorHex: 0x51CF66)
     ]
 }
 
