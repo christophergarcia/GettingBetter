@@ -48,3 +48,24 @@ func verifyMigration() throws {
     print("Migration, verification, relaunch and corruption checks passed")
 }
 try verifyMigration()
+
+func verifyGrowth() {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    let start = cal.date(from: DateComponents(year: 2000, month: 2, day: 29, hour: 12))!
+    for (index, step) in Growth.steps.enumerated() {
+        let boundary = cal.date(byAdding: step.0, value: step.1, to: start)!
+        precondition(Growth.stage(from: start, to: boundary, calendar: cal) == index+1)
+        precondition(Growth.stage(from: start, to: boundary.addingTimeInterval(-1), calendar: cal) == index)
+    }
+    let dst = cal.date(from: DateComponents(year: 2025, month: 3, day: 8, hour: 12))!
+    precondition(Growth.stage(from: dst, to: dst.addingTimeInterval(23*3600), calendar: cal) == 2)
+    var goal = RecoveryGoal(title: "Test", category: .custom, startDate: start, includesTime: true)
+    precondition(goal.currentMinutesRemainder(now: start.addingTimeInterval(42*60)) == 42)
+    let later = cal.date(byAdding: .year, value: 24, to: start)!
+    goal.restart(at: later, trigger: "", kindness: "")
+    precondition(goal.stage(at: later) == 14 && goal.slips.first?.previousStart == start)
+    precondition(goal.currentDays(now: later) == 0 && goal.bankedDays > 8700)
+    print("All garden thresholds, leap date, DST, minutes and setback passed")
+}
+verifyGrowth()

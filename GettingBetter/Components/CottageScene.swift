@@ -214,7 +214,188 @@ private typealias Point3 = SIMD3<Float>
             dot.model?.materials = [UnlitMaterial(color: .init(rgb: 0xFFF586))]
             motions.append { t in dot.position.y = 0.78 + 0.32*sin(t+a) }
         }
+        grow(l, bed: bed)
         compose()
+    }
+
+    private func flower(_ e: Entity, _ p: Point3, _ c: Int, full: Bool = false) {
+        part(e,0x46863E,p+[0,0.17,0],[0.049,0.46,0.049],box:true)
+        part(e,0x70B838,p+[0.09,0.21,0],[0.27,0.12,0.12],tilt:0.64)
+        if full {
+            for j in 0..<5 {
+                let a = Float(j) * 1.2566
+                part(e,c,p+[0.107*cos(a),0.42+0.095*sin(a),-0.038*sin(a)],[0.16,0.16,0.135])
+            }
+            part(e,0xFFC134,p+[0,0.42,0.09],[0.147,0.14,0.14])
+        } else {
+            part(e,c,p+[0,0.4,0],[0.21,0.23,0.19])
+        }
+    }
+
+    private func tree(_ name: String, _ p: Point3, size: Float, pink: Bool = false) {
+        let tree = group(name,p,[1.25*size,2.1*size,1.25*size])
+        part(tree,0x784532,[0,0.64,0]*size,[0.29,1.56,0.31]*size,box:true,tilt:0.07)
+        let crown = Entity()
+        tree.addChild(crown)
+        crown.position.y = 1.35*size
+        let colors = pink ? [0xFF8EAC,0xFFB2C4,0xF76496] :
+            (land?.season == 3 ? [0xFFB33C,0xF98342,0xD65426] : [0x54AB69,0x94CF52,0x3F9460])
+        for i in 0..<6 {
+            let a = Float(i)*1.2566
+            let center: Point3 = i == 5 ? [0,0.48,0] : [0.39*cos(a),0.16*cos(3*a),0.39*sin(a)]
+            part(crown,colors[i%3],center*size,[1.07,1.05,1.07]*size)
+            if pink {
+                for j in 0..<4 {
+                    let b = Float(j) * 1.55
+                    part(crown,j%2==0 ? 0xFFF5D4 : 0xFFDBEE,(center+[0.33*cos(b),0.36*sin(b),0.38])*size,
+                         [0.135,0.15,0.135]*size)
+                }
+            }
+        }
+        motions.append { t in crown.orientation = simd_quatf(angle: 0.038*sin(t+p.x), axis: [0,0,1]) }
+    }
+
+    private func wildlife(_ s: Int) {
+        let bunny = group("Rabbit",[0.39,0.09,1.57],[0.6,0.81,0.55])
+        part(bunny,0xFFFAE6,[0,0.21,0],[0.43,0.47,0.43])
+        part(bunny,0xFFFAE6,[0,0.43,0.071],[0.48,0.38,0.4])
+        for a: Float in [-1,1] {
+            part(bunny,0xFFF6E1,[0.113*a,0.69,0],[0.14,0.41,0.15],tilt:-a*0.18)
+            part(bunny,0xF89691,[0.113*a,0.69,0.052],[0.074,0.34,0.084],tilt:-a*0.18)
+            part(bunny,0x412821,[0.096*a,0.46,0.26],[0.056,0.064,0.05])
+        }
+        part(bunny,0xFF888D,[0,0.41,0.28],[0.055,0.04,0.03])
+        motions.append { t in bunny.position.y = 0.09 + 0.24*max(0,sin(t*2.3)-0.46) }
+        if s >= 4 {
+            for i in 0..<3 {
+                let bug = group("Butterflies",[-1.3,1,1.6],[0.4,0.32,0.4])
+                for a: Float in [-1,1] {
+                    let wing = part(bug,i==0 ? 0x955EFC : 0xFF971E,[a*0.083,0,0],[0.15,0.26,0.097],tilt:-a*0.54)
+                    motions.append { t in wing.scale.x = 0.11+0.087*sin(t*10) }
+                }
+                let offset = Float(i)*1.93
+                motions.append { t in
+                    bug.position = [1.54*cos(t*0.42+offset),1+0.25*sin(t*1.8+offset),1.51+0.51*sin(t*0.42+offset)]
+                }
+            }
+        }
+        if s >= 7 {
+            let bird = group("Bluebird",[-0.42,2.34,-0.45],[0.51,0.49,0.42])
+            part(bird,0x3780C6,[0,0.15,0],[0.44,0.39,0.4])
+            part(bird,0x83DEF8,[0.092,0.33,0.07],[0.33,0.32,0.32])
+            part(bird,0xF78612,[0.28,0.31,0.14],[0.21,0.09,0.11])
+            part(bird,0x181628,[0.13,0.36,0.22],[0.06,0.065,0.06])
+            motions.append { t in bird.position.y = 2.36+0.055*sin(3*t) }
+        }
+    }
+
+    private func grow(_ l: Landscape, bed: Entity) {
+        let s = l.stage
+        let colors = [0xFF5E73,0xFECE38,0xFFF8EC,0xBB76F9]
+        if s == 1 {
+            for a: Float in [-1,1] {
+                part(bed,0x4BB13B,[a*0.15,0.39,0],[0.47,0.21,0.17],tilt:a*0.71)
+            }
+        }
+        if s >= 1 { bed.children[1].isEnabled = false }
+        if s >= 2 { flower(bed,[0,0.18,0],0xFFFAF1,full:true) }
+        if s >= 3 {
+            for i in 0..<(s >= 8 ? 32 : s >= 4 ? 12 : 4) {
+                let a = Float(i)*2.4
+                var x = 1.55+0.85*cos(a)*cos(a*0.71)
+                if i%2==0 { x = -x }
+                if x > 0 && s >= 7 { x *= -1 }
+                let z = 1.02+0.95*sin(a)
+                flower(island,[x,0.046,z],colors[i%4],full:i%5==0)
+            }
+        }
+        if s >= 5 {
+            let path = group("Stone path",[0,0.09,1.6],[0.65,0.2,2.2])
+            for i in 0..<7 {
+                let a = Float(i)
+                part(path,i%2==0 ? 0xFFE1AB : 0xDDAB84,[0.22*sin(a*0.88),-a*0.019,a*0.34-0.88],[0.56,0.12,0.36])
+            }
+        }
+        if s >= 6 { tree(s >= 9 ? "Blossom tree" : "Young tree",[-1.92,0.05,-0.28],size:s>=9 ? 1.17:0.68,pink:s>=9) }
+        if s >= 7 {
+            let pond = group("Bird pond",[1.79,0.073,0.78],[1.66,0.22,1.88])
+            part(pond,0xC4AD88,[0,-0.046,0],[1.96,0.2,2.06])
+            let pool = part(pond,0x51CBDC,[0,0.028,0],[1.75,0.165,1.91])
+            motions.append { t in pool.scale.x = 1.75+0.043*sin(2*t) }
+            for i in 0..<6 {
+                let a = Float(i)*1.04
+                part(pond,0xFFFEF1,[0.51*cos(a),0.112,0.31*sin(a)],[0.15,0.018,0.058])
+                if s >= 12 {
+                    let p: Point3 = [0.6*cos(a),0.1,0.69*sin(a)]
+                    part(pond,0x4B9C57,p,[0.43,0.07,0.41])
+                    part(pond,0xFF82C8,p+[0,0.11,0],[0.22,0.19,0.21])
+                }
+            }
+        }
+        if s >= 10 {
+            let bridge = group("Footbridge",[1.32,0.054,1.97],[1.43,0.56,0.76])
+            part(bridge,0x4EBEE8,[0,-0.043,-0.16],[0.71,0.18,1.96],tilt:0)
+            for j in -3...3 {
+                let x = Float(j)
+                part(bridge,0xB15D36,[x*0.19,0.24-x*x*0.016,0],[0.18,0.14,0.71],box:true)
+                if j%3 == 0 {
+                    for a: Float in [-1,1] {
+                        part(bridge,0x713926,[x*0.19,0.39,a*0.29],[0.09,0.48,0.09],box:true)
+                    }
+                }
+            }
+        }
+        if s >= 11 {
+            for i in 0..<5 {
+                let a = Float(i)*0.46
+                tree("Woodland",[2.45*cos(a),0.03,-2.14*sin(a)],size:i%2==0 ? 0.78 : 0.97)
+            }
+        }
+        if s >= 13 {
+            let spring = group("Crystal spring",[2.52,0.05,0.29],[0.59,1.16,0.63])
+            for i in -1...1 {
+                part(spring, i==0 ? 0xAB7CF3 : 0x7DD9FF,[Float(i)*0.26,0.43,0],[0.24,i==0 ? 1.42:0.91,0.27],box:true,tilt:-Float(i)*0.36)
+            }
+        }
+        if s >= 14 {
+            tree("Anniversary grove",[-1.67,0.01,-1.72],size:1.38)
+            for i in 0...max(0,min(16,l.years-20)) {
+                let a = Float(i)*0.33
+                part(island,colors[(l.years+i)%4],[2.64*cos(a),0.54,-2.41*sin(a)],[0.27,0.28,0.27])
+            }
+        }
+        wildlife(s)
+        for (i,id) in l.plots.prefix(6).enumerated() {
+            let a = 0.68+Float(i)*0.36
+            let e = group(id,[2.57*cos(a),0.01,2.37*sin(a)],[0.59,0.73,0.48])
+            part(e,0xB25332,[0,0.16,0],[0.46,0.36,0.42],box:true)
+            flower(e,[0,0.27,0],colors[i%4],full:true)
+        }
+        for (i,id) in l.ornaments.prefix(10).enumerated() {
+            if id.hasPrefix("Memorial") {
+                tree(id,[1.84,0.07,-0.8],size:1.05)
+            } else {
+                let a = 0.46+Float(i)*0.25
+                let e = group(id,[2.88*cos(a),0.01,2.71*sin(a)],[0.51,0.72,0.43])
+                if id.hasPrefix("Rose") { flower(e,[0,0.08,0],0xFD4162,full:true) }
+                else {
+                    part(e,0x793D2C,[0,0.24,0],[0.065,0.51,0.07],box:true)
+                    part(e,0xFFE060,[0,0.52,0],[0.249,0.32,0.26],box:true)
+                    part(e,colors[i%4],[0,0.72,0],[0.32,0.12,0.33])
+                }
+            }
+        }
+        for i in 0..<min(12,l.enrichment) {
+            let a = Float(i)*0.48
+            part(island,colors[i%4],[2.84*cos(a),0.13,2.65*sin(a)],[0.18,0.19,0.16])
+        }
+        if l.drizzle {
+            for i in 0..<21 {
+                let a = Float(i)*2.4
+                let rain = part(island,0xCBF8FF,[3.1*cos(a),2,2.95*sin(a)],[0.029,0.18,0.027])
+                motions.append { t in rain.position.y = 3.4-(a+t*2).truncatingRemainder(dividingBy: 3.4) }
+            }
+        }
     }
 
     private func cottage() {

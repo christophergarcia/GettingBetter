@@ -1,0 +1,109 @@
+import SwiftUI
+import PhotosUI
+
+extension Landscape {
+    @MainActor init(_ journal: Journal, now: Date) {
+        self.init()
+        let data = journal.data
+        if let goal = journal.active {
+            stage = goal.stage(at: now)
+            years = goal.years(at: now)
+            plots = data.goals.filter { $0.id != goal.id }.map { $0.id.uuidString }
+        }
+        let items = data.keepsakes.filter { $0.goal == nil || $0.goal == journal.active?.id }
+        ornaments = items.map(\.sceneID) + data.discoveries
+        enrichment = data.checkIns.count + data.sessionCount + data.waterCount
+    }
+}
+
+extension Keepsake {
+    var sceneID: String { (memorial ? "Memorial" : object) + id.uuidString }
+}
+
+struct KeepsakeDetail: View {
+    var item: Keepsake
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(item.name, systemImage: item.memorial ? "tree.fill" : "heart.fill").font(.headline)
+            if !item.note.isEmpty { Text(item.note) }
+            if let photo = item.photo, let image = UIImage(data: photo) {
+                Image(uiImage: image).resizable().scaledToFit().clipShape(.rect(cornerRadius: 18))
+                    .accessibilityLabel(item.name)
+            }
+        }
+    }
+}
+
+struct KeepsakeEditor: View {
+    @Environment(Journal.self) private var journal
+    @Environment(\.dismiss) private var dismiss
+    @State var item: Keepsake
+    @State private var picker: PhotosPickerItem?
+    @State private var error = false
+    @State private var loading = false
+    @State private var deleting = false
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(L("Name"), text: $item.name)
+                    Toggle(L("In remembrance"), isOn: $item.memorial)
+                    if !item.memorial {
+                        Picker(L("Garden object"), selection: $item.object) {
+                            ForEach(["Rose","Lantern"], id: \.self) { Text(L($0)).tag($0) }
+                        }
+                        Menu(L("Ideas")) {
+                            ForEach(["Family","Children","Partner","Chosen family","Health","Dignity","Independence","Pride","Work","Finances","My future"], id: \.self) { idea in
+                                Button(L(idea)) { item.name = L(idea) }
+                            }
+                        }
+                    } else { Text(L("A remembrance tree stays apart from milestones and sharing.")) }
+                    Picker(L("Garden"), selection: $item.goal) {
+                        Text(L("All gardens")).tag(UUID?.none)
+                        ForEach(journal.data.goals) { goal in Text(goal.title).tag(Optional(goal.id)) }
+                    }
+                    Toggle(L("Show during a pause"), isOn: $item.showInPause)
+                }
+                Section {
+                    TextField(L("Private note"), text: $item.note, axis: .vertical)
+                    PhotosPicker(selection: $picker, matching: .images) { Label(L("Choose photo"),systemImage:"photo") }
+                    if loading { ProgressView() }
+                    if error { Text(L("Couldn’t load photo. Try a different image.")) }
+                    if item.photo != nil {
+                        KeepsakeDetail(item: item)
+                        Button(L("Remove photo"),role:.destructive) { item.photo = nil; picker = nil }
+                    }
+                }
+                if journal.data.keepsakes.contains(where: { $0.id == item.id }) {
+                    Button(L("Delete"),role:.destructive) { deleting = true }
+                        .confirmationDialog(L("Delete this keepsake?"), isPresented:$deleting) {
+                            Button(L("Delete"),role:.destructive) {
+                                journal.data.keepsakes.removeAll { $0.id == item.id }
+                                dismiss()
+                            }
+                        }
+                }
+            }
+            .navigationTitle(L("Keepsake"))
+            .toolbar {
+                ToolbarItem(placement:.cancellationAction) { Button(L("Cancel")) { dismiss() } }
+                ToolbarItem(placement:.confirmationAction) {
+                    Button(L("Save")) { journal.put(item, in: \.keepsakes); dismiss() }
+                        .disabled(loading || item.name.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .task(id: picker) {
+                guard let picker else { return }
+                loading = true
+                error = false
+                defer { loading = false }
+                if let bytes = try? await picker.loadTransferable(type: Data.self),
+                   let image = UIImage(data: bytes),
+                   let thumb = await image.byPreparingThumbnail(ofSize: .init(width: 1024,height: 1024)),
+                   !Task.isCancelled {
+                    item.photo = thumb.jpegData(compressionQuality: 0.78)
+                } else { error = true }
+            }
+        }
+    }
+}

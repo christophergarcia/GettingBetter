@@ -4,7 +4,7 @@ Local work only. Preserve MIT, com.cmgarcia.gettingbetter and iOS 18. Baseline b
 
 - [x] 1. Foundation. Protected versioned file and legacy importer. Tests/run.sh exercises migration, corruption, deduplication and retained history. Simulator build succeeds after adding Combine. Switch production reads when replacing the old UI, to avoid parallel stores.
 - [x] 2. RealityKit prototype. Built and inspected on iPhone 16e simulator. XCTest drag, pinch and water passed, attachment shows rotation, zoom and water.
-- [ ] 3. Garden progression, motivations and remembrance
+- [x] 3. Growth rules and scene, goal plots, private keepsake and remembrance editor. Simulator build and all threshold tests pass. Beginning and two-year views inspected. Wire editor into new navigation in step 4.
 - [ ] 4. Garden-first navigation, onboarding and tracking
 - [ ] 5. Check-ins and insights
 - [ ] 6. Tools, support and evidence

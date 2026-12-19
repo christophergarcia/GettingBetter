@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		67B3E7E0AF46D5C3DBA53939 /* Keepsakes.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0618482F89F9A245EEE3FEC /* Keepsakes.swift */; };
+		C014BBDA04DBB16CDD2C26D4 /* Journal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EA5D0E1E83141B8D64F8B0F /* Journal.swift */; };
+		B39F0FBF06E261EC00BA53D4 /* Growth.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09B263947152B780FC4C0ED6 /* Growth.swift */; };
 		0341872970B194EAE20076C8 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D27CB9A2EE04552B6193ABA2 /* ContentView.swift */; };
 		07C9CC2BA45BFCCFD234FC34 /* ChunkyButtonStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B151D3D90F557BF6AE182E0 /* ChunkyButtonStyle.swift */; };
 		0E10454B54D9D2334881C821 /* CottageScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AE654C8D851E082EDCD7D69 /* CottageScene.swift */; };
@@ -47,6 +50,9 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		A0618482F89F9A245EEE3FEC /* Keepsakes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Keepsakes.swift"; path = "GettingBetter/Views/Keepsakes.swift"; sourceTree = SOURCE_ROOT; };
+		5EA5D0E1E83141B8D64F8B0F /* Journal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Journal.swift"; path = "GettingBetter/Models/Journal.swift"; sourceTree = SOURCE_ROOT; };
+		09B263947152B780FC4C0ED6 /* Growth.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Growth.swift"; path = "GettingBetter/Models/Growth.swift"; sourceTree = SOURCE_ROOT; };
 		057A4A8AE7AFEA89F08BE506 /* GardenTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GardenTests.swift; path = UITests/GardenTests.swift; sourceTree = "<group>"; };
 		094AB97D3D1008258464A33D /* PlanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PlanView.swift; path = GettingBetter/Views/PlanView.swift; sourceTree = SOURCE_ROOT; };
 		0B151D3D90F557BF6AE182E0 /* ChunkyButtonStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ChunkyButtonStyle.swift; path = GettingBetter/Components/ChunkyButtonStyle.swift; sourceTree = SOURCE_ROOT; };
@@ -112,6 +118,9 @@
 			isa = PBXGroup;
 			children = (
 				DB2322F06546538A9B8C29CF /* GettingBetterApp.swift */,
+				A0618482F89F9A245EEE3FEC /* Keepsakes.swift */,
+				5EA5D0E1E83141B8D64F8B0F /* Journal.swift */,
+				09B263947152B780FC4C0ED6 /* Growth.swift */,
 				3AE654C8D851E082EDCD7D69 /* CottageScene.swift */,
 				18C4636EF88127B9FF5E0A5C /* Archive.swift */,
 				1407D02B281922BEF60A7A94 /* BreathTechnique.swift */,
@@ -258,6 +267,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				468C8AC1B3F0720D24D47305 /* GettingBetterApp.swift in Sources */,
+				67B3E7E0AF46D5C3DBA53939 /* Keepsakes.swift in Sources */,
+				C014BBDA04DBB16CDD2C26D4 /* Journal.swift in Sources */,
+				B39F0FBF06E261EC00BA53D4 /* Growth.swift in Sources */,
 				0E10454B54D9D2334881C821 /* CottageScene.swift in Sources */,
 				550D43C138AC7F239A4E7821 /* Archive.swift in Sources */,
 				FEBD835DE3F9EF470A46D712 /* BreathTechnique.swift in Sources */,

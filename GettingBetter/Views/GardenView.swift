@@ -39,7 +39,7 @@ struct GardenView: View {
                     }
 
                     // Living animated meadow!
-                    CottageScene(land: Landscape(), water: store.waterCount).frame(height: 340).clipShape(RoundedRectangle(cornerRadius: 28))
+                    CottageScene(land: Landscape(stage: store.primaryGoal?.stage(at: Date()) ?? 0, years: store.primaryGoal?.years(at: Date()) ?? 0), water: store.waterCount).frame(height: 340).clipShape(RoundedRectangle(cornerRadius: 28))
 
                     // Playful Watering Can button
                     Button {

@@ -82,6 +82,8 @@ struct SlipReflection: Codable, Identifiable, Equatable {
     let daysBeforeSlip: Int
     let triggerNote: String
     let compassionateNote: String
+    var previousStart: Date?
+    var previousIncludedTime: Bool?
 }
 
 struct RecoveryGoal: Codable, Identifiable, Equatable {
@@ -94,9 +96,14 @@ struct RecoveryGoal: Codable, Identifiable, Equatable {
     var longestRunDays: Int
     var slips: [SlipReflection]
     var note: String
+    var mode: Tracking?
+    var memories: [Memory]?
+    var preservedStage: Int?
+    var preservedYears: Int?
+    var bankedSeconds: Double?
 
     enum CodingKeys: String, CodingKey {
-        case id, title, category, startDate, includesTime, bankedDays, longestRunDays, slips, note
+        case id, title, category, startDate, includesTime, bankedDays, longestRunDays, slips, note, mode, memories, preservedStage, preservedYears, bankedSeconds
     }
 
     init(
@@ -131,6 +138,11 @@ struct RecoveryGoal: Codable, Identifiable, Equatable {
         bankedDays = try c.decodeIfPresent(Int.self, forKey: .bankedDays) ?? 0
         longestRunDays = try c.decodeIfPresent(Int.self, forKey: .longestRunDays) ?? 0
         slips = try c.decodeIfPresent([SlipReflection].self, forKey: .slips) ?? []
+        mode = try c.decodeIfPresent(Tracking.self, forKey: .mode)
+        memories = try c.decodeIfPresent([Memory].self, forKey: .memories)
+        preservedStage = try c.decodeIfPresent(Int.self, forKey: .preservedStage)
+        preservedYears = try c.decodeIfPresent(Int.self, forKey: .preservedYears)
+        bankedSeconds = try c.decodeIfPresent(Double.self, forKey: .bankedSeconds)
         note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
     }
 
