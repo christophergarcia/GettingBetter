@@ -185,6 +185,21 @@ struct HomeView: View {
                         }
                         .padding(13)
                         .tactileCard(tint: Color.white.opacity(0.86), radius: 20)
+
+                        // Privacy footer
+                        HStack(spacing: 7) {
+                            Image(systemName: "lock.shield.fill")
+                                .font(.system(size: 13, weight: .bold))
+                                .foregroundStyle(Color(hex: 0x099268))
+                            Text("Private by design. Your data is never collected, never shared, and never leaves your device.")
+                                .playfulFont(11.5, .semibold)
+                                .foregroundStyle(PlayfulTheme.mutedInk)
+                                .multilineTextAlignment(.center)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.horizontal, 12)
+                        .padding(.top, 2)
+                        .padding(.bottom, 4)
                     }
                     .padding(.horizontal, 18)
                     .padding(.top, 10)

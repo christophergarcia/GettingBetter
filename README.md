@@ -3,7 +3,7 @@
   Getting Better
 </h1>
 
-<p align="center">Track days in recovery from anything, surf urges, check in with HALT, and grow a calm living garden with playful, evidence-based breathwork and grounding tools on iPhone and iPad.</p>
+<p align="center">Track days in recovery from anything, surf urges, check in with HALT, and grow a calm living garden with playful, evidence-based breathwork and grounding tools on iPhone and iPad. Your data is never collected, never shared, and never leaves your device.</p>
 
 <p align="center">
   <a href="https://cmgarcia.com/gettingbetter/">Product page</a> ·
@@ -52,7 +52,7 @@ Every recovery day, milestone (`24 Hours` to `1 Year`), completed breath session
 
 ## Offline and private
 
-All goals, reflections, check-ins, contacts, and garden progress stay strictly on your device in `UserDefaults`. No accounts, tracking, ads, or subscriptions. [SoundManager](GettingBetter/Audio/SoundManager.swift) synthesizes soft breath pads and chimes locally with `AVAudioEngine`.
+**Your data is never collected, never shared, and never leaves your device.** All goals, reflections, check-ins, contacts, and garden progress stay strictly on your iPhone or iPad in `UserDefaults`. There are no accounts, no servers, no analytics, no tracking, no ads, and no subscriptions. [SoundManager](GettingBetter/Audio/SoundManager.swift) synthesizes soft breath pads and chimes locally with `AVAudioEngine`.
 
 ## Run in Xcode
 
