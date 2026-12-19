@@ -186,7 +186,7 @@ struct PhysiologicalSighVisualizer: View {
 
                 // Stage 1: Big sip (0 -> 75%)
                 Circle()
-                    .trim(from: 0, to: min(0.75, fullness * 0.75))
+                    .trim(from: 0, to: min(0.75, fullness))
                     .stroke(
                         LinearGradient(
                             colors: [Color(hex: 0x4CC9F0), Color(hex: 0x38D9A9)],
@@ -243,13 +243,13 @@ struct PhysiologicalSighVisualizer: View {
                 // Extra "Sip!" pop badge on double inhale
                 if phase == .topUpInhale {
                     Text("+ SIP!")
-                        .playfulFont(14, .heavy)
+                        .playfulFont(13, .heavy)
                         .foregroundStyle(.white)
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
+                        .padding(.vertical, 5)
                         .background(Capsule().fill(Color(hex: 0xFF6B8A)))
                         .shadow(color: Color(hex: 0xFF6B8A).opacity(0.45), radius: 8, y: 3)
-                        .offset(y: -side * 0.34)
+                        .offset(y: -side * 0.36)
                         .transition(.scale.combined(with: .opacity))
                 }
 

@@ -108,8 +108,9 @@ struct BreathSessionView: View {
                             Text(currentPhase.kind.title)
                                 .playfulFont(34, .heavy)
                                 .foregroundStyle(PlayfulTheme.ink)
-                                .contentTransition(.numericText())
-                                .animation(.spring(response: 0.35, dampingFraction: 0.75), value: currentPhase.kind)
+                                .id(currentPhase.kind)
+                                .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                                .animation(.easeInOut(duration: 0.22), value: currentPhase.kind)
 
                             Text(currentPhase.kind.coachingHint)
                                 .playfulFont(14, .semibold)
