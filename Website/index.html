@@ -17,7 +17,8 @@ header strong{display:flex;align-items:center;gap:.7rem}
 header img{border-radius:12px}
 .row{padding-block:4rem;gap:7%;justify-content:space-evenly}
 .row div{max-width:29rem;flex:1}
-.row img{width:35%;max-width:310px;display:block;border:6px solid #1d3732;border-radius:13%/6%;box-shadow:0 25px 42px #153d3529}
+.row img,.row video{width:35%;max-width:310px;height:auto;display:block;border:6px solid #1d3732;border-radius:13%/6%;box-shadow:0 25px 42px #153d3529;background:var(--paper)}
+.row .shot-static{display:none}
 h1,h2{font-family:Georgia,serif;letter-spacing:-.04em;line-height:1.02;margin:.5em 0;font-weight:500}
 h1{font-size:clamp(3.4rem,6vw,5.6rem)}
 h2{font-size:clamp(2.6rem,4.5vw,4rem)}
@@ -26,7 +27,8 @@ small{color:var(--flower);font-size:.93rem;font-weight:700}
 .cta{display:inline-block;border-radius:3rem;background:var(--green);color:white;padding:.85rem 1.55rem;margin-block:.8rem;text-decoration:none}
 footer{flex-wrap:wrap;font-size:1rem;padding-block:3rem}
 footer p{width:100%;max-width:68ch}
-@media(max-width:690px){.row{flex-direction:column;gap:2rem;padding-block:2.7rem}.row div{order:-1;width:100%;min-width:0}.row img{width:73%}header{flex-wrap:wrap}nav{max-width:100%}nav{gap:1rem}}
+@media(max-width:690px){.row{flex-direction:column;gap:2rem;padding-block:2.7rem}.row div{order:-1;width:100%;min-width:0}.row img,.row video{width:73%}header{flex-wrap:wrap}nav{max-width:100%}nav{gap:1rem}}
+@media(prefers-reduced-motion:reduce){.row video{display:none}.row .shot-static{display:block}}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#ebfff7;--green:#a8eada;--paper:#102823;--mist:#19372f;--flower:#ffb5be}.cta{color:#103229}}
 </style>
 </head>
@@ -38,16 +40,16 @@ footer p{width:100%;max-width:68ch}
 <div><small>Free &amp; open source for iPhone</small><h1>A garden for your recovery.</h1>
 <p>Begin with a seed or bring years of progress. Flowers open, a pond appears and a tree blooms outside your cottage. Everything you’ve grown stays with you through setbacks.</p>
 <a href="#tour" class="cta">Explore the garden</a><p>iOS 18 and later · English and Spanish</p></div>
-<img src="assets/garden.png" alt="A tiny rabbit and a pink flowering tree outside a cottage after one year"></section>
+<video autoplay loop muted playsinline preload="metadata" poster="assets/garden.png" width="590" height="1282" aria-label="Rotating 3D cottage garden with a blossom tree, bunny, butterflies, bird pond, and watering shower"><source src="assets/garden.mp4" type="video/mp4"></video><img class="shot-static" src="assets/garden.png" alt="A tiny rabbit and a pink flowering tree outside a cottage after one year" width="590" height="1282"></section>
 <section class="tint" id="tour"><div class="row">
-<img loading="lazy" src="assets/check.png" alt="The check-in screen with an emotional spectrum">
+<video autoplay loop muted playsinline preload="metadata" poster="assets/check.png" width="590" height="1282" aria-label="Opening the check-in sheet, picking a mood, emotions, urge rating, and influence, then saving"><source src="assets/check.mp4" type="video/mp4"></video><img class="shot-static" loading="lazy" src="assets/check.png" alt="The check-in screen with an emotional spectrum" width="590" height="1282">
 <div><small>At your pace</small><h2>What did you notice today?</h2><p>Pick a feeling, leave a quick note or remember a small victory. Skip any question. See your entries together on a calendar and look for patterns over time.</p>
 <p>Track several journeys together. Choose consecutive time, cumulative time or a life without streaks.</p></div></div></section>
 <section class="row">
 <div><small>When things feel hard</small><h2>Take a moment.</h2><p>Open support in one tap. Reach someone you trust, try sensory grounding or look back at what matters to you. US professional resources are available immediately, with an optional directory for Kern County.</p>
 <p>Choose from twelve exercises or simply listen to the garden. There’s nothing to earn or lose.</p></div>
-<img loading="lazy" src="assets/support.png" alt="Immediate support with trusted resources and optional exercises"></section>
-<section class="tint" id="privacy"><div class="row"><img loading="lazy" src="assets/tools.png" alt="A list of self-guided exercises">
+<video autoplay loop muted playsinline preload="metadata" poster="assets/support.png" width="590" height="1282" aria-label="Opening immediate support with US crisis resources and optional exercises in one tap"><source src="assets/support.mp4" type="video/mp4"></video><img class="shot-static" loading="lazy" src="assets/support.png" alt="Immediate support with trusted resources and optional exercises" width="590" height="1282"></section>
+<section class="tint" id="privacy"><div class="row"><video autoplay loop muted playsinline preload="metadata" poster="assets/tools.png" width="590" height="1282" aria-label="Browsing twelve optional tools and starting guided breathing"><source src="assets/tools.mp4" type="video/mp4"></video><img class="shot-static" loading="lazy" src="assets/tools.png" alt="A list of self-guided exercises" width="590" height="1282">
 <div><small>Private by default</small><h2>Your story belongs to you.</h2>
 <p>Use the app offline, protect your journal with device authentication and decide whether to sync privately through iCloud. No advertising, analytics or developer account.</p>
 <p>Exports include your private journal. Milestone cards use separate garden artwork and leave personal details out. Sharing through a personal account may reveal your identity.</p>
