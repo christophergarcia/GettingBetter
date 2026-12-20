@@ -13,36 +13,134 @@ extension Color {
     }
 }
 
-extension Color {
-    #if canImport(UIKit)
-        static let fern = Color(
-            uiColor: UIColor { traits in
-                traits.userInterfaceStyle == .dark
-                    ? UIColor(red: 0.45, green: 0.91, blue: 0.75, alpha: 1)
-                    : UIColor(red: 0.06, green: 0.36, blue: 0.30, alpha: 1)
-            })
-        static let paper = Color(
-            uiColor: UIColor { traits in
-                traits.userInterfaceStyle == .dark
-                    ? UIColor(red: 0.062, green: 0.12, blue: 0.13, alpha: 1)
-                    : UIColor(red: 1, green: 0.977, blue: 0.92, alpha: 1)
-            })
-        static let berry = Color(
-            uiColor: UIColor { traits in
-                traits.userInterfaceStyle == .dark
-                    ? UIColor(red: 0.94, green: 0.56, blue: 0.65, alpha: 1)
-                    : UIColor(red: 0.60, green: 0.24, blue: 0.33, alpha: 1)
-            })
-    #endif
+enum Holiday: String {
+    case ordinary, christmas, newYear, halloween, thanksgiving
+
+    static func week(containing date: Date, calendar local: Calendar = .current) -> Holiday {
+        // Gregorian holiday dates, with the user's time zone and first day of the week.
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = local.timeZone
+        calendar.firstWeekday = local.firstWeekday
+        guard let week = calendar.dateInterval(of: .weekOfYear, for: date) else { return .ordinary }
+
+        // Walking calendar days handles December/January and daylight-saving boundaries.
+        for offset in 0..<7 {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: week.start) else { continue }
+            let parts = calendar.dateComponents([.month, .day, .weekday, .weekdayOrdinal], from: day)
+            switch (parts.month, parts.day) {
+            case (12, 25): return .christmas
+            case (1, 1): return .newYear
+            case (10, 31): return .halloween
+            case (11, _) where parts.weekday == 5 && parts.weekdayOrdinal == 4: return .thanksgiving
+            default: continue
+            }
+        }
+        return .ordinary
+    }
+
+    struct Palette {
+        let fern, berry, paper, card: UInt32
+    }
+
+    func palette(dark: Bool) -> Palette? {
+        switch self {
+        case .ordinary: return nil
+        case .christmas:
+            return dark
+                ? Palette(fern: 0x93D7A9, berry: 0xF29991, paper: 0x12251E, card: 0x20362E)
+                : Palette(fern: 0x226243, berry: 0xA23D40, paper: 0xFAF6EA, card: 0xFFFEF8)
+        case .newYear:
+            return dark
+                ? Palette(fern: 0xB5C6F2, berry: 0xE9C584, paper: 0x191E30, card: 0x272E45)
+                : Palette(fern: 0x455888, berry: 0x895A21, paper: 0xF2F4FC, card: 0xFDFDFF)
+        case .halloween:
+            return dark
+                ? Palette(fern: 0xD5B0E0, berry: 0xF5AD79, paper: 0x281D30, card: 0x392C42)
+                : Palette(fern: 0x694978, berry: 0xA34820, paper: 0xF8F0F5, card: 0xFFFCFA)
+        case .thanksgiving:
+            return dark
+                ? Palette(fern: 0xC8CE92, berry: 0xEAAC85, paper: 0x282219, card: 0x3A3124)
+                : Palette(fern: 0x59632F, berry: 0x91462C, paper: 0xFBF0DE, card: 0xFFFCF5)
+        }
+    }
 }
 
-extension Color {
-    #if canImport(UIKit)
-        static let cardSurface = Color(uiColor: .secondarySystemGroupedBackground)
-    #else
+#if canImport(UIKit)
+    extension EnvironmentValues {
+        @Entry var holiday = Holiday.ordinary
+    }
+
+    struct HolidayTheme: ViewModifier {
+        @Environment(\.calendar) private var calendar
+        @Environment(\.colorScheme) private var scheme
+        @Environment(\.scenePhase) private var phase
+        @State private var today = Date()
+
+        private var holiday: Holiday {
+            #if targetEnvironment(simulator)
+                if let preview = ProcessInfo.processInfo.environment["GARDEN_TEST_HOLIDAY"],
+                    let holiday = Holiday(rawValue: preview)
+                {
+                    return holiday
+                }
+            #endif
+            return Holiday.week(containing: today, calendar: calendar)
+        }
+
+        func body(content: Content) -> some View {
+            let current = holiday
+            let palette = current.palette(dark: scheme == .dark)
+            content
+                .tint(palette.map { Color(hex: $0.fern) } ?? .fern)
+                .environment(\.holiday, current)
+                .onReceive(
+                    NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)
+                ) { _ in
+                    today = Date()
+                }
+                .onChange(of: phase) { _, phase in
+                    if phase == .active { today = Date() }
+                }
+        }
+    }
+
+    private struct GardenColor: ShapeStyle, Hashable {
+        let key: KeyPath<Holiday.Palette, UInt32> & Sendable
+        let light: Color
+        let dark: Color
+
+        func resolve(in environment: EnvironmentValues) -> Color.Resolved {
+            let isDark = environment.colorScheme == .dark
+            if let palette = environment.holiday.palette(dark: isDark) {
+                return Color(hex: palette[keyPath: key]).resolve(in: environment)
+            }
+            return (isDark ? dark : light).resolve(in: environment)
+        }
+    }
+
+    extension Color {
+        static let fern = Color(
+            GardenColor(
+                key: \.fern, light: Color(red: 0.06, green: 0.36, blue: 0.30),
+                dark: Color(red: 0.45, green: 0.91, blue: 0.75)))
+        static let paper = Color(
+            GardenColor(
+                key: \.paper, light: Color(red: 1, green: 0.977, blue: 0.92),
+                dark: Color(red: 0.062, green: 0.12, blue: 0.13)))
+        static let berry = Color(
+            GardenColor(
+                key: \.berry, light: Color(red: 0.60, green: 0.24, blue: 0.33),
+                dark: Color(red: 0.94, green: 0.56, blue: 0.65)))
+        static let cardSurface = Color(
+            GardenColor(
+                key: \.card, light: Color(uiColor: .secondarySystemGroupedBackground),
+                dark: Color(uiColor: .secondarySystemGroupedBackground)))
+    }
+#else
+    extension Color {
         static let cardSurface = Color.white
-    #endif
-}
+    }
+#endif
 
 #if canImport(UIKit)
     private struct ScrollDedication: ViewModifier {
@@ -116,6 +214,12 @@ extension View {
     }
 
     #if canImport(UIKit)
+        func gardenProminentButton() -> some View {
+            // The holiday accents become pale in dark mode, so use the paper color for contrast.
+            foregroundStyle(Color(GardenColor(key: \.paper, light: .white, dark: .white)))
+                .buttonStyle(.borderedProminent)
+        }
+
         /// Shared multiline/single-line input styling outside native Form/List rows.
         func roundedInput() -> some View {
             self.textFieldStyle(.plain)

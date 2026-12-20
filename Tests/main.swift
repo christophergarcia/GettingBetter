@@ -421,3 +421,62 @@ try MainActor.assumeIsolated { try verifyPersistenceRecovery() }
     print("Counter bounds, validation, date-only cumulative/legacy restarts, adopt, phone and reminders passed")
 }
 try MainActor.assumeIsolated { try verifyBugFixes() }
+
+func verifyHolidayWeeks() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    calendar.firstWeekday = 1
+
+    func checkWeek(
+        _ theme: Holiday, starting year: Int, _ month: Int, _ day: Int,
+        before: Holiday = .ordinary, after: Holiday = .ordinary
+    ) {
+        let start = calendar.date(from: DateComponents(year: year, month: month, day: day))!
+        let end = calendar.date(byAdding: .day, value: 7, to: start)!
+        precondition(Holiday.week(containing: start.addingTimeInterval(-1), calendar: calendar) == before)
+        for offset in 0..<7 {
+            let date = calendar.date(byAdding: .day, value: offset, to: start)!
+            precondition(Holiday.week(containing: date, calendar: calendar) == theme)
+        }
+        precondition(Holiday.week(containing: end.addingTimeInterval(-1), calendar: calendar) == theme)
+        precondition(Holiday.week(containing: end, calendar: calendar) == after)
+    }
+
+    checkWeek(.christmas, starting: 2026, 12, 20, after: .newYear)
+    checkWeek(.newYear, starting: 2026, 12, 27, before: .christmas)
+    checkWeek(.halloween, starting: 2026, 10, 25)
+    checkWeek(.thanksgiving, starting: 2026, 11, 22)
+    checkWeek(.thanksgiving, starting: 2023, 11, 19)  // November has a fifth Thursday.
+    calendar.firstWeekday = 2
+    checkWeek(.halloween, starting: 2026, 10, 26)  // Includes the daylight-saving change.
+    calendar.timeZone = TimeZone(identifier: "Pacific/Auckland")!
+    checkWeek(.christmas, starting: 2023, 12, 25, after: .newYear)
+    checkWeek(.newYear, starting: 2024, 1, 1, before: .christmas)
+    print("Holiday week boundaries, Thanksgiving, daylight saving and year rollover passed")
+}
+verifyHolidayWeeks()
+
+func verifyHolidayContrast() {
+    func luminance(_ rgb: UInt32) -> Double {
+        func linear(_ shift: Int) -> Double {
+            let v = Double((rgb >> shift) & 255) / 255
+            return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+        }
+        return 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
+    }
+    for dark in [false, true] {
+        precondition(Holiday.ordinary.palette(dark: dark) == nil)
+        for holiday in [Holiday.christmas, .newYear, .halloween, .thanksgiving] {
+            let colors = holiday.palette(dark: dark)!
+            for ink in [colors.fern, colors.berry] {
+                for surface in [colors.paper, colors.card] {
+                    let a = luminance(ink)
+                    let b = luminance(surface)
+                    precondition((max(a, b) + 0.05) / (min(a, b) + 0.05) >= 4.5)
+                }
+            }
+        }
+    }
+    print("Holiday accent contrast passed in light and dark appearances")
+}
+verifyHolidayContrast()

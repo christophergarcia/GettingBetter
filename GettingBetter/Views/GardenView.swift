@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct GardenView: View {
+    @Environment(\.holiday) private var holiday
     @Environment(Journal.self) private var journal
     @Environment(\.dynamicTypeSize) private var type
     @State private var relax = false
@@ -208,6 +209,12 @@ struct GardenView: View {
             }.padding(12)
         }
         .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .overlay(alignment: .topLeading) {
+            if holiday == .christmas {
+                SantaHat().offset(x: -15, y: -24)
+            }
+        }
+        .padding(.top, holiday == .christmas ? 20 : 0)
         .accessibilityAction(named: L("Water")) { water() }
         .task(id: waterToken) {
             guard waterToken > 0 else { return }
@@ -286,7 +293,7 @@ struct GardenView: View {
                 .font(.body.weight(.semibold)).multilineTextAlignment(.center)
                 .padding(.vertical, 4).frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent).tint(Color.berry)
+        .gardenProminentButton().tint(Color.berry)
         .accessibilityIdentifier("support")
     }
 
@@ -334,6 +341,67 @@ struct GardenView: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 4).padding(.top, 4)
         .panel()
+    }
+}
+
+private struct SantaHat: View {
+    var body: some View {
+        Canvas { context, _ in
+            // The tip folds down the outside of the garden, behind the curved cuff.
+            let cap = Path { p in
+                p.move(to: CGPoint(x: 23, y: 52))
+                p.addQuadCurve(to: CGPoint(x: 20, y: 22), control: CGPoint(x: 13, y: 34))
+                p.addQuadCurve(to: CGPoint(x: 11, y: 47), control: CGPoint(x: 12, y: 30))
+                p.addLine(to: CGPoint(x: 6, y: 47))
+                p.addCurve(
+                    to: CGPoint(x: 28, y: 3), control1: CGPoint(x: 3, y: 22), control2: CGPoint(x: 11, y: 7))
+                p.addCurve(
+                    to: CGPoint(x: 69, y: 23), control1: CGPoint(x: 45, y: -2), control2: CGPoint(x: 59, y: 9)
+                )
+                p.closeSubpath()
+            }
+            context.fill(
+                cap,
+                with: .linearGradient(
+                    Gradient(colors: [Color(hex: 0xD65D54), Color(hex: 0xB6383C), Color(hex: 0x842C38)]),
+                    startPoint: CGPoint(x: 36, y: 5), endPoint: CGPoint(x: 48, y: 41)))
+            let fold = Path { p in
+                p.move(to: CGPoint(x: 7, y: 43))
+                p.addQuadCurve(to: CGPoint(x: 24, y: 15), control: CGPoint(x: 10, y: 22))
+                p.addQuadCurve(to: CGPoint(x: 22, y: 44), control: CGPoint(x: 16, y: 29))
+                p.addLine(to: CGPoint(x: 16, y: 34))
+                p.addLine(to: CGPoint(x: 11, y: 44))
+            }
+            context.fill(fold, with: .color(Color(hex: 0x7C2433, alpha: 0.42)))
+
+            let fleece = Gradient(colors: [
+                Color(hex: 0xFFFEF7), Color(hex: 0xF8EBD6), Color(hex: 0xE5C9AB),
+            ])
+            let cuff = Path { p in
+                p.move(to: CGPoint(x: 17, y: 48))
+                p.addQuadCurve(to: CGPoint(x: 64, y: 16), control: CGPoint(x: 36, y: 23))
+                p.addCurve(
+                    to: CGPoint(x: 70, y: 32), control1: CGPoint(x: 75, y: 11),
+                    control2: CGPoint(x: 81, y: 29))
+                p.addQuadCurve(to: CGPoint(x: 30, y: 60), control: CGPoint(x: 46, y: 40))
+                p.addCurve(
+                    to: CGPoint(x: 17, y: 48), control1: CGPoint(x: 22, y: 70), control2: CGPoint(x: 8, y: 58)
+                )
+            }
+            context.fill(
+                cuff,
+                with: .linearGradient(
+                    fleece, startPoint: CGPoint(x: 35, y: 26), endPoint: CGPoint(x: 47, y: 45)))
+            context.stroke(cuff, with: .color(.brown.opacity(0.18)), lineWidth: 0.7)
+            let pom = Path(ellipseIn: CGRect(x: 0, y: 39, width: 19, height: 19))
+            context.fill(
+                pom,
+                with: .radialGradient(fleece, center: CGPoint(x: 7, y: 44), startRadius: 2, endRadius: 15))
+        }
+        .frame(width: 80, height: 68)
+        .shadow(color: Color(hex: 0x56251C, alpha: 0.20), radius: 2, y: 2)
+        .accessibilityHidden(true)
+        .allowsHitTesting(false)
     }
 }
 

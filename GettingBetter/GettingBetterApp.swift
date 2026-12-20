@@ -9,7 +9,6 @@ struct GettingBetterApp: App {
                 ProtectedRoot()
                     .environment(journal)
                     .fontDesign(.rounded)
-                    .tint(.fern)
                     .safeAreaInset(edge: .top) {
                         if journal.failure {
                             Button(L("Changes not saved. Retry")) { journal.save() }
@@ -21,6 +20,7 @@ struct GettingBetterApp: App {
                                 .background(.regularMaterial)
                         }
                     }
+                    .modifier(HolidayTheme())
             } else {
                 ContentUnavailableView {
                     Label(L("Your journal couldn’t open"), systemImage: "lock")

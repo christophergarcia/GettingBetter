@@ -48,7 +48,7 @@ struct Celebration: View {
                             Text(L("Look back")).frame(minHeight: 44)
                         }
                         Button(L("Preview card")) { preview = true }
-                            .buttonStyle(.borderedProminent).controlSize(.large)
+                            .gardenProminentButton().controlSize(.large)
                     }.opacity(reveal || quiet ? 1 : 0)
                 }.multilineTextAlignment(.center)
                     .padding(.horizontal, 18)
@@ -164,7 +164,7 @@ private struct CardPreview: View {
                             ))
                         ShareLink(item: image, preview: SharePreview(L("Garden"), image: image)) {
                             Label(L("Share"), systemImage: "square.and.arrow.up")
-                        }.buttonStyle(.borderedProminent).controlSize(.large)
+                        }.gardenProminentButton().controlSize(.large)
                         Button(L("Save image")) { download = true }
                             .buttonStyle(.bordered).controlSize(.large)
                             .fileExporter(

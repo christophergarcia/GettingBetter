@@ -233,7 +233,7 @@ struct ProtectedRoot: View {
                         } label: {
                             Label(L("Unlock journal"), systemImage: "lock.fill")
                         }
-                        .buttonStyle(.borderedProminent).disabled(authenticating)
+                        .gardenProminentButton().disabled(authenticating)
                     }
             }
         }

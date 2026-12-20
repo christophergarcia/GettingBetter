@@ -78,7 +78,7 @@ struct PracticeView: View {
                     } label: {
                         Label(L("Save practice"), systemImage: "checkmark.circle.fill").frame(
                             maxWidth: .infinity, minHeight: 48)
-                    }.buttonStyle(.borderedProminent).disabled(!ready || saved).accessibilityIdentifier("finish")
+                    }.gardenProminentButton().disabled(!ready || saved).accessibilityIdentifier("finish")
                 }
                 Text(L("Pause or leave at any time. Stop if you feel uncomfortable.")).font(.footnote)
                 if let url = URL(string: guide.reference) {
@@ -139,7 +139,7 @@ struct PracticeView: View {
     }
     @ViewBuilder private func controls(_ step: Int) -> some View {
         Button { advance(from: step) } label: { Text(L("Next")).frame(minHeight: 44) }
-            .buttonStyle(.borderedProminent).accessibilityIdentifier("next")
+            .gardenProminentButton().accessibilityIdentifier("next")
         Button { advance(from: step) } label: { Text(L("Skip")).frame(minWidth: 44, minHeight: 44) }
     }
 
