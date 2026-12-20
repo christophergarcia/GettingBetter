@@ -44,6 +44,59 @@ extension Color {
     #endif
 }
 
+#if canImport(UIKit)
+    private struct ScrollDedication: ViewModifier {
+        private enum Position { case top, middle, lastItem, footer }
+
+        @Environment(\.colorScheme) private var scheme
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @Environment(Journal.self) private var journal
+        @State private var hasFooterSpace = false
+        @State private var position = Position.top
+
+        func body(content: Content) -> some View {
+            let quiet = reduceMotion || journal.data.quiet
+            let showFooter = position == .footer
+            content
+                // Let the first flick settle on the last item before adding room for the dedication.
+                .contentMargins(.bottom, hasFooterSpace ? 180 : nil, for: .scrollContent)
+                .onScrollGeometryChange(for: Position.self) { geometry in
+                    let offset = geometry.contentOffset.y + geometry.contentInsets.top
+                    let visibleBottom = geometry.visibleRect.maxY - geometry.contentInsets.bottom
+                    let remaining = geometry.contentSize.height - visibleBottom
+                    // A page that fits can still bounce past its end.
+                    if offset <= 1 || offset + remaining <= 1 { return .top }
+                    if remaining > 1 { return .middle }
+                    if hasFooterSpace { return .footer }
+                    return remaining >= -1 ? .lastItem : .middle
+                } action: { _, newPosition in
+                    position = newPosition
+                    if newPosition == .top { hasFooterSpace = false }
+                }
+                .task(id: position) {
+                    // A fast flick can cross the last item while the scroll view is still bouncing.
+                    guard position == .lastItem else { return }
+                    try? await Task.sleep(for: .milliseconds(80))
+                    if !Task.isCancelled { hasFooterSpace = true }
+                }
+                .safeAreaInset(edge: .bottom, spacing: 0) {
+                    // Keep the scroll range stable when the dedication appears.
+                    Text(verbatim: "♥︎ for mom and nick")
+                        .font(.caption2)
+                        .foregroundStyle(Color(white: scheme == .dark ? 0.82 : 0.72))
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity)
+                        .background(Color.paper)
+                        .accessibilityLabel(Text(verbatim: "for mom and nick"), isEnabled: showFooter)
+                        .accessibilityHidden(!showFooter)
+                        .opacity(showFooter ? 1 : 0)
+                        .animation(quiet ? nil : .easeInOut(duration: 0.25), value: showFooter)
+                        .allowsHitTesting(false)
+                }
+        }
+    }
+#endif
+
 extension View {
     /// Hardware-cached rounded-rect card surface. Applying shadow to the shape
     /// rather than the whole subtree avoids offscreen alpha-mask passes during
@@ -75,6 +128,7 @@ extension View {
 
         func paperNavBar() -> some View {
             self.background(Color.paper.ignoresSafeArea())
+                .modifier(ScrollDedication())
                 .toolbarBackground(Color.paper, for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
         }
@@ -82,6 +136,7 @@ extension View {
         func paperList() -> some View {
             self.scrollContentBackground(.hidden)
                 .background(Color.paper.ignoresSafeArea())
+                .modifier(ScrollDedication())
                 .toolbarBackground(Color.paper, for: .navigationBar)
         }
     #endif

@@ -1,6 +1,41 @@
 import XCTest
 
 final class GardenTests: XCTestCase {
+    @MainActor func testDedicationOnlyAtBottom() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "370"
+        app.launch()
+
+        let footer = app.staticTexts["for mom and nick"]
+        XCTAssertTrue(app.buttons["water"].waitForExistence(timeout: 5))
+        XCTAssertFalse(footer.exists)
+
+        app.tabBars.buttons["Journey"].tap()
+        app.swipeUp()
+        app.swipeUp()
+        XCTAssertFalse(footer.exists)
+
+        app.tabBars.buttons["Tools"].tap()
+        app.swipeUp()
+        XCTAssertFalse(footer.exists)
+        app.swipeUp()
+        XCTAssertTrue(footer.waitForExistence(timeout: 3))
+        attach(app, "tools-footer")
+        app.swipeDown()
+        XCTAssertTrue(footer.waitForNonExistence(timeout: 3))
+        app.swipeUp()
+        XCTAssertFalse(footer.exists)
+
+        app.tabBars.buttons["Garden"].tap()
+        app.buttons["checkIn"].tap()
+        app.swipeUp()
+        XCTAssertFalse(footer.exists)
+        app.swipeUp()
+        XCTAssertTrue(footer.waitForExistence(timeout: 3))
+        attach(app, "check-footer")
+    }
+
     @MainActor func testGarden() {
         let app = XCUIApplication()
         app.launchEnvironment["GARDEN_TEST_DAYS"] = "370"
