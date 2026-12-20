@@ -1,46 +1,136 @@
 import Charts
 import SwiftUI
 
+private struct ChipFlow: Layout {
+    var spacing: CGFloat = 8
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let maxWidth = proposal.width ?? .infinity
+        var x: CGFloat = 0
+        var y: CGFloat = 0
+        var rowHeight: CGFloat = 0
+        var usedWidth: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > 0 && x + size.width > maxWidth {
+                x = 0
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            usedWidth = max(usedWidth, x + size.width)
+            rowHeight = max(rowHeight, size.height)
+            x += size.width + spacing
+        }
+        return CGSize(width: proposal.width ?? usedWidth, height: y + rowHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var x = bounds.minX
+        var y = bounds.minY
+        var rowHeight: CGFloat = 0
+        for view in subviews {
+            let size = view.sizeThatFits(.unspecified)
+            if x > bounds.minX && x + size.width > bounds.maxX {
+                x = bounds.minX
+                y += rowHeight + spacing
+                rowHeight = 0
+            }
+            view.place(at: CGPoint(x: x, y: y), proposal: ProposedViewSize(size))
+            rowHeight = max(rowHeight, size.height)
+            x += size.width + spacing
+        }
+    }
+}
+
 struct Choices: View {
     var options: [String]
     @Binding var selected: [String]
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 123))], spacing: 6) {
+        ChipFlow(spacing: 7) {
             ForEach(options, id: \.self) { name in
                 let active = selected.contains(name)
                 Button {
-                    if active { selected.removeAll { $0 == name } } else { selected.append(name) }
+                    withAnimation(.snappy(duration: 0.2)) {
+                        if active { selected.removeAll { $0 == name } } else { selected.append(name) }
+                    }
                 } label: {
-                    Label(L(name), systemImage: active ? "checkmark.circle.fill" : "circle")
-                        .font(.subheadline.weight(.medium))
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                        .padding(.horizontal, 8)
-                        .background(Color.fern.opacity(active ? 0.18 : 0.045), in: .rect(cornerRadius: 14))
-                }.buttonStyle(.borderless).accessibilityAddTraits(active ? .isSelected : [])
+                    Text(L(name))
+                        .font(.subheadline.weight(active ? .semibold : .medium))
+                        .foregroundStyle(active ? Color.paper : .primary)
+                        .padding(.horizontal, 13)
+                        .padding(.vertical, 9)
+                        .frame(minHeight: 38)
+                        .background(
+                            active ? Color.fern : Color.fern.opacity(0.08),
+                            in: .capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
 struct Rating: View {
     var title: String
     @Binding var level: Int?
+    @State private var sliderValue: Double = 5
+
     var body: some View {
-        VStack(alignment: .leading) {
-            Text(title).font(.headline)
-            if let level {
-                HStack {
-                    Text(level.formatted()).bold().monospacedDigit()
-                    Slider(
-                        value: Binding(get: { Double(level) }, set: { self.level = Int($0.rounded()) }),
-                        in: 0...10, step: 1
-                    )
-                    .accessibilityLabel(title)
-                    Button(L("Clear")) { self.level = nil }.buttonStyle(.borderless)
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).font(.headline)
+                Spacer()
+                if let level {
+                    Text(level.formatted())
+                        .font(.headline.monospacedDigit())
+                        .foregroundStyle(Color.fern)
+                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
+                    Button(L("Clear")) {
+                        withAnimation(.snappy(duration: 0.2)) {
+                            self.level = nil
+                            sliderValue = 5
+                        }
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .buttonStyle(.plain)
+                    .transition(.opacity)
+                } else {
+                    Text(L("Rate from 0 to 10"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
-            } else {
-                Button(L("Rate from 0 to 10")) { level = 5 }.frame(minHeight: 44).buttonStyle(.borderless)
             }
+            Slider(
+                value: Binding(
+                    get: { level.map(Double.init) ?? sliderValue },
+                    set: { newValue in
+                        let rounded = Int(newValue.rounded())
+                        sliderValue = Double(rounded)
+                        if level != rounded {
+                            withAnimation(.snappy(duration: 0.18)) {
+                                level = rounded
+                            }
+                        }
+                    }),
+                in: 0...10,
+                step: 1,
+                onEditingChanged: { editing in
+                    if editing && level == nil {
+                        withAnimation(.snappy(duration: 0.18)) {
+                            level = Int(sliderValue.rounded())
+                        }
+                    }
+                }
+            )
+            .tint(level == nil ? Color.secondary.opacity(0.28) : Color.fern)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Color.fern.opacity(0.045), in: .capsule)
+            .accessibilityLabel(title)
+            .accessibilityValue(level.map { $0.formatted() } ?? L("Rate from 0 to 10"))
         }
     }
 }
@@ -54,68 +144,144 @@ struct CheckInSheet: View {
     @State private var urge: Int?
     @State private var note = ""
     @State private var influence = ""
+    @State private var scrolled = false
+
+    private var detailsActive: Bool {
+        mood != nil || urge != nil || !emotions.isEmpty || !flags.isEmpty || !influence.isEmpty || !note.isEmpty
+            || scrolled
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Text(L("How does this moment feel?")).font(.title2.bold())
-                    Text(L("Skip any question. Come back as often as you like.")).foregroundStyle(.secondary)
-                    HStack {
-                        ForEach(MoodRating.allCases) { m in
-                            Button {
-                                mood = mood == m ? nil : m
-                            } label: {
-                                ZStack {
-                                    ForEach(0..<3, id: \.self) { i in
-                                        Ellipse().fill(m.color.opacity(0.55)).frame(width: 42, height: 28)
-                                            .rotationEffect(.degrees(60 * Double(i)))
-                                    }
-                                    Image(systemName: mood == m ? "checkmark" : m.icon).foregroundStyle(.black)
-                                }.frame(maxWidth: .infinity, minHeight: 48)
-                            }.accessibilityLabel(L(m.label)).accessibilityIdentifier("mood-\(m.rawValue)")
-                                .accessibilityAddTraits(mood == m ? .isSelected : [])
-                        }
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(L("How does this moment feel?")).font(.title2.bold())
+                        Text(L("Skip any question. Come back as often as you like."))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
                     }
-                    HStack {
-                        Text(L("Unpleasant"))
-                        Spacer()
-                        if let mood { Text(L(mood.label)).bold() }
-                        Spacer()
-                        Text(L("Pleasant"))
-                    }.font(.caption)
-                    Choices(
-                        options: [
-                            "Sad", "Afraid", "Calm", "Hopeful", "Proud", "Grateful", "Frustrated", "Relieved",
-                        ], selected: $emotions)
+                    moodCard
                     Rating(title: L("Urge intensity"), level: $urge)
-                    Text(L("What’s influencing you?")).font(.headline)
-                    Choices(options: HALTFlag.allCases.map(\.rawValue), selected: $flags)
-                    TextField(L("Other influences or triggers"), text: $influence, axis: .vertical)
-                    TextField(L("A small win or a note"), text: $note, axis: .vertical)
-                }.padding(20).textFieldStyle(.roundedBorder)
-            }.background(Color.paper)
-                .navigationTitle(L("Check in")).navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button(L("Save")) {
-                            let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
-                            let trimmedInfluence = influence.trimmingCharacters(in: .whitespacesAndNewlines)
-                            journal.data.checkIns.insert(
-                                DailyCheckIn(
-                                    id: UUID(), date: Date(), mood: mood,
-                                    urgeLevel: urge, haltFlags: flags.compactMap(HALTFlag.init(rawValue:)),
-                                    gratitudeNote: trimmedNote, emotions: emotions, influence: trimmedInfluence), at: 0)
-                            dismiss()
-                        }.accessibilityIdentifier("saveCheck")
-                            .disabled(
-                                mood == nil && emotions.isEmpty && flags.isEmpty && urge == nil
-                                    && note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                    && influence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .panel()
+                    VStack(alignment: .leading, spacing: 12) {
+                        Choices(
+                            options: [
+                                "Sad", "Afraid", "Calm", "Hopeful", "Proud", "Grateful", "Frustrated", "Relieved",
+                            ], selected: $emotions)
                     }
+                    .panel()
+                    .opacity(detailsActive ? 1 : 0.78)
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(L("What’s influencing you?")).font(.headline)
+                        Choices(options: HALTFlag.allCases.map(\.rawValue), selected: $flags)
+                        Divider().padding(.vertical, 2)
+                        roundedField(L("Other influences or triggers"), text: $influence, lines: 1...4)
+                    }
+                    .panel()
+                    .opacity(detailsActive ? 1 : 0.78)
+                    roundedField(L("A small win or a note"), text: $note, lines: 3...8)
+                        .panel()
                 }
+                .padding(.horizontal, 18)
+                .padding(.top, 8)
+                .padding(.bottom, 28)
+            }
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y > 16
+            } action: { _, isScrolled in
+                if isScrolled && !scrolled {
+                    withAnimation(.easeOut(duration: 0.25)) { scrolled = true }
+                }
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(Color.paper.ignoresSafeArea())
+            .navigationTitle(L("Check in"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(Color.paper, for: .navigationBar)
+            .toolbarBackground(.visible, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L("Save")) {
+                        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+                        let trimmedInfluence = influence.trimmingCharacters(in: .whitespacesAndNewlines)
+                        journal.data.checkIns.insert(
+                            DailyCheckIn(
+                                id: UUID(), date: Date(), mood: mood,
+                                urgeLevel: urge, haltFlags: flags.compactMap(HALTFlag.init(rawValue:)),
+                                gratitudeNote: trimmedNote, emotions: emotions, influence: trimmedInfluence), at: 0)
+                        dismiss()
+                    }
+                    .accessibilityIdentifier("saveCheck")
+                    .disabled(
+                        mood == nil && emotions.isEmpty && flags.isEmpty && urge == nil
+                            && note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            && influence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+            }
         }
+    }
+
+    private var moodCard: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 10) {
+                ForEach(MoodRating.allCases) { m in
+                    let isSelected = mood == m
+                    Button {
+                        withAnimation(.snappy(duration: 0.2)) {
+                            mood = isSelected ? nil : m
+                        }
+                    } label: {
+                        ZStack {
+                            Circle()
+                                .fill(m.color.opacity(isSelected ? 1 : 0.26))
+                                .frame(width: 48, height: 48)
+                            Image(systemName: isSelected ? "checkmark" : m.icon)
+                                .font(.body.weight(isSelected ? .bold : .medium))
+                                .foregroundStyle(isSelected ? .black : .black.opacity(0.68))
+                        }
+                        .overlay {
+                            if isSelected {
+                                Circle()
+                                    .strokeBorder(Color.fern, lineWidth: 2.5)
+                                    .frame(width: 56, height: 56)
+                            }
+                        }
+                        .scaleEffect(isSelected ? 1.05 : 1)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L(m.label))
+                    .accessibilityIdentifier("mood-\(m.rawValue)")
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+            }
+            ZStack {
+                HStack {
+                    Text(L("Unpleasant")).foregroundStyle(.secondary)
+                    Spacer()
+                    Text(L("Pleasant")).foregroundStyle(.secondary)
+                }
+                if let mood {
+                    Text(L(mood.label))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.fern)
+                        .transition(.opacity)
+                }
+            }
+            .font(.caption)
+        }
+        .panel()
+    }
+
+    private func roundedField(_ placeholder: String, text: Binding<String>, lines: ClosedRange<Int>) -> some View {
+        TextField(placeholder, text: text, axis: .vertical)
+            .textFieldStyle(.plain)
+            .lineLimit(lines)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .background(Color.fern.opacity(0.055), in: .rect(cornerRadius: 16))
     }
 }
 

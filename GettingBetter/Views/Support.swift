@@ -2,57 +2,228 @@ import SwiftUI
 
 struct Support: View {
     @Environment(Journal.self) private var journal
+    @Environment(\.dynamicTypeSize) private var type
+
+    private var pauseKeepsakes: [Keepsake] { journal.data.keepsakes.filter(\.showInPause) }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                Text(L("Take a moment.")).font(.largeTitle.bold())
-                Text(L("You can pause here, reach out or choose one small step."))
+            VStack(alignment: .leading, spacing: 15) {
+                header
                 QuickHelp().panel()
+                if journal.active != nil {
+                    encouragement
+                }
+                toolsSection
+                if !pauseKeepsakes.isEmpty || !journal.data.reasonsWhy.isEmpty {
+                    reasonsSection
+                }
+                if !journal.data.safeContacts.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        sectionHeader("Trusted people", icon: "person.2.fill")
+                        ForEach(journal.data.safeContacts) { PersonRow(contact: $0).panel() }
+                    }
+                }
+                if !journal.data.ifThenPlans.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        sectionHeader("Coping plans", icon: "list.bullet.clipboard")
+                        ForEach(journal.data.ifThenPlans) { plan in
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(plan.cue).font(.headline)
+                                Text(plan.action).foregroundStyle(.secondary)
+                            }.panel()
+                        }
+                    }
+                }
+            }
+            .frame(maxWidth: 680, alignment: .leading)
+            .padding(.horizontal, 18)
+            .padding(.top, 4)
+            .padding(.bottom, 32)
+            .frame(maxWidth: .infinity)
+        }
+        .background(Color.paper.ignoresSafeArea())
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(Color.paper, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 12) {
+                Image(systemName: "heart.fill")
+                    .font(.headline)
+                    .foregroundStyle(Color.berry)
+                    .frame(width: 38, height: 38)
+                    .background(Color.berry.opacity(0.13), in: .circle)
+                    .accessibilityHidden(true)
+                Text(L("Take a moment.")).font(.title.bold())
+            }
+            Text(L("You can pause here, reach out or choose one small step."))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var encouragement: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "leaf.fill")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.fern)
+                .frame(width: 36, height: 36)
+                .background(Color.fern.opacity(0.14), in: .circle)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
                 if let goal = journal.active {
-                    Text(goal.duration(Date())).font(.title2.bold())
+                    Text(goal.duration(Date())).font(.headline)
                 }
                 Text(L("The effort you’ve made still counts."))
-                ForEach(journal.data.keepsakes.filter(\.showInPause)) { KeepsakeDetail(item: $0) }
-                ForEach(Array(journal.data.reasonsWhy.enumerated()), id: \.offset) { row in Text(row.element) }
-                ForEach(journal.data.safeContacts) { PersonRow(contact: $0).panel() }
-                ForEach(journal.data.ifThenPlans) { plan in
-                    VStack(alignment: .leading) {
-                        Text(plan.cue).bold()
-                        Text(plan.action)
-                    }.panel()
-                }
-                ForEach([Exercise.ground, .breathe, .urge, .kind]) { e in
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 13)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.fern.opacity(0.09), in: .rect(cornerRadius: 20))
+    }
+
+    private var toolsSection: some View {
+        let items: [Exercise] = [.ground, .breathe, .urge, .kind]
+        let columns =
+            type.isAccessibilitySize
+            ? [GridItem(.flexible())]
+            : [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
+        return VStack(alignment: .leading, spacing: 8) {
+            sectionHeader("Tools", icon: "wind")
+            LazyVGrid(columns: columns, spacing: 12) {
+                ForEach(items) { exercise in
                     NavigationLink {
-                        PracticeView(exercise: e)
+                        PracticeView(exercise: exercise)
                     } label: {
-                        Label(L(e.guide.title), systemImage: e.guide.icon).frame(maxWidth: .infinity, minHeight: 44)
-                    }.buttonStyle(.bordered)
+                        VStack(alignment: .leading, spacing: 10) {
+                            Image(systemName: exercise.guide.icon)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(Color.fern)
+                                .frame(width: 36, height: 36)
+                                .background(Color.fern.opacity(0.12), in: .circle)
+                            Text(L(exercise.guide.title))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
+                                .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
+                        .background(.background, in: .rect(cornerRadius: 20))
+                        .shadow(color: .black.opacity(0.04), radius: 7, y: 3)
+                    }
+                    .buttonStyle(.plain)
                 }
-            }.padding(20)
-        }.background(Color.paper).navigationBarTitleDisplayMode(.inline)
+            }
+        }
+    }
+
+    private var reasonsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionHeader("What matters to me", icon: "sparkles")
+            ForEach(pauseKeepsakes) { KeepsakeDetail(item: $0).panel() }
+            if !journal.data.reasonsWhy.isEmpty {
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(Array(journal.data.reasonsWhy.enumerated()), id: \.offset) { row in
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "leaf.fill")
+                                .font(.caption)
+                                .foregroundStyle(Color.fern)
+                                .padding(.top, 4)
+                            Text(row.element)
+                        }
+                    }
+                }.panel()
+            }
+        }
+    }
+
+    private func sectionHeader(_ key: String, icon: String) -> some View {
+        Label(L(key), systemImage: icon)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 4)
     }
 }
 
 struct QuickHelp: View {
+    @Environment(\.colorScheme) private var scheme
+
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(L("US crisis support")).font(.headline)
+            Text(L("US crisis support"))
+                .font(.headline)
+                .foregroundStyle(.primary)
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 22) { contacts }.fixedSize(horizontal: true, vertical: false)
-                VStack(alignment: .leading, spacing: 8) { contacts }
+                HStack(spacing: 10) { crisisButtons }
+                VStack(spacing: 10) { crisisButtons }
             }
-            Link(destination: URL(string: "tel:911")!) {
-                Text(L("Emergency") + " · 911").frame(minHeight: 44)
+            Divider()
+            VStack(spacing: 0) {
+                Link(destination: URL(string: "tel:911")!) {
+                    row(icon: "cross.case.fill", iconColor: Color.berry, title: L("Emergency") + " · 911", trailing: "phone.fill")
+                }
+                .buttonStyle(.plain)
+                NavigationLink {
+                    Directory()
+                } label: {
+                    row(icon: "list.bullet.rectangle.fill", iconColor: Color.fern, title: L("Professional resources"), trailing: "chevron.right")
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("resources")
             }
-            NavigationLink { Directory() } label: {
-                Text(L("Professional resources")).frame(minHeight: 44)
-            }.accessibilityIdentifier("resources")
-        }.buttonStyle(.borderless)
+        }
     }
 
-    @ViewBuilder private var contacts: some View {
-        Link(destination: URL(string: "tel:988")!) { Text(L("Call") + " 988").font(.headline).frame(minHeight: 44) }
-        Link(destination: URL(string: "sms:988")!) { Text(L("Text") + " 988").font(.headline).frame(minHeight: 44) }
+    @ViewBuilder private var crisisButtons: some View {
+        Link(destination: URL(string: "tel:988")!) {
+            Label(L("Call") + " 988", systemImage: "phone.fill")
+                .font(.headline)
+                .foregroundStyle(scheme == .dark ? Color.paper : .white)
+                .padding(.vertical, 12)
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Color.berry, in: .rect(cornerRadius: 14))
+        }
+        Link(destination: URL(string: "sms:988")!) {
+            Label(L("Text") + " 988", systemImage: "message.fill")
+                .font(.headline)
+                .foregroundStyle(Color.berry)
+                .padding(.vertical, 12)
+                .padding(.horizontal, 14)
+                .frame(maxWidth: .infinity, minHeight: 48)
+                .background(Color.berry.opacity(0.12), in: .rect(cornerRadius: 14))
+        }
+    }
+
+    private func row(icon: String, iconColor: Color, title: String, trailing: String) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(iconColor)
+                .frame(width: 28)
+                .accessibilityHidden(true)
+            Text(title)
+                .font(.body.weight(.medium))
+                .foregroundStyle(.primary)
+            Spacer()
+            Image(systemName: trailing)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .padding(.vertical, 8)
+        .frame(minHeight: 44)
+        .contentShape(Rectangle())
     }
 }
 

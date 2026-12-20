@@ -27,6 +27,12 @@ extension Color {
                     ? UIColor(red: 0.062, green: 0.12, blue: 0.13, alpha: 1)
                     : UIColor(red: 1, green: 0.977, blue: 0.92, alpha: 1)
             })
+        static let berry = Color(
+            uiColor: UIColor { traits in
+                traits.userInterfaceStyle == .dark
+                    ? UIColor(red: 0.94, green: 0.56, blue: 0.65, alpha: 1)
+                    : UIColor(red: 0.60, green: 0.24, blue: 0.33, alpha: 1)
+            })
     #endif
 }
 
