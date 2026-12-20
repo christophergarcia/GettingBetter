@@ -156,3 +156,268 @@ precondition(SyncDecision.decide(local: a, remote: b, previous: a) == .download)
 precondition(SyncDecision.decide(local: a, remote: b, previous: b) == .upload)
 precondition(SyncDecision.decide(local: a, remote: nil, previous: a) == .deleted)
 print("Sync revision and remote deletion decisions passed")
+
+// Exercise calendar edge cases independently of the host's time zone.
+func verifyCalendarAndRestart() {
+    precondition(Growth.labels.count == Growth.steps.count + 1)
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    let autumn = calendar.date(from: DateComponents(year: 2026, month: 10, day: 31, hour: 12))!
+    precondition(Growth.stage(from: autumn, to: autumn.addingTimeInterval(24 * 3600), calendar: calendar) == 1)
+    precondition(Growth.stage(from: autumn, to: autumn.addingTimeInterval(25 * 3600), calendar: calendar) == 2)
+    let endOfMonth = calendar.date(from: DateComponents(year: 2024, month: 1, day: 31))!
+    let leapDay = calendar.date(from: DateComponents(year: 2024, month: 2, day: 29))!
+    precondition(Growth.stage(from: endOfMonth, to: leapDay, calendar: calendar) == 6)
+
+    var goal = RecoveryGoal(title: "Test", category: .custom, startDate: autumn, includesTime: true)
+    let before = goal
+    goal.restart(at: autumn.addingTimeInterval(-1), trigger: "", kindness: "")
+    precondition(goal == before && goal.currentDays(now: autumn.addingTimeInterval(-1)) == 0)
+    for minutes in [45, 95, 1470] {
+        let newStart = autumn.addingTimeInterval(Double(minutes * 60))
+        let stage = goal.stage(at: newStart)
+        goal.restart(at: newStart, trigger: "", kindness: "")
+        precondition(goal.gardenStart() == autumn && goal.stage(at: newStart) == stage)
+        precondition(goal.elapsedInterval(now: newStart) == 0)
+    }
+    precondition(goal.accumulated == 1470 * 60 && goal.slips.count == 3)
+    precondition(goal.slips.last?.previousStart == autumn && goal.slips.last?.previousIncludedTime == true)
+    goal.preserve(at: autumn.addingTimeInterval(86400 * 400))
+    goal.startDate = autumn.addingTimeInterval(86400 * 400)
+    precondition(goal.stage(at: goal.startDate) >= 9)
+
+    // A stale stage cannot index beyond the current artwork, even in an otherwise readable archive.
+    var stale = RecoveryGoal(title: "Old", category: .custom, startDate: autumn, bankedDays: Int.max)
+    stale.preservedStage = Int.max
+    stale.preservedYears = Int.max
+    precondition(stale.stage(at: autumn) == Growth.labels.count - 1)
+    precondition(stale.years(at: autumn) < Int.max - 22)
+    stale.bankedSeconds = Double.greatestFiniteMagnitude
+    precondition(stale.gardenStart() == stale.startDate)
+    stale.restart(at: autumn.addingTimeInterval(3 * 86400), trigger: "", kindness: "")
+    precondition(stale.slips.count == 1)
+    print("Calendar boundaries, repeated setbacks, edited dates and stale stages passed")
+}
+verifyCalendarAndRestart()
+
+@MainActor func verifyPersistenceRecovery() throws {
+    let name = UUID().uuidString
+    let defaults = UserDefaults(suiteName: name)!
+    let dir = FileManager.default.temporaryDirectory.appending(path: name)
+    defer {
+        defaults.removePersistentDomain(forName: name)
+        try? FileManager.default.removeItem(at: dir)
+    }
+    let vault = Vault(file: dir.appending(path: "journal.json"), defaults: defaults)
+
+    // A genuine pre-versioned shape, with no optional timestamp or history keys.
+    let raw = """
+        [{"id":"60000000-0000-0000-0000-000000000000","title":"Ejemplo 🌱","category":"Personal Goal","startDate":12345678}]
+        """
+    defaults.set(Data(raw.utf8), forKey: "gb_goals")
+    defaults.set(true, forKey: "unrelated")
+    defaults.set(-1, forKey: "gb_waterCount")
+    precondition((try? vault.open()) == nil && defaults.data(forKey: "gb_goals") == Data(raw.utf8))
+    defaults.removeObject(forKey: "gb_waterCount")
+    let journal = Journal(vault: vault)
+    precondition(journal.readable && !journal.failure && journal.active?.includesTime == false)
+    precondition(journal.active?.startDate == Date(timeIntervalSinceReferenceDate: 12_345_678))
+    precondition(journal.active?.title == "Ejemplo 🌱" && defaults.bool(forKey: "unrelated"))
+
+    // Exercise nested writes from every collection used by the primary workflows.
+    let date = Date(timeIntervalSinceReferenceDate: 123_456_789)
+    for (i, category) in RecoveryCategory.allCases.enumerated() {
+        var goal = RecoveryGoal(
+            title: "Test", category: category, startDate: date, includesTime: i.isMultiple(of: 2))
+        goal.mode = Tracking.allCases[i % Tracking.allCases.count]
+        goal.memories = [Memory(date: date, text: "Test")]
+        journal.saveJourney(goal)
+        precondition(journal.active?.id == goal.id && !journal.failure)
+        journal.data.celebrated = (journal.data.celebrated ?? []) + [goal.id]
+    }
+    var item = Keepsake(name: "Test", note: "…", photo: Data(repeating: 7, count: 4096), goal: journal.active?.id)
+    journal.put(item, in: \.keepsakes)
+    item.memorial = true
+    item.showInPause = false
+    journal.put(item, in: \.keepsakes)
+    precondition(journal.data.keepsakes == [item])
+    journal.data.reasonsWhy.append(contentsOf: ["A", "A", "B"])
+    journal.data.reasonsWhy.remove(at: 1)
+    journal.data.warningSigns.append("Test")
+    journal.data.ifThenPlans.append(IfThenPlan(cue: "Test", action: "Test"))
+    journal.data.safeContacts.append(SafeContact(name: "Test", relation: "", phone: ""))
+    journal.data.hapticsEnabled.toggle()
+    journal.data.quiet.toggle()
+    journal.data.discreet.toggle()
+    journal.data.soundEnabled.toggle()
+    journal.data.urgeLogs.insert(
+        UrgeSurfLog(
+            id: UUID(), date: date, durationSeconds: 3, intensityBefore: nil, intensityAfter: nil, bodySensation: ""
+        ),
+        at: 0)
+    for exercise in Exercise.allCases {
+        journal.data.countsByTechnique[exercise.rawValue, default: 0] += 1
+        journal.data.recentSessions.insert(
+            Practice(
+                techniqueRaw: exercise.rawValue, cyclesCompleted: 1, durationSeconds: 5, reflections: ["Test"]),
+            at: 0)
+    }
+    journal.data.checkIns.insert(
+        DailyCheckIn(
+            id: UUID(), date: date, mood: nil, urgeLevel: 0, haltFlags: [], gratitudeNote: "",
+            emotions: ["Hopeful"], influence: "Test"), at: 0)
+    let export = try JSONEncoder().encode(journal.data)
+    let restored = try Vault.decode(export)
+    let reopened = Journal(vault: vault)
+    precondition(restored == journal.data && reopened.data == restored)
+    precondition(reopened.data.goals.count == RecoveryCategory.allCases.count + 1)
+
+    // Simulate an unavailable destination without relying on system permissions.
+    let backup = dir.appending(path: "previous.json")
+    try FileManager.default.moveItem(at: vault.file, to: backup)
+    try FileManager.default.createDirectory(at: vault.file, withIntermediateDirectories: false)
+    reopened.data.waterCount += 1
+    precondition(reopened.failure && reopened.data.waterCount == 1)
+    try FileManager.default.removeItem(at: vault.file)
+    try FileManager.default.moveItem(at: backup, to: vault.file)
+    precondition((try? vault.open()) == restored)
+    let pendingRevision = reopened.data.revision
+    reopened.save()
+    precondition(!reopened.failure && (try? vault.open())?.revision == pendingRevision)
+
+    var unsupported = reopened.data
+    unsupported.version += 1
+    precondition((try? reopened.adopt(unsupported)) == nil && reopened.data.revision == pendingRevision)
+    precondition((try? vault.open()) == reopened.data)
+    let unsupportedData = try JSONEncoder().encode(unsupported)
+    try unsupportedData.write(to: vault.file)
+    let unreadable = Journal(vault: vault)
+    precondition(!unreadable.readable && unreadable.failure)
+    unreadable.save()
+    let unreadableData = unsupportedData
+    precondition((try? Data(contentsOf: vault.file)) == unreadableData)
+    precondition(unreadable.unreadableReason == .damaged)
+    // Fixing the unreadable file lets retryOpen recover without relaunching.
+    try export.write(to: vault.file)
+    unreadable.retryOpen()
+    precondition(unreadable.readable && !unreadable.failure && unreadable.unreadableReason == nil)
+    print("Legacy shape, all collection mutations, export, failed-write retry and unsupported archives passed")
+}
+try MainActor.assumeIsolated { try verifyPersistenceRecovery() }
+
+@MainActor func verifyBugFixes() throws {
+    // 1. Archive counter clamping matches Archive.validate()'s UInt32 limit.
+    let name = UUID().uuidString
+    let defaults = UserDefaults(suiteName: name)!
+    let dir = FileManager.default.temporaryDirectory.appending(path: name)
+    defer {
+        defaults.removePersistentDomain(forName: name)
+        try? FileManager.default.removeItem(at: dir)
+    }
+    let vault = Vault(file: dir.appending(path: "bounds.json"), defaults: defaults)
+    precondition(Archive.increment(Archive.maxCounter, by: 1) == Archive.maxCounter)
+    precondition(Archive.increment(Archive.maxCounter - 2, by: 10) == Archive.maxCounter)
+    precondition(Archive.increment(-5, by: 3) == 3)
+    var capped = Archive()
+    capped.waterCount = Archive.maxCounter
+    capped.sessionCount = Archive.maxCounter
+    capped.totalCycles = Archive.maxCounter
+    capped.totalMinutes = Archive.maxCounter
+    capped.countsByTechnique["box"] = Archive.maxCounter
+    capped.waterCount = Archive.increment(capped.waterCount)
+    capped.countsByTechnique["box"] = Archive.increment(capped.countsByTechnique["box"] ?? 0)
+    try vault.write(capped)
+    let reopenedCapped = try vault.open()
+    precondition(reopenedCapped == capped)
+
+    // 2. Archive.validate() rejects negative calmDrops and out-of-range urge log intensities.
+    var badDrops = Archive()
+    badDrops.calmDrops = -1
+    precondition((try? vault.write(badDrops)) == nil)
+    var badUrgeLow = Archive()
+    badUrgeLow.urgeLogs = [
+        UrgeSurfLog(id: UUID(), date: Date(), durationSeconds: 10, intensityBefore: -1, intensityAfter: 5, bodySensation: "")
+    ]
+    precondition((try? vault.write(badUrgeLow)) == nil)
+    var badUrgeHigh = Archive()
+    badUrgeHigh.urgeLogs = [
+        UrgeSurfLog(id: UUID(), date: Date(), durationSeconds: 10, intensityBefore: 2, intensityAfter: 11, bodySensation: "")
+    ]
+    precondition((try? vault.write(badUrgeHigh)) == nil)
+
+    // 3. Date-only cumulative goal with partial bankedSeconds stays "Just beginning" on start day,
+    // and legacy non-midnight date-only goal restarts on the same day without silently no-oping.
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    let dayStart = cal.date(from: DateComponents(year: 2026, month: 6, day: 10, hour: 0))!
+    let evening = cal.date(from: DateComponents(year: 2026, month: 6, day: 10, hour: 18))!
+    let noon = cal.date(from: DateComponents(year: 2026, month: 6, day: 10, hour: 12))!
+    var cumulative = RecoveryGoal(title: "C", category: .custom, startDate: dayStart, includesTime: false)
+    cumulative.mode = .cumulative
+    cumulative.bankedSeconds = 3600
+    precondition(cumulative.duration(noon, calendar: cal) == "Just beginning")
+    let legacyRaw = """
+        {"id":"70000000-0000-0000-0000-000000000000","title":"Legacy","category":"Personal Goal","startDate":\(evening.timeIntervalSinceReferenceDate)}
+        """
+    var legacy = try JSONDecoder().decode(RecoveryGoal.self, from: Data(legacyRaw.utf8))
+    precondition(!legacy.includesTime && legacy.startDate == evening)
+    precondition(legacy.gardenStart(calendar: cal) == dayStart)
+    legacy.restart(at: noon, trigger: "t", kindness: "k")
+    precondition(legacy.slips.count == 1 && legacy.includesTime && legacy.startDate == noon)
+
+    // 4. Extreme restart clamps bankedDays and bankedSeconds instead of dropping accumulated to 0.
+    var huge = RecoveryGoal(title: "H", category: .custom, startDate: dayStart, bankedDays: Int.max)
+    huge.bankedSeconds = Date.distantFuture.timeIntervalSince(.distantPast) - 10
+    huge.restart(at: dayStart.addingTimeInterval(86_400 * 5), trigger: "", kindness: "")
+    precondition(huge.bankedDays == Int.max)
+    precondition(huge.accumulated == Date.distantFuture.timeIntervalSince(.distantPast))
+
+    // 5. Fixing a mistaken start date recomputes stage when no setback preserved it.
+    let twentyYearsAgo = cal.date(byAdding: .year, value: -20, to: dayStart)!
+    var typo = RecoveryGoal(title: "Typo", category: .custom, startDate: twentyYearsAgo)
+    precondition(typo.stage(at: dayStart, calendar: cal) == 14)
+    typo.startDate = dayStart
+    precondition(typo.stage(at: dayStart, calendar: cal) == 0)
+    precondition(typo.years(at: dayStart, calendar: cal) == 0)
+
+    // 6. adopt(..., preserveSelection: true) keeps selection when present and clears when absent.
+    let jVault = Vault(file: dir.appending(path: "adopt.json"), defaults: defaults)
+    let j = Journal(vault: jVault)
+    let g1 = RecoveryGoal(title: "One", category: .custom, startDate: dayStart)
+    let g2 = RecoveryGoal(title: "Two", category: .custom, startDate: dayStart)
+    j.saveJourney(g1)
+    j.saveJourney(g2)
+    j.selected = g1.id
+    var remote = j.data
+    remote.revision = UUID()
+    try j.adopt(remote, preserveSelection: true)
+    precondition(j.selected == g1.id && j.lastAdoptedRevision == remote.revision)
+    remote.goals = [g2]
+    remote.revision = UUID()
+    try j.adopt(remote, preserveSelection: true)
+    precondition(j.selected == nil && j.lastAdoptedRevision == remote.revision)
+
+    // 7. Phone sanitization rejects Unicode numerals and embedded '+'.
+    precondition(SafeContact.dialableNumber("½ ١٢٣") == "")
+    precondition(SafeContact.dialableNumber("+++") == "")
+    precondition(SafeContact.dialableNumber("+1 (555) 123+4567") == "+15551234567")
+    precondition(SafeContact.dialableNumber("  800-555-0199  ") == "8005550199")
+
+    // 8. ReminderScheduleKey ignores memory/title edits and milestoneDates skips .gentle & uses 10:00 for date-only goals.
+    var tracked = RecoveryGoal(title: "T", category: .custom, startDate: dayStart, includesTime: false)
+    let keyBefore = ReminderScheduleKey(tracked)
+    tracked.title = "Renamed"
+    tracked.memories = [Memory(date: dayStart, text: "Nice")]
+    precondition(ReminderScheduleKey(tracked) == keyBefore)
+    tracked.startDate = cal.date(byAdding: .day, value: -1, to: dayStart)!
+    precondition(ReminderScheduleKey(tracked) != keyBefore)
+    var gentle = RecoveryGoal(title: "G", category: .anxiety, startDate: dayStart, includesTime: false)
+    gentle.mode = .gentle
+    let schedule = Growth.milestoneDates(for: [tracked, gentle], after: dayStart, calendar: cal)
+    precondition(!schedule.isEmpty)
+    precondition(schedule.allSatisfy { cal.component(.hour, from: $0) == 10 && cal.component(.minute, from: $0) == 0 })
+    let gentleOnly = Growth.milestoneDates(for: [gentle], after: dayStart, calendar: cal)
+    precondition(gentleOnly.isEmpty)
+    print("Counter bounds, validation, date-only cumulative/legacy restarts, adopt, phone and reminders passed")
+}
+try MainActor.assumeIsolated { try verifyBugFixes() }

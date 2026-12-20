@@ -9,7 +9,11 @@ struct GardenView: View {
     @State private var editing: RecoveryGoal?
     @State private var keep: Keepsake?
     @State private var selection = ""
+    @State private var selectionToken = 0
     @State private var watered = false
+    @State private var waterToken = 0
+    @State private var pendingCelebrationID: UUID?
+    private var onboarding: Bool { !journal.data.welcomed }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
@@ -29,18 +33,33 @@ struct GardenView: View {
                                     !journal.preview && !journal.data.discreet && !journal.data.quiet
                                         && g.tracking != .gentle
                                 {
-                                    celebration = g
+                                    if editing == nil {
+                                        celebration = g
+                                    } else {
+                                        pendingCelebrationID = g.id
+                                    }
                                 }
                             }
                             .frame(
                                 width: split ? proxy.size.width * 0.51 : nil,
                                 height: split
                                     ? max(336, proxy.size.height - 48)
-                                    : min(410, max(238, proxy.size.height * 0.51)))
+                                    : sceneHeight(proxy.size.height))
                         VStack(spacing: 14) {
-                            if type.isAccessibilitySize || !journal.data.welcomed { actions }
-                            if journal.data.welcomed { progress(context.date, land) } else { welcome }
-                            if !type.isAccessibilitySize && journal.data.welcomed { actions }
+                            if onboarding {
+                                welcome
+                                ViewThatFits(in: .horizontal) {
+                                    HStack(spacing: 14) {
+                                        supportButton.fixedSize(horizontal: true, vertical: false)
+                                        checkInButton.fixedSize(horizontal: true, vertical: false)
+                                    }
+                                    actions
+                                }
+                            } else {
+                                if type.isAccessibilitySize { actions }
+                                progress(context.date, land)
+                                if !type.isAccessibilitySize { actions }
+                            }
                             if !journal.data.discreet {
                                 ForEach(
                                     journal.data.keepsakes.filter {
@@ -56,7 +75,7 @@ struct GardenView: View {
                             }
                         }
                     }
-                    .frame(maxWidth: 1050).padding(.horizontal, 18).padding(.vertical, 8)
+                    .frame(maxWidth: 1050).padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 24)
                 }.frame(maxWidth: .infinity)
             }
         }
@@ -88,42 +107,75 @@ struct GardenView: View {
         .fullScreenCover(isPresented: $relax) { Relax() }
         .sheet(item: $celebration) { goal in
             Celebration(goal: goal).onAppear {
-                if !(journal.data.celebrated ?? []).contains(goal.id) {
+                if goal.stage(at: Date()) >= 9, goal.tracking != .gentle,
+                    !(journal.data.celebrated ?? []).contains(goal.id)
+                {
                     journal.data.celebrated = (journal.data.celebrated ?? []) + [goal.id]
                 }
             }
         }
         .sheet(isPresented: $check) { CheckInSheet() }
-        .sheet(item: $editing) { GoalEditor(goal: $0) }
+        .sheet(item: $editing, onDismiss: {
+            if let id = pendingCelebrationID {
+                pendingCelebrationID = nil
+                if let goal = journal.data.goals.first(where: { $0.id == id }),
+                    goal.stage(at: Date()) >= 9,
+                    !(journal.data.celebrated ?? []).contains(goal.id),
+                    !journal.preview && !journal.data.discreet && !journal.data.quiet
+                        && goal.tracking != .gentle
+                {
+                    celebration = goal
+                }
+            }
+        }) { GoalEditor(goal: $0) }
         .sheet(item: $keep) { KeepsakeEditor(item: $0) }
     }
 
+    private func sceneHeight(_ available: CGFloat) -> CGFloat {
+        if onboarding { return min(340, max(176, available * (type.isAccessibilitySize ? 0.30 : 0.40))) }
+        return min(410, max(238, available * 0.51))
+    }
+
+    private func showSelection(_ text: String) {
+        selection = text
+        selectionToken &+= 1
+    }
+
     private func scene(_ land: Landscape) -> some View {
-        CottageScene(land: land, water: journal.data.waterCount, quiet: journal.data.quiet) { name in
-            if let plot = journal.data.goals.first(where: { $0.id.uuidString == name }) {
+        let displayed =
+            journal.data.discreet
+            ? Landscape(season: land.season, night: land.night, drizzle: land.drizzle)
+            : land
+        return CottageScene(
+            land: displayed, water: journal.data.waterCount, quiet: journal.data.quiet, paused: relax
+        ) { name in
+            if !journal.data.discreet,
+                let plot = journal.data.goals.first(where: { $0.id.uuidString == name })
+            {
                 journal.selected = plot.id
-                selection = ""
-            } else if let k = journal.data.keepsakes.first(where: { $0.sceneID == name }) {
+                showSelection("")
+            } else if !journal.data.discreet,
+                let k = journal.data.keepsakes.first(where: { $0.sceneID == name })
+            {
                 keep = k
             } else {
-                selection = L(name == "Seed" ? Growth.labels[min(2, land.stage)] : name)
+                showSelection(L(name == "Seed" ? Growth.labels[min(2, displayed.stage)] : name))
             }
             feedback()
         }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L("Cottage garden") + " · " + L(Growth.labels[land.stage]))
+        .accessibilityLabel(L("Cottage garden") + " · " + L(Growth.labels[displayed.stage]))
         .overlay(alignment: .bottomTrailing) {
-            HStack {
+            let layout = type.isAccessibilitySize
+                ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 6))
+                : AnyLayout(HStackLayout(spacing: 8))
+            layout {
                 if !selection.isEmpty {
-                    Text(selection).font(.callout.bold()).padding(10).background(.regularMaterial, in: .capsule)
+                    Text(selection).font(.callout.bold()).padding(10)
+                        .background(.regularMaterial, in: .rect(cornerRadius: 18))
                 }
-                Spacer()
-                Button {
-                    journal.data.waterCount += 1
-                    watered = true
-                    selection = L("Thank you!")
-                    feedback()
-                } label: {
+                if !type.isAccessibilitySize { Spacer(minLength: 0) }
+                Button(action: water) {
                     Label(L("Water"), systemImage: watered ? "checkmark" : "drop.fill")
                         .font(.callout.bold()).padding(.horizontal, 15).frame(minHeight: 44)
                         .background(.regularMaterial, in: .capsule)
@@ -131,19 +183,26 @@ struct GardenView: View {
             }.padding(12)
         }
         .clipShape(.rect(cornerRadius: 30))
-        .accessibilityAction(named: L("Water")) {
-            journal.data.waterCount += 1
-            watered = true
-            feedback()
-        }
-        .task(id: journal.data.waterCount) {
+        .accessibilityAction(named: L("Water")) { water() }
+        .task(id: waterToken) {
+            guard waterToken > 0 else { return }
             try? await Task.sleep(for: .seconds(2))
-            if !Task.isCancelled && watered {
-                watered = false
-                selection = ""
-            }
+            if !Task.isCancelled { watered = false }
+        }
+        .task(id: selectionToken) {
+            guard selectionToken > 0, !selection.isEmpty else { return }
+            try? await Task.sleep(for: .seconds(2))
+            if !Task.isCancelled { selection = "" }
         }
     }
+    private func water() {
+        journal.data.waterCount = Archive.increment(journal.data.waterCount)
+        watered = true
+        waterToken &+= 1
+        showSelection(L("Thank you!"))
+        feedback()
+    }
+
     private func feedback() {
         SoundManager.shared.playPop(
             step: 4, soundEnabled: journal.data.soundEnabled, hapticsEnabled: journal.data.hapticsEnabled)
@@ -156,22 +215,25 @@ struct GardenView: View {
                         ForEach(journal.data.goals) { g in
                             Button(g.title) {
                                 journal.selected = g.id
-                                selection = ""
+                                showSelection("")
                             }
                         }
                         Button(L("Edit journey")) { editing = goal }
                     } label: {
                         Label(goal.title, systemImage: "chevron.down.circle").font(.headline)
+                            .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
                     }
                 } else {
                     Text(L("Room to grow")).font(.headline)
                 }
                 Spacer()
-                NavigationLink {
-                    Discoveries(land: land)
-                } label: {
-                    Label(L("Collection"), systemImage: "books.vertical.fill").labelStyle(.iconOnly)
-                        .frame(minWidth: 44, minHeight: 44)
+                if !journal.data.discreet {
+                    NavigationLink {
+                        Discoveries(land: land)
+                    } label: {
+                        Label(L("Collection"), systemImage: "books.vertical.fill").labelStyle(.iconOnly)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
                 }
             }
             if let goal = journal.active, !journal.data.discreet {
@@ -187,30 +249,62 @@ struct GardenView: View {
             }
         }.panel()
     }
+    private var supportButton: some View {
+        NavigationLink {
+            Support()
+        } label: {
+            Label(L("I’m struggling now"), systemImage: "heart.fill")
+                .font(.body.weight(.semibold)).multilineTextAlignment(.center)
+                .padding(.vertical, 4).frame(maxWidth: .infinity, minHeight: 32)
+        }
+        .buttonStyle(.borderedProminent).tint(Color(hex: 0x983E54))
+        .accessibilityIdentifier("support")
+    }
+
+    private var checkInButton: some View {
+        Button { check = true } label: {
+            Label(L("Check in"), systemImage: "sun.max.fill")
+                .padding(.horizontal, 8).frame(minHeight: 44)
+        }.accessibilityIdentifier("checkIn")
+    }
+
     private var actions: some View {
-        VStack(spacing: 12) {
-            NavigationLink {
-                Support()
-            } label: {
-                Label(L("I’m struggling now"), systemImage: "heart.fill").frame(maxWidth: .infinity, minHeight: 28)
-            }.buttonStyle(.borderedProminent).tint(Color(hex: 0x983E54)).accessibilityIdentifier("support")
-            Button {
-                check = true
-            } label: {
-                Label(L("Check in"), systemImage: "sun.max.fill")
-            }
-            .accessibilityIdentifier("checkIn")
-            .frame(minHeight: 44)
+        VStack(spacing: 10) {
+            supportButton
+            checkInButton
         }
     }
+
     private var welcome: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(L("Welcome to Getting Better")).font(.headline)
-            Text(L("Start today or bring your history. Your garden keeps growing even when you take a break."))
-            Button(L("Start a journey")) { editing = RecoveryGoal(title: "", category: .custom) }
-                .buttonStyle(.borderedProminent)
-            Button(L("Explore first")) { journal.data.welcomed = true }
-        }.panel()
+        VStack(spacing: 0) {
+            Text(L("Welcome to Getting Better"))
+                .font(.title3.bold())
+            Text(L("Choose your start date and watch your garden grow."))
+                .font(.body).foregroundStyle(.secondary).padding(.top, 8).padding(.bottom, 20)
+            Button {
+                editing = RecoveryGoal(title: "", category: .custom)
+            } label: {
+                Label(L("Start a journey"), systemImage: "leaf.fill")
+                    .font(.headline)
+                    .padding(.horizontal, 20).padding(.vertical, 15)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Color.paper)
+            .background(Color.fern, in: .rect(cornerRadius: 18))
+            .accessibilityIdentifier("startJourney")
+            Button { journal.data.welcomed = true } label: {
+                Text(L("Explore first")).font(.body.weight(.medium))
+                    .padding(.horizontal, 16).frame(minHeight: 44)
+            }
+            .padding(.top, 8)
+            .accessibilityIdentifier("explore")
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 4).padding(.top, 4)
+        .panel()
     }
 }
 
@@ -220,17 +314,22 @@ struct Discoveries: View {
         var names = Array(Growth.labels.prefix(land.stage + 1))
         names.append(contentsOf: ["Cottage", "Rabbit", "Fireflies"])
         if land.stage >= 7 { names.append("Bluebird") }
-        return names + journal.data.discoveries
+        for item in journal.data.discoveries where !names.contains(item) { names.append(item) }
+        return names
     }
     @Environment(Journal.self) private var journal
     var body: some View {
         List {
-            Section(L("Your landscape")) {
-                ForEach(items, id: \.self) { name in
-                    Label(L(name), systemImage: "leaf")
+            if journal.data.discreet {
+                Text(L("Take a moment for yourself.")).foregroundStyle(.secondary)
+            } else {
+                Section(L("Your landscape")) {
+                    ForEach(items, id: \.self) { name in
+                        Label(L(name), systemImage: "leaf")
+                    }
                 }
+                ForEach(journal.data.keepsakes) { KeepsakeDetail(item: $0) }
             }
-            ForEach(journal.data.keepsakes) { KeepsakeDetail(item: $0) }
         }.navigationTitle(L("Collection"))
     }
 }

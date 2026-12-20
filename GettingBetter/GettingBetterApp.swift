@@ -10,17 +10,30 @@ struct GettingBetterApp: App {
                     .environment(journal)
                     .fontDesign(.rounded)
                     .tint(.fern)
-                    .overlay(alignment: .top) {
+                    .safeAreaInset(edge: .top) {
                         if journal.failure {
                             Button(L("Changes not saved. Retry")) { journal.save() }
-                                .buttonStyle(.borderedProminent).tint(.red)
+                                .buttonStyle(.borderedProminent)
+                                .tint(.red)
+                                .padding(.horizontal)
+                                .padding(.vertical, 6)
+                                .frame(maxWidth: .infinity)
+                                .background(.regularMaterial)
                         }
                     }
             } else {
-                ContentUnavailableView(
-                    L("Your journal couldn’t open"), systemImage: "lock",
-                    description: Text(
-                        L("Your records haven’t been replaced. Unlock your device and reopen the app.")))
+                ContentUnavailableView {
+                    Label(L("Your journal couldn’t open"), systemImage: "lock")
+                } description: {
+                    Text(
+                        L(
+                            journal.unreadableReason == .damaged
+                                ? "Your records haven’t been replaced. This file may be damaged or from a newer version of the app."
+                                : "Your records haven’t been replaced. Unlock your device and reopen the app."))
+                } actions: {
+                    Button(L("Try again")) { journal.retryOpen() }
+                        .buttonStyle(.borderedProminent)
+                }
             }
         }
     }

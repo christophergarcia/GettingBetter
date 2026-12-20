@@ -4,20 +4,27 @@ struct PracticeView: View {
     let exercise: Exercise
     @Environment(Journal.self) private var journal
     @Environment(\.dismiss) private var dismiss
-    @State private var start = Date()
+    @Environment(\.scenePhase) private var phase
+    @State private var activeSince: Date? = Date()
+    @State private var accumulatedSeconds: TimeInterval = 0
     @State private var index = 0
     @State private var flags: [String] = []
-    @State private var answers = Array(repeating: "", count: 5)
+    @State private var answers: [String]
+    @State private var saved = false
     @State private var before: Int?
     @State private var after: Int?
     @State private var cycles = 0
     @State private var count = 0
+    init(exercise: Exercise) {
+        self.exercise = exercise
+        _answers = State(initialValue: Array(repeating: "", count: exercise.guide.prompts.count))
+    }
     private var guide: Exercise.Guide { exercise.guide }
     private var staged: Bool { [.urge, .muscles, .ground, .mindful].contains(exercise) }
     private var ready: Bool {
         switch exercise {
-        case .plan: !answers[0].isEmpty && !answers[1].isEmpty
-        case .letter, .activity: !answers[0].isEmpty
+        case .plan: answers.count >= 2 && answers.allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+        case .letter, .activity: answers.first?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
         case .breathe: cycles > 0
         default: true
         }
@@ -63,20 +70,34 @@ struct PracticeView: View {
                     } label: {
                         Label(L("Save practice"), systemImage: "checkmark.circle.fill").frame(
                             maxWidth: .infinity, minHeight: 32)
-                    }.buttonStyle(.borderedProminent).disabled(!ready).accessibilityIdentifier("finish")
+                    }.buttonStyle(.borderedProminent).disabled(!ready || saved).accessibilityIdentifier("finish")
                 }
                 Text(L("Pause or leave at any time. Stop if you feel uncomfortable.")).font(.footnote)
                 if let url = URL(string: guide.reference) {
-                    Link(L("Source") + " · " + (url.host ?? ""), destination: url)
+                    Link(destination: url) {
+                        Text(L("Source") + " · " + (url.host ?? "")).frame(minHeight: 44)
+                    }
                 }
             }.padding(20)
         }
         .background(Color.paper)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { Button(L("Exit")) { dismiss() }.accessibilityIdentifier("exit") }
+        .onAppear {
+            if phase == .active && activeSince == nil { activeSince = Date() }
+        }
+        .onChange(of: phase) { _, state in
+            if state == .active {
+                if activeSince == nil { activeSince = Date() }
+            } else if let since = activeSince {
+                accumulatedSeconds += max(0, Date().timeIntervalSince(since))
+                activeSince = nil
+            }
+        }
     }
 
     @ViewBuilder private var sequence: some View {
+        let step = index
         if exercise == .urge && index == 0 { Rating(title: L("Before"), level: $before) }
         VStack(alignment: .leading, spacing: 18) {
             ProgressView(value: Double(index + 1), total: Double(guide.prompts.count)).accessibilityLabel(
@@ -84,25 +105,35 @@ struct PracticeView: View {
             Text(L(guide.prompts[index])).font(.title2.bold())
             if exercise == .ground {
                 Button {
+                    guard step == index && count < guide.prompts.count - step else { return }
                     count += 1
                 } label: {
                     Label(L("Noticed") + " · " + count.formatted(), systemImage: "plus.circle")
+                        .frame(minHeight: 44)
                 }
-                .disabled(count >= 5 - index)
+                .disabled(count >= guide.prompts.count - index)
             }
             if exercise == .urge {
                 TextField(L("What I notice"), text: $answers[index], axis: .vertical).textFieldStyle(.roundedBorder)
             }
             if index < guide.prompts.count - 1 {
-                HStack {
-                    Button(L("Next")) { advance() }.buttonStyle(.borderedProminent).accessibilityIdentifier("next")
-                    Button(L("Skip")) { advance() }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) { controls(step) }.fixedSize(horizontal: true, vertical: false)
+                    VStack(alignment: .leading, spacing: 8) { controls(step) }
                 }
             }
         }.panel()
         if exercise == .urge && index == guide.prompts.count - 1 { Rating(title: L("After"), level: $after) }
     }
-    private func advance() {
+    @ViewBuilder private func controls(_ step: Int) -> some View {
+        Button { advance(from: step) } label: { Text(L("Next")).frame(minHeight: 30) }
+            .buttonStyle(.borderedProminent).accessibilityIdentifier("next")
+        Button { advance(from: step) } label: { Text(L("Skip")).frame(minWidth: 44, minHeight: 44) }
+    }
+
+    private func advance(from step: Int) {
+        // Two queued taps from one screen must never move beyond the final prompt.
+        guard index == step, step + 1 < guide.prompts.count else { return }
         index += 1
         count = 0
     }
@@ -115,9 +146,13 @@ struct PracticeView: View {
         }
     }
     private func finish() {
+        guard ready, !saved else { return }
+        saved = true
         var copy = journal.data
-        let seconds = max(1, Int(Date().timeIntervalSince(start)))
-        let notes = answers.filter { !$0.isEmpty } + flags.map(L)
+        let activeExtra = activeSince.map { max(0, Date().timeIntervalSince($0)) } ?? 0
+        let seconds = max(1, Int(accumulatedSeconds + activeExtra))
+        let trimmedAnswers = answers.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let notes = trimmedAnswers.filter { !$0.isEmpty } + flags.map(L)
         if exercise == .urge {
             copy.urgeLogs.insert(
                 UrgeSurfLog(
@@ -125,15 +160,16 @@ struct PracticeView: View {
                     intensityBefore: before, intensityAfter: after, bodySensation: notes.joined(separator: "\n")),
                 at: 0)
         }
-        if exercise == .plan { copy.ifThenPlans.append(IfThenPlan(cue: answers[0], action: answers[1])) }
+        if exercise == .plan { copy.ifThenPlans.append(IfThenPlan(cue: trimmedAnswers[0], action: trimmedAnswers[1])) }
         copy.recentSessions.insert(
             Practice(
                 techniqueRaw: exercise.rawValue, cyclesCompleted: cycles,
                 durationSeconds: seconds, reflections: notes), at: 0)
-        copy.countsByTechnique[exercise.rawValue, default: 0] += 1
-        copy.sessionCount += 1
-        copy.totalCycles += cycles
-        copy.totalMinutes += seconds / 60
+        // Preserve new sessions even when an imported aggregate counter is already at its limit.
+        copy.countsByTechnique[exercise.rawValue] = Archive.increment(copy.countsByTechnique[exercise.rawValue] ?? 0)
+        copy.sessionCount = Archive.increment(copy.sessionCount)
+        copy.totalCycles = Archive.increment(copy.totalCycles, by: cycles)
+        copy.totalMinutes = Archive.increment(copy.totalMinutes, by: seconds / 60)
         journal.data = copy
         dismiss()
     }
@@ -143,6 +179,7 @@ private struct Breathing: View {
     @Binding var cycles: Int
     @Environment(Journal.self) private var journal
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.scenePhase) private var phase
     @State private var seconds = 4
     @State private var running = false
     @State private var inhale = false
@@ -157,7 +194,7 @@ private struct Breathing: View {
             }
             Stepper(L("Seconds per phase") + " · " + seconds.formatted(), value: $seconds, in: 2...6).disabled(
                 running)
-            Button(L(running ? "Pause" : "Start")) { running.toggle() }.buttonStyle(.bordered)
+            Button(L(running ? "Pause" : "Start")) { running.toggle() }.buttonStyle(.bordered).controlSize(.large)
         }
         .task(id: running) {
             guard running else {
@@ -177,6 +214,11 @@ private struct Breathing: View {
                 do { try await Task.sleep(for: .seconds(seconds)) } catch { return }
                 if !inhale { cycles += 1 }
             }
-        }.onDisappear { SoundManager.shared.silencePad() }
+        }
+        .onChange(of: phase) { _, state in if state != .active { running = false } }
+        .onDisappear {
+            running = false
+            SoundManager.shared.silencePad()
+        }
     }
 }

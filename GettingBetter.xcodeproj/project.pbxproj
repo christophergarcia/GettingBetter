@@ -77,7 +77,7 @@
 		748B61E9CC47C7898B351B45 /* SoundManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SoundManager.swift; path = GettingBetter/Audio/SoundManager.swift; sourceTree = SOURCE_ROOT; };
 		8CA275FC475A2B79429D886D /* GardenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GardenView.swift; path = GettingBetter/Views/GardenView.swift; sourceTree = SOURCE_ROOT; };
 		8EE107B95FAC11FC8AA6DFB1 /* GardenUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GardenUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		A5C2F7482428C53744DB6711 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		A5C2F7482428C53744DB6711 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		BADD59A0777F62B2FC4011E2 /* RecoveryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecoveryModels.swift; path = GettingBetter/Models/RecoveryModels.swift; sourceTree = SOURCE_ROOT; };
 		D27CB9A2EE04552B6193ABA2 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ContentView.swift; path = GettingBetter/Views/ContentView.swift; sourceTree = SOURCE_ROOT; };
 		D644AFBB5A54E9F05256CDF1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = GettingBetter/Info.plist; sourceTree = SOURCE_ROOT; };
@@ -352,7 +352,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
                 CODE_SIGN_ENTITLEMENTS = GettingBetter/GettingBetter.entitlements;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GettingBetter/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -392,7 +392,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
                 CODE_SIGN_ENTITLEMENTS = GettingBetter/GettingBetter.entitlements;
-				CURRENT_PROJECT_VERSION = 2;
+				CURRENT_PROJECT_VERSION = 5;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GettingBetter/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;

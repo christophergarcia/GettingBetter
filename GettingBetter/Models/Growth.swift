@@ -29,34 +29,122 @@ enum Growth {
     }
 }
 
+struct ReminderScheduleKey: Equatable {
+    let id: UUID
+    let startDate: Date
+    let includesTime: Bool
+    let tracking: Tracking
+    let bankedSeconds: Double?
+    let bankedDays: Int
+
+    init(_ goal: RecoveryGoal) {
+        id = goal.id
+        startDate = goal.startDate
+        includesTime = goal.includesTime
+        tracking = goal.tracking
+        bankedSeconds = goal.bankedSeconds
+        bankedDays = goal.bankedDays
+    }
+}
+
+extension Growth {
+    static func milestoneDates(
+        for goals: [RecoveryGoal], after now: Date = Date(), calendar: Calendar = .current
+    ) -> [Date] {
+        let dates = goals.filter { $0.tracking != .gentle }.flatMap { goal in
+            steps.compactMap { part, value -> Date? in
+                let raw = calendar.date(byAdding: part, value: value, to: goal.gardenStart(calendar: calendar))
+                guard let raw else { return nil }
+                if !goal.includesTime {
+                    // Schedule date-only milestones at 10:00 local time instead of midnight.
+                    var parts = calendar.dateComponents([.year, .month, .day], from: raw)
+                    parts.hour = 10
+                    parts.minute = 0
+                    parts.second = 0
+                    return calendar.date(from: parts) ?? raw
+                }
+                return raw
+            }
+        }.filter { $0 > now }
+        return Array(Set(dates).sorted().prefix(60))
+    }
+}
+
 extension RecoveryGoal {
+    func duration(_ now: Date, calendar: Calendar = .current) -> String {
+        guard tracking != .gentle else { return L("Growing at my pace") }
+        let anchor = tracking == .cumulative ? gardenStart(calendar: calendar) : anchorDate
+        if now.timeIntervalSince(anchor) < 60 { return L("Just beginning") }
+        let format = DateComponentsFormatter()
+        format.unitsStyle = .full
+        format.maximumUnitCount = 3
+        format.zeroFormattingBehavior = .dropAll
+        if !includesTime {
+            let base = calendar.startOfDay(for: startDate)
+            let effectiveStart =
+                tracking == .cumulative
+                ? (calendar.date(byAdding: .day, value: -Int(accumulated / 86_400), to: base) ?? base)
+                : base
+            if now < effectiveStart || calendar.isDate(effectiveStart, inSameDayAs: now) {
+                return L("Just beginning")
+            }
+            format.allowedUnits = [.year, .month, .day]
+            return format.string(from: effectiveStart, to: now) ?? L("Just beginning")
+        }
+        format.allowedUnits = [.year, .month, .day, .hour, .minute]
+        return format.string(from: anchor, to: now) ?? L("Just beginning")
+    }
+}
+
+extension SafeContact {
+    static func dialableNumber(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hasLeadingPlus = trimmed.hasPrefix("+")
+        let digits = trimmed.filter { $0.isASCII && $0.isNumber }
+        guard !digits.isEmpty else { return "" }
+        return (hasLeadingPlus ? "+" : "") + digits
+    }
+}
+
+extension RecoveryGoal {
+    private static let maxAccumulated = Date.distantFuture.timeIntervalSince(.distantPast)
     var tracking: Tracking { mode ?? (category.sensitive ? .gentle : .consecutive) }
-    var accumulated: TimeInterval { bankedSeconds ?? Double(bankedDays) * 86400 }
+    var accumulated: TimeInterval {
+        // Old records only banked whole days. Reject unrepresentable durations before
+        // converting to Int or adding calendar components, leaving the record intact.
+        let seconds = bankedSeconds ?? Double(bankedDays) * 86400
+        guard (0...Self.maxAccumulated).contains(seconds) else { return 0 }
+        return seconds
+    }
     func gardenStart(calendar: Calendar = .current) -> Date {
         if includesTime { return startDate.addingTimeInterval(-accumulated) }
+        let base = calendar.startOfDay(for: startDate)
         let bank = Int(accumulated / 86400)
-        let day = calendar.date(byAdding: .day, value: -bank, to: startDate) ?? startDate
+        let day = calendar.date(byAdding: .day, value: -bank, to: base) ?? base
         return day.addingTimeInterval(-accumulated.truncatingRemainder(dividingBy: 86400))
     }
-    func stage(at now: Date) -> Int {
-        let legacy = Growth.steps.enumerated().filter { i, _ in
-            [1, 1, 3, 7, 14, 30, 90, 180, 365, 730, 1095, 1825, 3650, 7300][i] <= longestRunDays
-        }.count
-        return max(preservedStage ?? legacy, Growth.stage(from: gardenStart(), to: now))
+    func stage(at now: Date, calendar: Calendar = .current) -> Int {
+        let legacy = [1, 1, 3, 7, 14, 30, 90, 180, 365, 730, 1095, 1825, 3650, 7300]
+            .prefix { $0 <= longestRunDays }.count
+        let stage = max(preservedStage ?? legacy, Growth.stage(from: gardenStart(calendar: calendar), to: now, calendar: calendar))
+        return min(stage, Growth.labels.count - 1)
     }
-    func years(at now: Date) -> Int {
-        max(preservedYears ?? 0, Calendar.current.dateComponents([.year], from: gardenStart(), to: now).year ?? 0)
+    func years(at now: Date, calendar: Calendar = .current) -> Int {
+        let years = calendar.dateComponents([.year], from: gardenStart(calendar: calendar), to: now).year ?? 0
+        return max(Int(UInt32(clamping: preservedYears ?? 0)), years)
     }
     mutating func preserve(at now: Date) {
         preservedStage = stage(at: now)
         preservedYears = years(at: now)
     }
     mutating func restart(at date: Date, trigger: String, kindness: String) {
-        guard date >= startDate else { return }
+        let effectiveStart = includesTime ? startDate : Calendar.current.startOfDay(for: startDate)
+        guard date >= effectiveStart else { return }
         preserve(at: date)
         let days = currentDays(now: date)
-        bankedSeconds = accumulated + elapsedInterval(now: date)
-        bankedDays += days
+        bankedSeconds = min(Self.maxAccumulated, accumulated + elapsedInterval(now: date))
+        let (combinedDays, overflow) = bankedDays.addingReportingOverflow(days)
+        bankedDays = overflow ? Int.max : combinedDays
         longestRunDays = max(days, longestRunDays)
         slips.insert(
             SlipReflection(

@@ -90,7 +90,43 @@ struct Archive: Codable, Equatable {
                 archive.discoveries.append(item.title)
             }
         }
+        try archive.validate()
         return archive
+    }
+
+    // Loading an unsupported or malformed journal must not replace the source
+    // or allow invalid counters into view updates, charts and calendar arithmetic.
+    static let maxCounter = Int(UInt32.max)
+
+    static func increment(_ current: Int, by amount: Int = 1) -> Int {
+        let clampedAmount = max(0, min(maxCounter, amount))
+        let base = max(0, min(maxCounter, current))
+        return min(maxCounter - base, clampedAmount) + base
+    }
+
+    fileprivate func validate() throws {
+        let counters = [totalCycles, totalMinutes, sessionCount, waterCount, calmDrops]
+        let dateRange = Date.distantPast...Date.distantFuture
+        guard version == 1,
+            counters.allSatisfy({ UInt32(exactly: $0) != nil }),
+            countsByTechnique.values.allSatisfy({ UInt32(exactly: $0) != nil }),
+            goals.allSatisfy({
+                dateRange.contains($0.startDate)
+                    && $0.bankedDays >= 0
+                    && $0.longestRunDays >= 0
+                    && $0.slips.allSatisfy({ dateRange.contains($0.date) })
+                    && ($0.memories ?? []).allSatisfy({ dateRange.contains($0.date) })
+            }),
+            checkIns.allSatisfy({
+                dateRange.contains($0.date) && (0...10).contains($0.urgeLevel ?? 0)
+            }),
+            urgeLogs.allSatisfy({
+                dateRange.contains($0.date)
+                    && (0...10).contains($0.intensityBefore ?? 0)
+                    && (0...10).contains($0.intensityAfter ?? 0)
+            }),
+            recentSessions.allSatisfy({ dateRange.contains($0.date) })
+        else { throw CocoaError(.coderInvalidValue) }
     }
 }
 
@@ -103,11 +139,17 @@ struct Vault {
 
     static func decode(_ data: Data) throws -> Archive {
         let value = try JSONDecoder().decode(Archive.self, from: data)
-        guard value.version == 1 else { throw CocoaError(.coderInvalidValue) }
+        try value.validate()
         return value
     }
 
+    static func encode(_ value: Archive) throws -> Data {
+        try value.validate()
+        return try JSONEncoder().encode(value)
+    }
+
     func write(_ value: Archive) throws {
+        let encoded = try Self.encode(value)
         var directory = file.deletingLastPathComponent()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         #if os(iOS)
@@ -115,7 +157,7 @@ struct Vault {
             attributes.isExcludedFromBackup = true
             try directory.setResourceValues(attributes)
         #endif
-        try JSONEncoder().encode(value).write(to: file, options: [.atomic, .completeFileProtection])
+        try encoded.write(to: file, options: [.atomic, .completeFileProtection])
     }
 
     func open() throws -> Archive {

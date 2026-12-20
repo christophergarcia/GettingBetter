@@ -18,7 +18,7 @@ struct ContentView: View {
             Tab(L("My Plan"), systemImage: "heart.text.square.fill", value: Journal.Destination.plan) {
                 NavigationStack { MyPlan() }
             }
-        }.onChange(of: journal.data.goals) {
+        }.onChange(of: journal.data.goals.map(ReminderScheduleKey.init)) {
             if !journal.preview { Task { _ = await Reminders.refresh(journal.data.goals) } }
         }
     }
@@ -42,10 +42,16 @@ struct Settings: View {
 struct Relax: View {
     @Environment(Journal.self) private var journal
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
     @State private var playing = false
     var body: some View {
+        let land = Landscape(journal, now: Date())
+        let displayed =
+            journal.data.discreet
+            ? Landscape(season: land.season, night: land.night, drizzle: land.drizzle)
+            : land
         ZStack(alignment: .top) {
-            CottageScene(land: Landscape(journal, now: Date()), quiet: journal.data.quiet).ignoresSafeArea()
+            CottageScene(land: displayed, quiet: journal.data.quiet).ignoresSafeArea()
             HStack {
                 Button {
                     dismiss()
@@ -60,6 +66,13 @@ struct Relax: View {
                     Label(L("Ambient sound"), systemImage: playing ? "speaker.wave.2.fill" : "speaker.slash.fill")
                 }
             }.labelStyle(.iconOnly).buttonStyle(.bordered).controlSize(.large).padding()
-        }.onDisappear { SoundManager.shared.silencePad() }
+        }
+        .onChange(of: phase) { _, state in
+            if state == .background {
+                playing = false
+                SoundManager.shared.silencePad()
+            }
+        }
+        .onDisappear { SoundManager.shared.silencePad() }
     }
 }

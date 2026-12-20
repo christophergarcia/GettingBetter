@@ -40,7 +40,8 @@ struct PracticeHistory: View {
                     Text(session.date, style: .time)
                     Text(Duration.seconds(session.durationSeconds).formatted())
                     ForEach((session.reflections ?? []).indices, id: \.self) { index in
-                        Text(session.reflections?[index] ?? "")
+                        let note = session.reflections?[index] ?? ""
+                        if !note.isEmpty { Text(note) }
                     }
                 } label: {
                     VStack(alignment: .leading) {
@@ -56,7 +57,7 @@ struct PracticeHistory: View {
                         Text(
                             (log.intensityBefore?.formatted() ?? "–") + " → "
                                 + (log.intensityAfter?.formatted() ?? "–"))
-                        Text(log.bodySensation)
+                        if !log.bodySensation.isEmpty { Text(log.bodySensation) }
                     }
                 }
             }

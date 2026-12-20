@@ -32,7 +32,8 @@ struct Rating: View {
                 HStack {
                     Text(level.formatted()).bold().monospacedDigit()
                     Slider(
-                        value: Binding(get: { Double(level) }, set: { self.level = Int($0) }), in: 0...10, step: 1
+                        value: Binding(get: { Double(level) }, set: { self.level = Int($0.rounded()) }),
+                        in: 0...10, step: 1
                     )
                     .accessibilityLabel(title)
                     Button(L("Clear")) { self.level = nil }.buttonStyle(.borderless)
@@ -99,16 +100,19 @@ struct CheckInSheet: View {
                     ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
                     ToolbarItem(placement: .confirmationAction) {
                         Button(L("Save")) {
+                            let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+                            let trimmedInfluence = influence.trimmingCharacters(in: .whitespacesAndNewlines)
                             journal.data.checkIns.insert(
                                 DailyCheckIn(
                                     id: UUID(), date: Date(), mood: mood,
                                     urgeLevel: urge, haltFlags: flags.compactMap(HALTFlag.init(rawValue:)),
-                                    gratitudeNote: note, emotions: emotions, influence: influence), at: 0)
+                                    gratitudeNote: trimmedNote, emotions: emotions, influence: trimmedInfluence), at: 0)
                             dismiss()
                         }.accessibilityIdentifier("saveCheck")
                             .disabled(
-                                mood == nil && emotions.isEmpty && flags.isEmpty && urge == nil && note.isEmpty
-                                    && influence.isEmpty)
+                                mood == nil && emotions.isEmpty && flags.isEmpty && urge == nil
+                                    && note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                    && influence.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     }
                 }
         }
@@ -118,7 +122,7 @@ struct CheckInSheet: View {
 struct History: View {
     @Environment(Journal.self) private var journal
     @State private var date = Date()
-    private var entries: [DailyCheckIn] { journal.data.checkIns }
+    private var entries: [DailyCheckIn] { journal.data.checkIns.sorted { $0.date > $1.date } }
     private var day: [DailyCheckIn] { entries.filter { Calendar.current.isDate($0.date, inSameDayAs: date) } }
     var body: some View {
         let stats = Insights(entries: entries)
@@ -150,17 +154,18 @@ struct History: View {
                 }
             }
             Section(L("Check-in history")) {
-                DatePicker(L("Date"), selection: $date, in: ...Date(), displayedComponents: .date).datePickerStyle(
+                DatePicker(L("Date"), selection: $date, in: ...max(Date(), date), displayedComponents: .date).datePickerStyle(
                     .graphical)
                 LabeledContent(L("Entries"), value: day.count.formatted()).accessibilityIdentifier("entries")
                 ForEach(day) { e in
+                    let tags = ((e.emotions ?? []) + e.haltFlags.map(\.rawValue)).map(L).joined(separator: ", ")
                     VStack(alignment: .leading, spacing: 6) {
                         Text(e.date, style: .time).font(.headline)
                         if let m = e.mood { Text(L(m.label)) }
                         if let level = e.urgeLevel { Text(L("Urge intensity") + " · " + level.formatted()) }
-                        Text(((e.emotions ?? []) + e.haltFlags.map(\.rawValue)).map(L).joined(separator: ", "))
-                        if let influence = e.influence { Text(influence) }
-                        Text(e.gratitudeNote)
+                        if !tags.isEmpty { Text(tags) }
+                        if let influence = e.influence, !influence.isEmpty { Text(influence) }
+                        if !e.gratitudeNote.isEmpty { Text(e.gratitudeNote) }
                     }
                 }
             }

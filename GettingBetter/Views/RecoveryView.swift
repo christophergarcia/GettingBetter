@@ -1,20 +1,5 @@
 import SwiftUI
 
-extension RecoveryGoal {
-    func duration(_ now: Date) -> String {
-        guard tracking != .gentle else { return L("Growing at my pace") }
-        let anchor = tracking == .cumulative ? gardenStart() : startDate
-        if now.timeIntervalSince(anchor) < 60 { return L("Just beginning") }
-        let format = DateComponentsFormatter()
-        format.unitsStyle = .full
-        if !includesTime && Calendar.current.isDate(anchor, inSameDayAs: now) { return L("Just beginning") }
-        format.allowedUnits = includesTime ? [.year, .month, .day, .hour, .minute] : [.year, .month, .day]
-        format.maximumUnitCount = 3
-        format.zeroFormattingBehavior = .dropAll
-        return format.string(from: anchor, to: now) ?? L("Just beginning")
-    }
-}
-
 struct Journey: View {
     @Environment(Journal.self) private var journal
     @State private var editing: RecoveryGoal?
@@ -52,6 +37,7 @@ struct GoalEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State var goal: RecoveryGoal
     @State private var deleting = false
+    @State private var userPickedMode = false
     private var existing: RecoveryGoal? { journal.data.goals.first { $0.id == goal.id } }
 
     var body: some View {
@@ -62,9 +48,20 @@ struct GoalEditor: View {
                         ForEach(RecoveryCategory.allCases) { c in
                             Label(L(c.rawValue), systemImage: c.icon).tag(c)
                         }
-                    }.onChange(of: goal.category) { _, c in if c.sensitive { goal.mode = .gentle } }
+                    }.onChange(of: goal.category) { _, c in
+                        guard !userPickedMode, existing == nil else { return }
+                        goal.mode = c.sensitive ? .gentle : nil
+                    }
                     TextField(L("Name your journey"), text: $goal.title)
-                    Picker(L("Tracking"), selection: Binding(get: { goal.tracking }, set: { goal.mode = $0 })) {
+                    Picker(
+                        L("Tracking"),
+                        selection: Binding(
+                            get: { goal.tracking },
+                            set: {
+                                userPickedMode = true
+                                goal.mode = $0
+                            })
+                    ) {
                         ForEach(Tracking.allCases, id: \.self) { Text(L($0.rawValue)).tag($0) }
                     }
                     if goal.category.sensitive {
@@ -73,7 +70,7 @@ struct GoalEditor: View {
                 }
                 Section {
                     DatePicker(
-                        L("Start"), selection: $goal.startDate, in: ...Date(),
+                        L("Start"), selection: $goal.startDate, in: ...max(Date(), goal.startDate),
                         displayedComponents: goal.includesTime ? [.date, .hourAndMinute] : [.date])
                     Toggle(L("Include time"), isOn: $goal.includesTime)
                     TextField(L("Private note"), text: $goal.note, axis: .vertical)
@@ -82,14 +79,18 @@ struct GoalEditor: View {
                 }
                 if existing != nil {
                     Button(L("Delete journey"), role: .destructive) { deleting = true }
-                        .confirmationDialog(L("Delete this journey and its history?"), isPresented: $deleting) {
+                        .confirmationDialog(
+                            L("Delete this journey and its history?"), isPresented: $deleting, titleVisibility: .visible
+                        ) {
                             Button(L("Delete"), role: .destructive) {
                                 var copy = journal.data
                                 copy.goals.removeAll { $0.id == goal.id }
                                 for i in copy.keepsakes.indices where copy.keepsakes[i].goal == goal.id {
                                     copy.keepsakes[i].goal = nil
                                 }
+                                copy.celebrated?.removeAll { $0 == goal.id }
                                 journal.data = copy
+                                if journal.selected == goal.id { journal.selected = nil }
                                 dismiss()
                             }
                         }
@@ -100,14 +101,10 @@ struct GoalEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("Save")) {
-                        if let old = existing {
-                            goal.preservedStage = old.stage(at: Date())
-                            goal.preservedYears = old.years(at: Date())
-                        }
                         if !goal.includesTime { goal.startDate = Calendar.current.startOfDay(for: goal.startDate) }
-                        if goal.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                            goal.title = L(goal.category.rawValue)
-                        }
+                        let trimmed = goal.title.trimmingCharacters(in: .whitespacesAndNewlines)
+                        goal.title = trimmed.isEmpty ? L(goal.category.rawValue) : trimmed
+                        goal.note = goal.note.trimmingCharacters(in: .whitespacesAndNewlines)
                         journal.saveJourney(goal)
                         dismiss()
                     }
@@ -128,14 +125,30 @@ struct GoalDetails: View {
     @State private var kindness = ""
     @State private var restart = false
 
+    private var current: RecoveryGoal? { journal.data.goals.first { $0.id == id } }
+
     var body: some View {
-        if let goal = journal.data.goals.first(where: { $0.id == id }) {
+        // Keep the presenter alive while the editor deletes its own goal.
+        VStack(spacing: 0) {
+            if let goal = current {
+                details(goal)
+            }
+        }
+        .onChange(of: current == nil) { _, removed in
+            if removed && edit == nil { dismiss() }
+        }
+        .sheet(item: $edit, onDismiss: { if current == nil { dismiss() } }) {
+            GoalEditor(goal: $0)
+        }
+    }
+
+    private func details(_ goal: RecoveryGoal) -> some View {
             List {
                 Section(L(goal.tracking.rawValue)) {
                     Text(goal.duration(Date())).font(.title.bold())
                     Text(goal.startDate.formatted(date: .long, time: goal.includesTime ? .shortened : .omitted))
                     if !goal.note.isEmpty { Text(goal.note) }
-                    if goal.tracking != .gentle && !goal.category.sensitive {
+                    if goal.tracking != .gentle {
                         LabeledContent(L("Days saved from earlier runs"), value: goal.bankedDays.formatted())
                         LabeledContent(
                             L("Longest run in days"),
@@ -148,10 +161,11 @@ struct GoalDetails: View {
                 }
                 Section(L("Personal milestones")) {
                     TextField(L("An action, victory or memory"), text: $text, axis: .vertical)
-                    DatePicker(L("Date"), selection: $date, in: ...Date())
+                    DatePicker(L("Date"), selection: $date, in: ...max(Date(), date))
                     Button(L("Remember this")) {
                         var updated = goal
-                        updated.memories = [Memory(date: date, text: text)] + (goal.memories ?? [])
+                        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                        updated.memories = [Memory(date: date, text: trimmed)] + (goal.memories ?? [])
                         journal.put(updated, in: \.goals)
                         text = ""
                     }.disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -162,7 +176,7 @@ struct GoalDetails: View {
                         }
                     }
                 }
-                if ![.anxiety, .depression].contains(goal.category) && goal.tracking != .gentle {
+                if goal.tracking != .gentle {
                     DisclosureGroup(L("After a setback")) {
                         Text(
                             L(
@@ -171,10 +185,13 @@ struct GoalDetails: View {
                         TextField(L("What came up?"), text: $trigger)
                         TextField(L("Something kind to tell yourself"), text: $kindness)
                         Button(L("Start a new run")) { restart = true }
-                            .confirmationDialog(L("Start again from now?"), isPresented: $restart) {
+                            .confirmationDialog(L("Start again from now?"), isPresented: $restart, titleVisibility: .visible) {
                                 Button(L("Start a new run")) {
                                     var updated = goal
-                                    updated.restart(at: Date(), trigger: trigger, kindness: kindness)
+                                    updated.restart(
+                                        at: Date(),
+                                        trigger: trigger.trimmingCharacters(in: .whitespacesAndNewlines),
+                                        kindness: kindness.trimmingCharacters(in: .whitespacesAndNewlines))
                                     journal.put(updated, in: \.goals)
                                     trigger = ""
                                     kindness = ""
@@ -193,11 +210,5 @@ struct GoalDetails: View {
             }
             .navigationTitle(goal.title)
             .toolbar { Button(L("Edit")) { edit = goal } }
-            .sheet(
-                item: $edit, onDismiss: { if !journal.data.goals.contains(where: { $0.id == id }) { dismiss() } }
-            ) {
-                GoalEditor(goal: $0)
-            }
-        }
     }
 }

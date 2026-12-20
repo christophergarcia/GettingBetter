@@ -12,7 +12,7 @@ struct Celebration: View {
     @State private var firstYear = true
 
     var body: some View {
-        let stage = goal.stage(at: Date())
+        let stage = min(Growth.labels.count - 1, max(0, goal.stage(at: Date())))
         let anniversary = stage >= 9 && firstYear && goal.tracking != .gentle
         let quiet = reduced || journal.data.quiet
         NavigationStack {
@@ -32,7 +32,7 @@ struct Celebration: View {
                     VStack(spacing: 16) {
                         Text(L("You did this.")).font(.title.bold()).foregroundStyle(Color.fern)
                         Text(L("From a seed to a garden of your own."))
-                        DisclosureGroup(L("Look back"), isExpanded: $memories) {
+                        DisclosureGroup(isExpanded: $memories) {
                             ForEach(Array(Growth.labels.prefix(anniversary ? 10 : stage + 1)), id: \.self) { name in
                                 Label(L(name), systemImage: "leaf.fill").padding(4)
                             }
@@ -44,6 +44,8 @@ struct Celebration: View {
                             ) {
                                 KeepsakeDetail(item: $0)
                             }
+                        } label: {
+                            Text(L("Look back")).frame(minHeight: 44)
                         }
                         Button(L("Preview card")) { preview = true }
                             .buttonStyle(.borderedProminent).controlSize(.large)
@@ -107,15 +109,15 @@ private struct GardenArt: View {
     }
 }
 
-// This rendering boundary only accepts a public growth index and a time visibility flag.
+// The shareable image and its spoken label use exactly the same public milestone text.
 private struct PublicArt: View {
     let stage: Int
     let showTime: Bool
+    var heading: String { L(stage == 9 && showTime ? "One year." : Growth.labels[stage]) }
     var body: some View {
         VStack(spacing: 22) {
             GardenArt().frame(height: 194)
-            Text(L(stage == 9 && showTime ? "One year." : Growth.labels[stage])).font(
-                .system(size: 32, weight: .bold, design: .rounded))
+            Text(heading).font(.system(size: 32, weight: .bold, design: .rounded))
             Text(L("I did this.")).font(.system(size: 23, weight: .semibold, design: .rounded))
         }.foregroundStyle(Color(hex: 0x174C41)).frame(width: 360, height: 450)
             .background(Color(hex: 0xFFF4DD)).multilineTextAlignment(.center)
@@ -139,27 +141,29 @@ private struct CardPreview: View {
     let stage: Int
     let showTime: Bool
     @Environment(\.dismiss) private var dismiss
-    @State private var picture: UIImage?
+    @State private var artwork: (image: UIImage, png: Data)?
     @State private var download = false
     @State private var error = false
     var body: some View {
+        let card = PublicArt(stage: stage, showTime: showTime)
         NavigationStack {
             ScrollView {
                 VStack(spacing: 16) {
-                    if let picture, let bytes = picture.pngData() {
-                        let image = Image(uiImage: picture)
+                    if let artwork {
+                        let image = Image(uiImage: artwork.image)
                         image.resizable().scaledToFit().clipShape(.rect(cornerRadius: 24)).accessibilityLabel(
-                            L(Growth.labels[stage]))
+                            card.heading + " " + L("I did this."))
                         Text(
                             L(
                                 "Only garden art and milestone words appear. A personal account may reveal your identity."
                             ))
                         ShareLink(item: image, preview: SharePreview(L("Garden"), image: image)) {
                             Label(L("Share"), systemImage: "square.and.arrow.up")
-                        }.buttonStyle(.borderedProminent)
+                        }.buttonStyle(.borderedProminent).controlSize(.large)
                         Button(L("Save image")) { download = true }
+                            .buttonStyle(.bordered).controlSize(.large)
                             .fileExporter(
-                                isPresented: $download, document: ExportFile(bytes), contentType: .png,
+                                isPresented: $download, document: ExportFile(artwork.png), contentType: .png,
                                 defaultFilename: "Garden"
                             ) {
                                 if case .failure = $0 { error = true }
@@ -169,10 +173,14 @@ private struct CardPreview: View {
                 }.padding(22)
             }.toolbar { Button(L("Close")) { dismiss() } }
                 .task {
-                    let renderer = ImageRenderer(content: PublicArt(stage: stage, showTime: showTime))
+                    guard artwork == nil else { return }
+                    let renderer = ImageRenderer(content: card)
                     renderer.scale = 3
-                    picture = renderer.uiImage
-                    error = picture == nil
+                    guard let image = renderer.uiImage, let png = image.pngData() else {
+                        error = true
+                        return
+                    }
+                    artwork = (image, png)
                 }
         }
     }

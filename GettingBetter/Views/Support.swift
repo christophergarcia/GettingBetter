@@ -13,7 +13,7 @@ struct Support: View {
                 }
                 Text(L("The effort you’ve made still counts."))
                 ForEach(journal.data.keepsakes.filter(\.showInPause)) { KeepsakeDetail(item: $0) }
-                ForEach(journal.data.reasonsWhy.indices, id: \.self) { i in Text(journal.data.reasonsWhy[i]) }
+                ForEach(Array(journal.data.reasonsWhy.enumerated()), id: \.offset) { row in Text(row.element) }
                 ForEach(journal.data.safeContacts) { PersonRow(contact: $0).panel() }
                 ForEach(journal.data.ifThenPlans) { plan in
                     VStack(alignment: .leading) {
@@ -37,14 +37,22 @@ struct QuickHelp: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(L("US crisis support")).font(.headline)
-            HStack(spacing: 22) {
-                Link(L("Call") + " 988", destination: URL(string: "tel:988")!)
-                Link(L("Text") + " 988", destination: URL(string: "sms:988")!)
-            }.font(.headline).frame(minHeight: 44)
-            Link(L("Emergency") + " · 911", destination: URL(string: "tel:911")!).frame(minHeight: 44)
-            NavigationLink(L("Professional resources")) { Directory() }
-                .accessibilityIdentifier("resources").frame(minHeight: 44)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 22) { contacts }.fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 8) { contacts }
+            }
+            Link(destination: URL(string: "tel:911")!) {
+                Text(L("Emergency") + " · 911").frame(minHeight: 44)
+            }
+            NavigationLink { Directory() } label: {
+                Text(L("Professional resources")).frame(minHeight: 44)
+            }.accessibilityIdentifier("resources")
         }.buttonStyle(.borderless)
+    }
+
+    @ViewBuilder private var contacts: some View {
+        Link(destination: URL(string: "tel:988")!) { Text(L("Call") + " 988").font(.headline).frame(minHeight: 44) }
+        Link(destination: URL(string: "sms:988")!) { Text(L("Text") + " 988").font(.headline).frame(minHeight: 44) }
     }
 }
 

@@ -885,6 +885,23 @@
         }
       }
     },
+    "Choose your start date and watch your garden grow.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose your start date and watch your garden grow."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige tu fecha de inicio y mira crecer tu jardín."
+          }
+        }
+      }
+    },
     "Chosen family": {
       "extractionState": "manual",
       "localizations": {
@@ -932,6 +949,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cerrar"
+          }
+        }
+      }
+    },
+    "Cloud copy changed. Sync again to compare both copies.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloud copy changed. Sync again to compare both copies."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La copia en iCloud cambió. Vuelve a sincronizar para comparar ambas copias."
           }
         }
       }
@@ -2670,6 +2704,23 @@
         }
       }
     },
+    "Link this device’s local journal with the signed-in iCloud account? Local records stay on this device.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link this device’s local journal with the signed-in iCloud account? Local records stay on this device."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Vincular el diario local de este dispositivo con la cuenta de iCloud activa? Los registros locales permanecerán en este dispositivo."
+          }
+        }
+      }
+    },
     "Listen for three sounds.": {
       "extractionState": "manual",
       "localizations": {
@@ -4404,19 +4455,19 @@
         }
       }
     },
-    "Start today or bring your history. Your garden keeps growing even when you take a break.": {
+    "Start fresh sync": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start today or bring your history. Your garden keeps growing even when you take a break."
+            "value": "Start fresh sync"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empieza hoy o añade tu historia. Tu jardín sigue creciendo incluso si te tomas un descanso."
+            "value": "Iniciar sincronización nueva"
           }
         }
       }
@@ -4825,6 +4876,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Personas de confianza"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Intentar de nuevo"
           }
         }
       }
@@ -5488,6 +5556,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu diario protegido se guarda en este dispositivo de forma predeterminada. Sin anuncios, análisis de uso ni cuentas de desarrollador. Las vistas previas se ocultan al cambiar de app."
+          }
+        }
+      }
+    },
+    "Your records haven’t been replaced. This file may be damaged or from a newer version of the app.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your records haven’t been replaced. This file may be damaged or from a newer version of the app."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus registros siguen intactos. Este archivo puede estar dañado o pertenecer a una versión más reciente de la app."
           }
         }
       }

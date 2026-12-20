@@ -110,7 +110,7 @@ struct RecoveryGoal: Codable, Identifiable, Equatable {
         note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
     }
 
-    private var anchorDate: Date {
+    var anchorDate: Date {
         includesTime ? startDate : Calendar.current.startOfDay(for: startDate)
     }
 
@@ -212,8 +212,8 @@ struct UrgeSurfLog: Codable, Identifiable, Equatable {
     let id: UUID
     let date: Date
     let durationSeconds: Int
-    let intensityBefore: Int?  // 1...10
-    let intensityAfter: Int?  // 1...10
+    let intensityBefore: Int?  // 0...10
+    let intensityAfter: Int?  // 0...10
     let bodySensation: String
 
 }

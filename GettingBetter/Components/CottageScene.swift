@@ -16,16 +16,24 @@ struct CottageScene: UIViewRepresentable {
     var land: Landscape
     var water: Int = 0
     var quiet = false
+    var paused = false
     var picked: (String) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.scenePhase) private var phase
+    @Environment(\.appLocked) private var appLocked
 
     func makeUIView(context: Context) -> Diorama { Diorama(frame: .zero) }
     func updateUIView(_ view: Diorama, context: Context) {
         view.picked = picked
         if view.land != land { view.build(land) }
-        view.setMotion(!reduce && !quiet)
+        view.setMotion(phase == .active && !reduce && !quiet && !paused && !appLocked)
         if let last = view.water, last != water { view.shower() }
         view.water = water
+    }
+
+    static func dismantleUIView(_ view: Diorama, coordinator: ()) {
+        view.setMotion(false)
+        view.picked = { _ in }
     }
 }
 
@@ -41,11 +49,14 @@ private typealias Point3 = SIMD3<Float>
     private var materials: [Int: SimpleMaterial] = [:]
     private var yaw: Float = -0.18
     private var zoom: Float = 1
+    private let rotationPan = UIPanGestureRecognizer()
     private var tick: CADisplayLink?
+    private var lastTimestamp: CFTimeInterval?
     private var motions: [(Float) -> Void] = []
     private var time: Float = 0
     private var pulse: (Entity, Float)?
     private var drops: [Entity] = []
+    private var accentFlowers: [Entity] = []
     private var showerStart: Float?
     private var objects: [String: Entity] = [:]
     private(set) var land: Landscape?
@@ -61,9 +72,9 @@ private typealias Point3 = SIMD3<Float>
         light.light.color = UIColor(red: 1, green: 0.90, blue: 0.78, alpha: 1)
         light.look(at: .zero, from: [-4, 8, 5], relativeTo: world)
         light.shadow = DirectionalLightComponent.Shadow(maximumDistance: 18, depthBias: 1)
-        let pan = UIPanGestureRecognizer(target: self, action: #selector(drag))
-        pan.maximumNumberOfTouches = 1
-        addGestureRecognizer(pan)
+        rotationPan.addTarget(self, action: #selector(drag))
+        rotationPan.maximumNumberOfTouches = 1
+        addGestureRecognizer(rotationPan)
         addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(pinch)))
         addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(tap)))
         isAccessibilityElement = false
@@ -81,12 +92,21 @@ private typealias Point3 = SIMD3<Float>
         camera.look(at: [0, 0.57, 0], from: [0, 0.57 + d * 0.49, d * 0.872], relativeTo: world)
         island.orientation = simd_quatf(angle: yaw, axis: [0, 1, 0])
     }
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        if gestureRecognizer === rotationPan {
+            // Let the surrounding ScrollView handle vertical swipes over the garden.
+            let velocity = rotationPan.velocity(in: self)
+            return abs(velocity.x) > abs(velocity.y)
+        }
+        return super.gestureRecognizerShouldBegin(gestureRecognizer)
+    }
     @objc private func drag(_ recognizer: UIPanGestureRecognizer) {
         yaw += Float(recognizer.translation(in: self).x) * 0.012
         recognizer.setTranslation(.zero, in: self)
         compose()
     }
     @objc private func pinch(_ recognizer: UIPinchGestureRecognizer) {
+        guard recognizer.scale.isFinite, recognizer.scale > 0 else { return }
         zoom = min(2.6, max(0.8, zoom * Float(recognizer.scale)))
         recognizer.scale = 1
         compose()
@@ -104,8 +124,10 @@ private typealias Point3 = SIMD3<Float>
         if !enabled {
             tick?.invalidate()
             tick = nil
+            lastTimestamp = nil
             pulse?.0.scale = .one
             pulse = nil
+            showerStart = nil
             drops.forEach { $0.isEnabled = false }
         } else if tick == nil && window != nil {
             let timer = CADisplayLink(target: self, selector: #selector(step))
@@ -123,10 +145,18 @@ private typealias Point3 = SIMD3<Float>
         } else {
             tick?.invalidate()
             tick = nil
+            lastTimestamp = nil
         }
     }
     @objc private func step(_ timer: CADisplayLink) {
-        time += Float(timer.targetTimestamp - timer.timestamp)
+        let delta: CFTimeInterval
+        if let lastTimestamp {
+            delta = timer.targetTimestamp - lastTimestamp
+        } else {
+            delta = timer.targetTimestamp - timer.timestamp
+        }
+        lastTimestamp = timer.targetTimestamp
+        time += Float(min(0.1, max(0, delta)))
         motions.forEach { $0(time) }
         if let (entity, start) = pulse {
             let p = min(1, (time - start) * 1.7)
@@ -149,6 +179,7 @@ private typealias Point3 = SIMD3<Float>
     func shower() {
         guard tick != nil else { return }
         showerStart = time
+        pulse?.0.scale = .one
         if let plant = objects["Seed"] { pulse = (plant, time) }
     }
 
@@ -168,10 +199,10 @@ private typealias Point3 = SIMD3<Float>
         _ parent: Entity, _ color: Int, _ p: Point3, _ size: Point3,
         box: Bool = false, tilt: Float = 0
     ) -> ModelEntity {
-        if materials[color] == nil {
-            materials[color] = SimpleMaterial(color: UIColor(rgb: color), roughness: 0.86, isMetallic: false)
-        }
-        let model = ModelEntity(mesh: box ? cube : sphere, materials: [materials[color]!])
+        let material =
+            materials[color] ?? SimpleMaterial(color: UIColor(rgb: color), roughness: 0.86, isMetallic: false)
+        materials[color] = material
+        let model = ModelEntity(mesh: box ? cube : sphere, materials: [material])
         model.position = p
         model.scale = size
         if tilt != 0 { model.orientation = simd_quatf(angle: tilt, axis: [0, 0, 1]) }
@@ -180,16 +211,26 @@ private typealias Point3 = SIMD3<Float>
     }
 
     func build(_ l: Landscape) {
+        // Watering and check-ins only change the number of small flowers.
+        // Keep the scene, its gestures and any in-progress reactions intact.
+        var previous = land
+        previous?.enrichment = l.enrichment
         land = l
+        if previous == l {
+            for (i, flower) in accentFlowers.enumerated() { flower.isEnabled = i < l.enrichment }
+            return
+        }
         island.children.removeAll()
         motions.removeAll()
         objects.removeAll()
         drops.removeAll()
+        accentFlowers.removeAll()
         pulse = nil
+        showerStart = nil
         light.light.intensity = l.night ? 480 : 1650
         environment.lighting.intensityExponent = l.night ? -1.35 : -0.18
         environment.background = .color(UIColor(rgb: l.night ? 0x223659 : (l.drizzle ? 0xBFD9DA : 0xBCE7EF)))
-        let grass = [0x9DBE96, 0xA5D960, 0x94CF55, 0xC7BE53][l.season]
+        let grass = [0x9DBE96, 0xA5D960, 0x94CF55, 0xC7BE53][min(3, max(0, l.season))]
         part(island, 0x955638, [0, -0.52, 0], [6.1, 0.96, 5.6])
         part(island, 0xD09257, [0, -0.31, 0], [6.44, 0.64, 5.95])
         part(island, grass, [0, -0.13, 0], [6.52, 0.5, 6.08])
@@ -211,7 +252,7 @@ private typealias Point3 = SIMD3<Float>
         part(island, 0xF3C494, [0, 0.48, -1.93], [3.9, 0.13, 0.1], box: true)
         let bed = group("Seed", [-0.29, 0.1, 1.36], [0.95, 0.72, 0.83])
         part(bed, 0xAD6744, [0, 0, 0], [1.08, 0.25, 0.86])
-        part(bed, 0xFFE891, [0, 0.15, 0], [0.26, 0.31, 0.21], tilt: -0.32)
+        if l.stage == 0 { part(bed, 0xFFE891, [0, 0.15, 0], [0.26, 0.31, 0.21], tilt: -0.32) }
         for i in 0..<20 {
             let a = Float(i) * 2.4
             let drop = part(
@@ -226,6 +267,8 @@ private typealias Point3 = SIMD3<Float>
             motions.append { t in dot.position.y = 0.78 + 0.32 * sin(t + a) }
         }
         grow(l, bed: bed)
+        // Place animated objects separately even if Reduce Motion keeps the display link off.
+        motions.forEach { $0(time) }
         compose()
     }
 
@@ -316,7 +359,6 @@ private typealias Point3 = SIMD3<Float>
                 part(bed, 0x4BB13B, [a * 0.15, 0.39, 0], [0.47, 0.21, 0.17], tilt: a * 0.71)
             }
         }
-        if s >= 1 { bed.children[1].isEnabled = false }
         if s >= 2 { flower(bed, [0, 0.18, 0], 0xFFFAF1, full: true) }
         if s >= 3 {
             for i in 0..<(s >= 8 ? 32 : s >= 4 ? 12 : 4) {
@@ -372,7 +414,7 @@ private typealias Point3 = SIMD3<Float>
         }
         if s >= 11 {
             for i in 0..<5 {
-                let a = Float(i) * 0.46
+                let a = 0.75 + Float(i) * 0.28
                 tree("Woodland", [2.45 * cos(a), 0.03, -2.14 * sin(a)], size: i % 2 == 0 ? 0.78 : 0.97)
             }
         }
@@ -387,17 +429,21 @@ private typealias Point3 = SIMD3<Float>
         if s >= 14 {
             tree("Anniversary grove", [-1.67, 0.01, -1.72], size: 1.38)
             // The front garland grows another light each year, then rotates its palette.
-            let lights = min(22, 11 + max(0, l.years - 20))
+            let years = max(20, l.years)
+            let palette = years % colors.count
+            let lights = min(22, 11 + (years - 20))
             for i in 0..<lights {
                 let a = 0.24 + Float(i) * 2.65 / Float(lights - 1)
                 let p: Point3 = [3.02 * cos(a), 0.09, 2.87 * sin(a)]
                 let glow = part(island, 0xFFBB55, p, [0.19, 0.24, 0.19])
-                glow.model?.materials = [UnlitMaterial(color: UIColor(rgb: colors[(l.years + i) % 4]))]
+                glow.model?.materials = [UnlitMaterial(color: UIColor(rgb: colors[(palette + i) % colors.count]))]
                 part(island, 0x875328, p + [0, 0.13, 0], [0.18, 0.06, 0.18])
             }
-            for i in 0...max(0, min(16, l.years - 20)) {
+            for i in 0...min(16, years - 20) {
                 let a = Float(i) * 0.33
-                part(island, colors[(l.years + i) % 4], [2.64 * cos(a), 0.54, -2.41 * sin(a)], [0.27, 0.28, 0.27])
+                part(
+                    island, colors[(palette + i) % colors.count], [2.64 * cos(a), 0.54, -2.41 * sin(a)],
+                    [0.27, 0.28, 0.27])
             }
         }
         wildlife(s)
@@ -409,7 +455,7 @@ private typealias Point3 = SIMD3<Float>
         }
         for (i, id) in l.ornaments.prefix(10).enumerated() {
             if id.hasPrefix("Memorial") {
-                tree(id, [1.84, 0.07, -0.8], size: 1.05)
+                tree(id, [1.84, 0.07, -0.35], size: 1.05)
             } else {
                 let a = 0.46 + Float(i) * 0.25
                 let e = group(id, [2.88 * cos(a), 0.01, 2.71 * sin(a)], [0.51, 0.72, 0.43])
@@ -422,9 +468,11 @@ private typealias Point3 = SIMD3<Float>
                 }
             }
         }
-        for i in 0..<min(12, l.enrichment) {
+        for i in 0..<12 {
             let a = Float(i) * 0.48
-            part(island, colors[i % 4], [2.84 * cos(a), 0.13, 2.65 * sin(a)], [0.18, 0.19, 0.16])
+            let flower = part(island, colors[i % 4], [2.84 * cos(a), 0.13, 2.65 * sin(a)], [0.18, 0.19, 0.16])
+            flower.isEnabled = i < l.enrichment
+            accentFlowers.append(flower)
         }
         if l.drizzle {
             for i in 0..<21 {
@@ -446,7 +494,7 @@ private typealias Point3 = SIMD3<Float>
             motions.append { t in
                 let v = (t * 0.28 + Float(i) / 3).truncatingRemainder(dividingBy: 1)
                 puff.position = [0.79 + v * v * 0.85, 2.72 + v * 0.88, -0.28]
-                puff.scale = .init(repeating: 0.29 * sin(v * .pi))
+                puff.scale = .init(repeating: max(0.001, 0.29 * sin(v * .pi)))
             }
         }
         for sign: Float in [-1, 1] {

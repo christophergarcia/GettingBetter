@@ -12,6 +12,9 @@ final class GardenTests: XCTestCase {
         let screen = XCTAttachment(screenshot: app.screenshot())
         screen.lifetime = .keepAlways
         add(screen)
+        XCTAssertTrue(app.buttons["water"].exists)
+        XCTAssertTrue(app.otherElements.matching(NSPredicate(format: "label CONTAINS 'Cottage garden'")).firstMatch.exists
+            || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Cottage garden'")).firstMatch.exists)
     }
 
     @MainActor func testTwoQuickCheckIns() {
@@ -122,7 +125,7 @@ final class GardenTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Cottage"].waitForExistence(timeout: 4))
         app.tabBars.buttons["My Plan"].tap()
         app.buttons["Add a keepsake"].tap()
-        let name = app.textFields["Name"]
+        let name = app.textFields["keepsakeName"]
         name.tap()
         name.typeText("Example rose")
         app.buttons["Save"].tap()
@@ -152,5 +155,71 @@ final class GardenTests: XCTestCase {
         app.tabBars.buttons["Journey"].tap()
         XCTAssertTrue(app.buttons["Insights"].waitForExistence(timeout: 5))
         attach(app, "journey")
+    }
+
+    @MainActor func testDiscreetModeHidesDetailsAndCollection() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "370"
+        app.launch()
+        XCTAssertTrue(app.buttons["celebrate"].waitForExistence(timeout: 5))
+        app.buttons["Settings"].tap()
+        let toggle = app.switches["Hide details in the garden"]
+        if !toggle.isHittable { app.swipeUp() }
+        toggle.coordinate(withNormalizedOffset: .init(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(toggle.value as? String, "1")
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Room to grow"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.staticTexts["Finding my way"].exists)
+        XCTAssertFalse(app.buttons["Collection"].exists)
+    }
+
+    @MainActor func testCheckInRejectsWhitespaceOnlyNote() {
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "30"
+        app.launch()
+        let open = app.buttons["checkIn"]
+        if !open.isHittable { app.swipeUp() }
+        open.tap()
+        let note = app.textViews["A small win or a note"].exists
+            ? app.textViews["A small win or a note"]
+            : app.textFields["A small win or a note"]
+        if !note.isHittable { app.swipeUp() }
+        note.tap()
+        note.typeText("   ")
+        XCTAssertFalse(app.buttons["saveCheck"].isEnabled)
+    }
+
+    @MainActor func testPlanRejectsUnicodePhoneDigits() {
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "30"
+        app.launch()
+        app.tabBars.buttons["My Plan"].tap()
+        let name = app.textFields["Name"]
+        if !name.isHittable { app.swipeUp() }
+        name.tap()
+        name.typeText("Friend")
+        let phone = app.textFields["Phone"]
+        if !phone.isHittable { app.swipeUp() }
+        phone.tap()
+        phone.typeText("+++")
+        let add = app.buttons["Add contact"]
+        if !add.isHittable { app.swipeUp() }
+        XCTAssertFalse(add.isEnabled)
+    }
+
+    @MainActor func testPeekMilestoneDoesNotFailAndGoalDeleteDoesNotCelebrate() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "370"
+        app.launch()
+        app.buttons["Finding my way"].tap()
+        app.buttons["Edit journey"].tap()
+        let delete = app.buttons["Delete journey"]
+        if !delete.isHittable { app.swipeUp() }
+        delete.tap()
+        app.buttons["Delete"].tap()
+        XCTAssertFalse(app.staticTexts["One year."].waitForExistence(timeout: 2))
+        XCTAssertTrue(app.staticTexts["Room to grow"].exists)
     }
 }

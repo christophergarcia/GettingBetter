@@ -14,7 +14,10 @@ extension Landscape {
         // One quiet memorial grove represents all remembrance entries.
         let memorial = items.first(where: \.memorial).map { [$0.sceneID] } ?? []
         ornaments = memorial + items.filter { !$0.memorial }.map(\.sceneID) + data.discoveries
-        enrichment = data.checkIns.count + data.sessionCount + data.waterCount
+        // Twelve accents fill the scene. Bound each legacy counter before adding.
+        enrichment = [data.checkIns.count, data.sessionCount, data.waterCount].reduce(0) {
+            min(12, $0 + min(12, max(0, $1)))
+        }
     }
 }
 
@@ -48,7 +51,7 @@ struct KeepsakeEditor: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField(L("Name"), text: $item.name)
+                    TextField(L("Name"), text: $item.name).accessibilityIdentifier("keepsakeName")
                     Toggle(L("In remembrance"), isOn: $item.memorial)
                     if !item.memorial {
                         Picker(L("Garden object"), selection: $item.object) {
@@ -90,7 +93,7 @@ struct KeepsakeEditor: View {
                 }
                 if journal.data.keepsakes.contains(where: { $0.id == item.id }) {
                     Button(L("Delete"), role: .destructive) { deleting = true }
-                        .confirmationDialog(L("Delete this keepsake?"), isPresented: $deleting) {
+                        .confirmationDialog(L("Delete this keepsake?"), isPresented: $deleting, titleVisibility: .visible) {
                             Button(L("Delete"), role: .destructive) {
                                 journal.data.keepsakes.removeAll { $0.id == item.id }
                                 dismiss()
@@ -103,26 +106,29 @@ struct KeepsakeEditor: View {
                 ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("Save")) {
-                        journal.put(item, in: \.keepsakes)
+                        var trimmed = item
+                        trimmed.name = item.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        trimmed.note = item.note.trimmingCharacters(in: .whitespacesAndNewlines)
+                        journal.put(trimmed, in: \.keepsakes)
                         dismiss()
                     }
                     .disabled(loading || item.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
             .task(id: picker) {
-                guard let picker else { return }
-                loading = true
                 error = false
-                defer { loading = false }
-                if let bytes = try? await picker.loadTransferable(type: Data.self),
-                    let image = UIImage(data: bytes),
+                loading = picker != nil
+                guard let picker else { return }
+                defer { if !Task.isCancelled { loading = false } }
+                guard let bytes = try? await picker.loadTransferable(type: Data.self),
+                    !Task.isCancelled, let image = UIImage(data: bytes),
                     let thumb = await image.byPreparingThumbnail(ofSize: .init(width: 1024, height: 1024)),
-                    !Task.isCancelled
-                {
-                    item.photo = thumb.jpegData(compressionQuality: 0.78)
-                } else {
-                    error = true
+                    !Task.isCancelled, let jpeg = thumb.jpegData(compressionQuality: 0.78)
+                else {
+                    if !Task.isCancelled { error = true }
+                    return
                 }
+                item.photo = jpeg
             }
         }
     }
