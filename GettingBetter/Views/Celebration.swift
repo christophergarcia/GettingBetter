@@ -21,7 +21,7 @@ struct Celebration: View {
                     if stage > 9 && goal.tracking != .gentle {
                         Toggle(L("Revisit one year"), isOn: $firstYear)
                     }
-                    GardenArt().frame(height: 200).accessibilityHidden(true)
+                    GardenArt().frame(height: 200).drawingGroup().accessibilityHidden(true)
                     if anniversary {
                         Text(L("One year.")).font(.largeTitle.bold())
                         Text(L("There may have been a time when this felt impossible.")).font(.title2)

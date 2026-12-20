@@ -70,15 +70,55 @@ extension Growth {
     }
 }
 
+private enum DurationFormatters {
+    private static let lock = NSLock()
+    private static var cachedLocaleID = Locale.current.identifier
+    private static var cachedCalendarID = ""
+    private static var cachedDay: DateComponentsFormatter?
+    private static var cachedTime: DateComponentsFormatter?
+
+    private static func make(units: NSCalendar.Unit, calendar: Calendar) -> DateComponentsFormatter {
+        let format = DateComponentsFormatter()
+        format.unitsStyle = .full
+        format.maximumUnitCount = 3
+        format.zeroFormattingBehavior = .dropAll
+        format.allowedUnits = units
+        format.calendar = calendar
+        return format
+    }
+
+    static func format(from start: Date, to end: Date, includeTime: Bool, calendar: Calendar) -> String? {
+        lock.lock()
+        defer { lock.unlock() }
+        let localeID = Locale.current.identifier
+        let calID = calendar.identifier.debugDescription + calendar.timeZone.identifier
+        if cachedLocaleID != localeID || cachedCalendarID != calID {
+            cachedLocaleID = localeID
+            cachedCalendarID = calID
+            cachedDay = nil
+            cachedTime = nil
+        }
+        let formatter: DateComponentsFormatter
+        if includeTime {
+            let f = cachedTime ?? make(units: [.year, .month, .day, .hour, .minute], calendar: calendar)
+            f.calendar = calendar
+            cachedTime = f
+            formatter = f
+        } else {
+            let f = cachedDay ?? make(units: [.year, .month, .day], calendar: calendar)
+            f.calendar = calendar
+            cachedDay = f
+            formatter = f
+        }
+        return formatter.string(from: start, to: end)
+    }
+}
+
 extension RecoveryGoal {
     func duration(_ now: Date, calendar: Calendar = .current) -> String {
         guard tracking != .gentle else { return L("Growing at my pace") }
         let anchor = tracking == .cumulative ? gardenStart(calendar: calendar) : anchorDate
         if now.timeIntervalSince(anchor) < 60 { return L("Just beginning") }
-        let format = DateComponentsFormatter()
-        format.unitsStyle = .full
-        format.maximumUnitCount = 3
-        format.zeroFormattingBehavior = .dropAll
         if !includesTime {
             let base = calendar.startOfDay(for: startDate)
             let effectiveStart =
@@ -88,11 +128,11 @@ extension RecoveryGoal {
             if now < effectiveStart || calendar.isDate(effectiveStart, inSameDayAs: now) {
                 return L("Just beginning")
             }
-            format.allowedUnits = [.year, .month, .day]
-            return format.string(from: effectiveStart, to: now) ?? L("Just beginning")
+            return DurationFormatters.format(from: effectiveStart, to: now, includeTime: false, calendar: calendar)
+                ?? L("Just beginning")
         }
-        format.allowedUnits = [.year, .month, .day, .hour, .minute]
-        return format.string(from: anchor, to: now) ?? L("Just beginning")
+        return DurationFormatters.format(from: anchor, to: now, includeTime: true, calendar: calendar)
+            ?? L("Just beginning")
     }
 }
 

@@ -131,8 +131,10 @@ private typealias Point3 = SIMD3<Float>
             drops.forEach { $0.isEnabled = false }
         } else if tick == nil && window != nil {
             let timer = CADisplayLink(target: self, selector: #selector(step))
-            timer.preferredFramesPerSecond = ProcessInfo.processInfo.isLowPowerModeEnabled ? 20 : 30
-            timer.add(to: .main, forMode: .common)
+            let target: Float = ProcessInfo.processInfo.isLowPowerModeEnabled ? 20 : 30
+            timer.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: target, preferred: target)
+            // Use .default so ambient 3D updates yield while a ScrollView is actively tracking at 120Hz.
+            timer.add(to: .main, forMode: .default)
             tick = timer
         }
         moving = enabled

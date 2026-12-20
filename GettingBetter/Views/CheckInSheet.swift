@@ -4,14 +4,28 @@ import SwiftUI
 private struct ChipFlow: Layout {
     var spacing: CGFloat = 8
 
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+    struct Cache {
+        var sizes: [CGSize] = []
+    }
+
+    func makeCache(subviews: Subviews) -> Cache {
+        Cache(sizes: subviews.map { $0.sizeThatFits(.unspecified) })
+    }
+
+    func updateCache(_ cache: inout Cache, subviews: Subviews) {
+        cache.sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) -> CGSize {
+        if cache.sizes.count != subviews.count {
+            cache.sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        }
         let maxWidth = proposal.width ?? .infinity
         var x: CGFloat = 0
         var y: CGFloat = 0
         var rowHeight: CGFloat = 0
         var usedWidth: CGFloat = 0
-        for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+        for size in cache.sizes {
             if x > 0 && x + size.width > maxWidth {
                 x = 0
                 y += rowHeight + spacing
@@ -24,12 +38,14 @@ private struct ChipFlow: Layout {
         return CGSize(width: proposal.width ?? usedWidth, height: y + rowHeight)
     }
 
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout Cache) {
+        if cache.sizes.count != subviews.count {
+            cache.sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        }
         var x = bounds.minX
         var y = bounds.minY
         var rowHeight: CGFloat = 0
-        for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+        for (view, size) in zip(subviews, cache.sizes) {
             if x > bounds.minX && x + size.width > bounds.maxX {
                 x = bounds.minX
                 y += rowHeight + spacing
@@ -144,12 +160,6 @@ struct CheckInSheet: View {
     @State private var urge: Int?
     @State private var note = ""
     @State private var influence = ""
-    @State private var scrolled = false
-
-    private var detailsActive: Bool {
-        mood != nil || urge != nil || !emotions.isEmpty || !flags.isEmpty || !influence.isEmpty || !note.isEmpty
-            || scrolled
-    }
 
     var body: some View {
         NavigationStack {
@@ -171,7 +181,6 @@ struct CheckInSheet: View {
                             ], selected: $emotions)
                     }
                     .panel()
-                    .opacity(detailsActive ? 1 : 0.78)
                     VStack(alignment: .leading, spacing: 12) {
                         Text(L("What’s influencing you?")).font(.headline)
                         Choices(options: HALTFlag.allCases.map(\.rawValue), selected: $flags)
@@ -179,20 +188,12 @@ struct CheckInSheet: View {
                         roundedField(L("Other influences or triggers"), text: $influence, lines: 1...4)
                     }
                     .panel()
-                    .opacity(detailsActive ? 1 : 0.78)
                     roundedField(L("A small win or a note"), text: $note, lines: 3...8)
                         .panel()
                 }
                 .padding(.horizontal, 18)
                 .padding(.top, 8)
                 .padding(.bottom, 28)
-            }
-            .onScrollGeometryChange(for: Bool.self) { geometry in
-                geometry.contentOffset.y > 16
-            } action: { _, isScrolled in
-                if isScrolled && !scrolled {
-                    withAnimation(.easeOut(duration: 0.25)) { scrolled = true }
-                }
             }
             .scrollDismissesKeyboard(.interactively)
             .background(Color.paper.ignoresSafeArea())
@@ -288,9 +289,10 @@ struct CheckInSheet: View {
 struct History: View {
     @Environment(Journal.self) private var journal
     @State private var date = Date()
-    private var entries: [DailyCheckIn] { journal.data.checkIns.sorted { $0.date > $1.date } }
-    private var day: [DailyCheckIn] { entries.filter { Calendar.current.isDate($0.date, inSameDayAs: date) } }
     var body: some View {
+        let entries = journal.data.checkIns.sorted { $0.date > $1.date }
+        let cal = Calendar.current
+        let day = entries.filter { cal.isDate($0.date, inSameDayAs: date) }
         let stats = Insights(entries: entries)
         List {
             Section(L("Mood over time")) {

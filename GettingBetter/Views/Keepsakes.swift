@@ -25,15 +25,63 @@ extension Keepsake {
     var sceneID: String { (memorial ? "Memorial" : object) + id.uuidString }
 }
 
+private enum KeepsakeImageCache {
+    static let shared: NSCache<NSString, UIImage> = {
+        let cache = NSCache<NSString, UIImage>()
+        cache.countLimit = 48
+        return cache
+    }()
+
+    static func key(id: UUID, data: Data) -> NSString {
+        let head = data.prefix(16).map { String(format: "%02x", $0) }.joined()
+        let tail = data.suffix(16).map { String(format: "%02x", $0) }.joined()
+        return "\(id.uuidString)-\(data.count)-\(head)-\(tail)" as NSString
+    }
+}
+
+private struct KeepsakePhotoView: View {
+    let id: UUID
+    let data: Data
+    let label: String
+    @State private var image: UIImage?
+
+    var body: some View {
+        let cacheKey = KeepsakeImageCache.key(id: id, data: data)
+        let displayed = image ?? KeepsakeImageCache.shared.object(forKey: cacheKey)
+        Group {
+            if let displayed {
+                Image(uiImage: displayed)
+                    .resizable()
+                    .scaledToFit()
+                    .clipShape(.rect(cornerRadius: 18))
+                    .accessibilityLabel(label)
+            }
+        }
+        .task(id: cacheKey) {
+            if let cached = KeepsakeImageCache.shared.object(forKey: cacheKey) {
+                image = cached
+                return
+            }
+            let bytes = data
+            let decoded = await Task.detached(priority: .userInitiated) { () -> UIImage? in
+                guard let raw = UIImage(data: bytes) else { return nil }
+                return raw.preparingForDisplay() ?? raw
+            }.value
+            guard !Task.isCancelled, let decoded else { return }
+            KeepsakeImageCache.shared.setObject(decoded, forKey: cacheKey)
+            image = decoded
+        }
+    }
+}
+
 struct KeepsakeDetail: View {
     var item: Keepsake
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Label(item.name, systemImage: item.memorial ? "tree.fill" : "heart.fill").font(.headline)
             if !item.note.isEmpty { Text(item.note) }
-            if let photo = item.photo, let image = UIImage(data: photo) {
-                Image(uiImage: image).resizable().scaledToFit().clipShape(.rect(cornerRadius: 18))
-                    .accessibilityLabel(item.name)
+            if let photo = item.photo {
+                KeepsakePhotoView(id: item.id, data: photo, label: item.name)
             }
         }
     }

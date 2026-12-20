@@ -92,39 +92,51 @@ struct Support: View {
     }
 
     private var toolsSection: some View {
-        let items: [Exercise] = [.ground, .breathe, .urge, .kind]
-        let columns =
-            type.isAccessibilitySize
-            ? [GridItem(.flexible())]
-            : [GridItem(.flexible(), spacing: 12), GridItem(.flexible(), spacing: 12)]
-        return VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             sectionHeader("Tools", icon: "wind")
-            LazyVGrid(columns: columns, spacing: 12) {
-                ForEach(items) { exercise in
-                    NavigationLink {
-                        PracticeView(exercise: exercise)
-                    } label: {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Image(systemName: exercise.guide.icon)
-                                .font(.body.weight(.semibold))
-                                .foregroundStyle(Color.fern)
-                                .frame(width: 36, height: 36)
-                                .background(Color.fern.opacity(0.12), in: .circle)
-                            Text(L(exercise.guide.title))
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(.primary)
-                                .multilineTextAlignment(.leading)
-                                .fixedSize(horizontal: false, vertical: true)
-                        }
-                        .padding(12)
-                        .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
-                        .background(.background, in: .rect(cornerRadius: 20))
-                        .shadow(color: .black.opacity(0.04), radius: 7, y: 3)
+            if type.isAccessibilitySize {
+                VStack(spacing: 12) {
+                    toolTile(.ground)
+                    toolTile(.breathe)
+                    toolTile(.urge)
+                    toolTile(.kind)
+                }
+            } else {
+                VStack(spacing: 12) {
+                    HStack(spacing: 12) {
+                        toolTile(.ground)
+                        toolTile(.breathe)
                     }
-                    .buttonStyle(.plain)
+                    HStack(spacing: 12) {
+                        toolTile(.urge)
+                        toolTile(.kind)
+                    }
                 }
             }
         }
+    }
+
+    private func toolTile(_ exercise: Exercise) -> some View {
+        NavigationLink {
+            PracticeView(exercise: exercise)
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: exercise.guide.icon)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(Color.fern)
+                    .frame(width: 36, height: 36)
+                    .background(Color.fern.opacity(0.12), in: .circle)
+                Text(L(exercise.guide.title))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: 88, alignment: .topLeading)
+            .cardBackground(cornerRadius: 20, shadowRadius: 7, shadowY: 3)
+        }
+        .buttonStyle(.plain)
     }
 
     private var reasonsSection: some View {

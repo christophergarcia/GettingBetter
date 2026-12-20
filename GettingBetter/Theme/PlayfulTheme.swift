@@ -36,10 +36,29 @@ extension Color {
     #endif
 }
 
+extension Color {
+    #if canImport(UIKit)
+        static let cardSurface = Color(uiColor: .secondarySystemGroupedBackground)
+    #else
+        static let cardSurface = Color.white
+    #endif
+}
+
 extension View {
+    /// Hardware-cached rounded-rect card surface. Applying shadow to the shape
+    /// rather than the whole subtree avoids offscreen alpha-mask passes during
+    /// sheet presentations and 120Hz ProMotion scrolling.
+    func cardBackground(cornerRadius: CGFloat = 24, shadowRadius: CGFloat = 8, shadowY: CGFloat = 3) -> some View {
+        self.background {
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+                .fill(
+                    Color.cardSurface.shadow(
+                        .drop(color: .black.opacity(0.045), radius: shadowRadius, x: 0, y: shadowY)))
+        }
+    }
+
     func panel() -> some View {
         self.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-            .background(.background, in: .rect(cornerRadius: 24))
-            .shadow(color: .black.opacity(0.045), radius: 9, y: 4)
+            .cardBackground(cornerRadius: 24, shadowRadius: 9, shadowY: 4)
     }
 }
