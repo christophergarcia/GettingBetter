@@ -196,11 +196,9 @@ struct CheckInSheet: View {
                 .padding(.bottom, 28)
             }
             .scrollDismissesKeyboard(.interactively)
-            .background(Color.paper.ignoresSafeArea())
+            .paperNavBar()
             .navigationTitle(L("Check in"))
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(Color.paper, for: .navigationBar)
-            .toolbarBackground(.visible, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -278,11 +276,8 @@ struct CheckInSheet: View {
 
     private func roundedField(_ placeholder: String, text: Binding<String>, lines: ClosedRange<Int>) -> some View {
         TextField(placeholder, text: text, axis: .vertical)
-            .textFieldStyle(.plain)
             .lineLimit(lines)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .background(Color.fern.opacity(0.055), in: .rect(cornerRadius: 16))
+            .roundedInput()
     }
 }
 
@@ -338,5 +333,6 @@ struct History: View {
                 }
             }
         }.navigationTitle(L("Insights"))
+        .paperList()
     }
 }

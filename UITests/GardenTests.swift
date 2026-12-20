@@ -222,4 +222,60 @@ final class GardenTests: XCTestCase {
         XCTAssertFalse(app.staticTexts["One year."].waitForExistence(timeout: 2))
         XCTAssertTrue(app.staticTexts["Room to grow"].exists)
     }
+
+    @MainActor func testRelaxControls() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "370"
+        app.launch()
+        let relaxButton = app.buttons["Relax"]
+        XCTAssertTrue(relaxButton.waitForExistence(timeout: 5))
+        relaxButton.tap()
+        let close = app.buttons["Close"]
+        let sound = app.buttons["Ambient sound"]
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        XCTAssertTrue(sound.exists)
+        XCTAssertFalse(sound.isSelected)
+        let offShot = XCTAttachment(screenshot: app.screenshot())
+        offShot.name = "relax_off"
+        offShot.lifetime = .keepAlways
+        add(offShot)
+        sound.tap()
+        XCTAssertTrue(sound.isSelected)
+        let onShot = XCTAttachment(screenshot: app.screenshot())
+        onShot.name = "relax_on"
+        onShot.lifetime = .keepAlways
+        add(onShot)
+        sound.tap()
+        XCTAssertFalse(sound.isSelected)
+        sound.tap()
+        XCTAssertTrue(sound.isSelected)
+        close.tap()
+        XCTAssertTrue(relaxButton.waitForExistence(timeout: 5))
+        let backShot = XCTAttachment(screenshot: app.screenshot())
+        backShot.name = "garden_after_relax"
+        backShot.lifetime = .keepAlways
+        add(backShot)
+
+        // Also verify opening Relax from Tools and returning cleanly to Garden.
+        let toolsTab = app.tabBars.buttons["Tools"].exists ? app.tabBars.buttons["Tools"] : app.buttons["Tools"]
+        toolsTab.tap()
+        let relaxFromTools = app.buttons["Relax in the garden"]
+        XCTAssertTrue(relaxFromTools.waitForExistence(timeout: 5))
+        relaxFromTools.tap()
+        XCTAssertTrue(close.waitForExistence(timeout: 5))
+        let toolsRelaxShot = XCTAttachment(screenshot: app.screenshot())
+        toolsRelaxShot.name = "relax_from_tools"
+        toolsRelaxShot.lifetime = .keepAlways
+        add(toolsRelaxShot)
+        close.tap()
+        XCTAssertTrue(relaxFromTools.waitForExistence(timeout: 5))
+        let gardenTab = app.tabBars.buttons["Garden"].exists ? app.tabBars.buttons["Garden"] : app.buttons["Garden"]
+        gardenTab.tap()
+        XCTAssertTrue(app.buttons["water"].waitForExistence(timeout: 5))
+        let gardenReturnShot = XCTAttachment(screenshot: app.screenshot())
+        gardenReturnShot.name = "garden_after_tools_relax"
+        gardenReturnShot.lifetime = .keepAlways
+        add(gardenReturnShot)
+    }
 }

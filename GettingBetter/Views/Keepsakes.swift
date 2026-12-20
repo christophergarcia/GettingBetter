@@ -53,7 +53,7 @@ private struct KeepsakePhotoView: View {
                 Image(uiImage: displayed)
                     .resizable()
                     .scaledToFit()
-                    .clipShape(.rect(cornerRadius: 18))
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .accessibilityLabel(label)
             }
         }
@@ -150,6 +150,7 @@ struct KeepsakeEditor: View {
                 }
             }
             .navigationTitle(L("Keepsake"))
+            .paperList()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

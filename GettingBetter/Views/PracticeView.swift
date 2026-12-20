@@ -31,15 +31,21 @@ struct PracticeView: View {
     }
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 18) {
                 Label(L(guide.title), systemImage: guide.icon).font(.title2.bold()).foregroundStyle(Color.fern)
                 Text(L(guide.intro)).font(.title3)
                 Group {
                     if exercise == .breathe {
                         Breathing(cycles: $cycles)
                     } else if exercise == .halt {
-                        Choices(options: Array(HALTFlag.allCases.prefix(4)).map(\.rawValue), selected: $flags)
-                        ForEach(flags, id: \.self) { flag in Text(L(suggestion(flag))) }
+                        VStack(alignment: .leading, spacing: 12) {
+                            Choices(options: Array(HALTFlag.allCases.prefix(4)).map(\.rawValue), selected: $flags)
+                            ForEach(flags, id: \.self) { flag in
+                                Text(L(suggestion(flag)))
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }.panel()
                     } else if staged {
                         sequence
                     } else {
@@ -56,12 +62,14 @@ struct PracticeView: View {
                                 }
                             }
                         }
-                        ForEach(guide.prompts.indices, id: \.self) { i in
-                            TextField(L(guide.prompts[i]), text: $answers[i], axis: .vertical)
-                                .accessibilityIdentifier("answer-\(i)")
-                                .lineLimit(exercise == .letter ? 6...20 : 2...8)
-                                .textFieldStyle(.roundedBorder)
-                        }
+                        VStack(alignment: .leading, spacing: 12) {
+                            ForEach(guide.prompts.indices, id: \.self) { i in
+                                TextField(L(guide.prompts[i]), text: $answers[i], axis: .vertical)
+                                    .accessibilityIdentifier("answer-\(i)")
+                                    .lineLimit(exercise == .letter ? 6...20 : 2...8)
+                                    .roundedInput()
+                            }
+                        }.panel()
                     }
                 }
                 if !staged || index == guide.prompts.count - 1 {
@@ -69,7 +77,7 @@ struct PracticeView: View {
                         finish()
                     } label: {
                         Label(L("Save practice"), systemImage: "checkmark.circle.fill").frame(
-                            maxWidth: .infinity, minHeight: 32)
+                            maxWidth: .infinity, minHeight: 48)
                     }.buttonStyle(.borderedProminent).disabled(!ready || saved).accessibilityIdentifier("finish")
                 }
                 Text(L("Pause or leave at any time. Stop if you feel uncomfortable.")).font(.footnote)
@@ -78,9 +86,13 @@ struct PracticeView: View {
                         Text(L("Source") + " · " + (url.host ?? "")).frame(minHeight: 44)
                     }
                 }
-            }.padding(20)
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 8)
+            .padding(.bottom, 28)
         }
-        .background(Color.paper)
+        .scrollDismissesKeyboard(.interactively)
+        .paperNavBar()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { Button(L("Exit")) { dismiss() }.accessibilityIdentifier("exit") }
         .onAppear {
@@ -98,7 +110,7 @@ struct PracticeView: View {
 
     @ViewBuilder private var sequence: some View {
         let step = index
-        if exercise == .urge && index == 0 { Rating(title: L("Before"), level: $before) }
+        if exercise == .urge && index == 0 { Rating(title: L("Before"), level: $before).panel() }
         VStack(alignment: .leading, spacing: 18) {
             ProgressView(value: Double(index + 1), total: Double(guide.prompts.count)).accessibilityLabel(
                 L("Progress"))
@@ -114,7 +126,7 @@ struct PracticeView: View {
                 .disabled(count >= guide.prompts.count - index)
             }
             if exercise == .urge {
-                TextField(L("What I notice"), text: $answers[index], axis: .vertical).textFieldStyle(.roundedBorder)
+                TextField(L("What I notice"), text: $answers[index], axis: .vertical).roundedInput()
             }
             if index < guide.prompts.count - 1 {
                 ViewThatFits(in: .horizontal) {
@@ -123,10 +135,10 @@ struct PracticeView: View {
                 }
             }
         }.panel()
-        if exercise == .urge && index == guide.prompts.count - 1 { Rating(title: L("After"), level: $after) }
+        if exercise == .urge && index == guide.prompts.count - 1 { Rating(title: L("After"), level: $after).panel() }
     }
     @ViewBuilder private func controls(_ step: Int) -> some View {
-        Button { advance(from: step) } label: { Text(L("Next")).frame(minHeight: 30) }
+        Button { advance(from: step) } label: { Text(L("Next")).frame(minHeight: 44) }
             .buttonStyle(.borderedProminent).accessibilityIdentifier("next")
         Button { advance(from: step) } label: { Text(L("Skip")).frame(minWidth: 44, minHeight: 44) }
     }

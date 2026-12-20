@@ -17,23 +17,139 @@ struct CottageScene: UIViewRepresentable {
     var water: Int = 0
     var quiet = false
     var paused = false
+    var hidden = false
     var picked: (String) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var phase
     @Environment(\.appLocked) private var appLocked
 
-    func makeUIView(context: Context) -> Diorama { Diorama(frame: .zero) }
-    func updateUIView(_ view: Diorama, context: Context) {
-        view.picked = picked
-        if view.land != land { view.build(land) }
-        view.setMotion(phase == .active && !reduce && !quiet && !paused && !appLocked)
-        if let last = view.water, last != water { view.shower() }
-        view.water = water
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> DioramaHostView {
+        DioramaHostView()
     }
 
-    static func dismantleUIView(_ view: Diorama, coordinator: ()) {
-        view.setMotion(false)
-        view.picked = { _ in }
+    func updateUIView(_ view: DioramaHostView, context: Context) {
+        let state = SharedDiorama.HostState(
+            land: land,
+            water: water,
+            suspended: hidden,
+            motion: !hidden && phase == .active && !reduce && !quiet && !paused && !appLocked,
+            picked: picked
+        )
+        SharedDiorama.shared.registerOrUpdate(id: context.coordinator.id, container: view, state: state)
+    }
+
+    static func dismantleUIView(_ view: DioramaHostView, coordinator: Coordinator) {
+        SharedDiorama.shared.unregister(id: coordinator.id)
+    }
+
+    final class Coordinator {
+        let id = UUID()
+    }
+}
+
+final class DioramaHostView: UIView {
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .clear
+        clipsToBounds = true
+    }
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError() }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.width > 1, bounds.height > 1 else { return }
+        for subview in subviews {
+            if subview.frame != bounds {
+                subview.frame = bounds
+            }
+            subview.setNeedsLayout()
+            subview.layoutIfNeeded()
+        }
+    }
+}
+
+@MainActor private final class SharedDiorama {
+    static let shared = SharedDiorama()
+
+    struct HostState {
+        var land: Landscape
+        var water: Int
+        var suspended: Bool
+        var motion: Bool
+        var picked: (String) -> Void
+    }
+
+    private struct HostEntry {
+        let id: UUID
+        weak var container: DioramaHostView?
+        var state: HostState
+    }
+
+    private var diorama: Diorama?
+    private var hosts: [HostEntry] = []
+
+    func registerOrUpdate(id: UUID, container: DioramaHostView, state: HostState) {
+        hosts.removeAll { $0.container == nil }
+        if let index = hosts.firstIndex(where: { $0.id == id }) {
+            hosts[index].container = container
+            hosts[index].state = state
+            // Only the active (topmost) host drives the shared ARView.
+            if index == hosts.count - 1 {
+                apply(hosts[index])
+            }
+        } else {
+            let entry = HostEntry(id: id, container: container, state: state)
+            hosts.append(entry)
+            apply(entry)
+        }
+    }
+
+    func unregister(id: UUID) {
+        hosts.removeAll { $0.id == id || $0.container == nil }
+        if let active = hosts.last {
+            apply(active)
+        } else if let diorama {
+            diorama.picked = { _ in }
+            diorama.setMotion(false)
+            diorama.setSuspended(true)
+            diorama.removeFromSuperview()
+        }
+    }
+
+    private func apply(_ entry: HostEntry) {
+        guard let container = entry.container else { return }
+        let view = diorama ?? {
+            let created = Diorama(frame: container.bounds)
+            diorama = created
+            return created
+        }()
+
+        let reparented = view.superview !== container
+        if reparented {
+            view.removeFromSuperview()
+            view.translatesAutoresizingMaskIntoConstraints = true
+            view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            view.frame = container.bounds
+            container.addSubview(view)
+        } else if view.frame != container.bounds {
+            view.frame = container.bounds
+        }
+
+        let state = entry.state
+        view.picked = state.picked
+        if view.land != state.land { view.build(state.land) }
+        view.setSuspended(state.suspended)
+        if reparented || !state.suspended {
+            view.setNeedsLayout()
+            view.layoutIfNeeded()
+            view.compose()
+        }
+        view.setMotion(state.motion)
+        if !reparented, let last = view.water, last != state.water { view.shower() }
+        view.water = state.water
     }
 }
 
@@ -65,7 +181,15 @@ private typealias Point3 = SIMD3<Float>
 
     required init(frame: CGRect) {
         super.init(frame: frame, cameraMode: .nonAR, automaticallyConfigureSession: false)
-        renderOptions = [.disableMotionBlur, .disableDepthOfField, .disableCameraGrain]
+        // This stylized non-AR diorama does not need HDR, grounding shadows, or AR lighting passes.
+        renderOptions = [
+            .disableMotionBlur,
+            .disableDepthOfField,
+            .disableCameraGrain,
+            .disableHDR,
+            .disableGroundingShadows,
+            .disableAREnvironmentLighting,
+        ]
         scene.addAnchor(world)
         for entity in [island, camera, light] { world.addChild(entity) }
         camera.camera.fieldOfViewInDegrees = 36
@@ -86,7 +210,8 @@ private typealias Point3 = SIMD3<Float>
         super.layoutSubviews()
         compose()
     }
-    private func compose() {
+    func compose() {
+        guard bounds.width > 1, bounds.height > 1 else { return }
         let ratio = Float(bounds.width / max(1, bounds.height))
         let d: Float = 11.4 / zoom * max(1, 0.87 / max(0.5, ratio))
         camera.look(at: [0, 0.57, 0], from: [0, 0.57 + d * 0.49, d * 0.872], relativeTo: world)
@@ -120,6 +245,18 @@ private typealias Point3 = SIMD3<Float>
         picked(hit.name)
     }
 
+    func setSuspended(_ suspended: Bool) {
+        let changed = world.isEnabled != !suspended || isHidden != suspended
+        if !changed { return }
+        world.isEnabled = !suspended
+        isHidden = suspended
+        if !suspended {
+            setNeedsLayout()
+            layoutIfNeeded()
+            compose()
+        }
+    }
+
     func setMotion(_ enabled: Bool) {
         if !enabled {
             tick?.invalidate()
@@ -129,8 +266,9 @@ private typealias Point3 = SIMD3<Float>
             pulse = nil
             showerStart = nil
             drops.forEach { $0.isEnabled = false }
-        } else if tick == nil && window != nil {
+        } else if tick == nil && window != nil && !isHidden {
             let timer = CADisplayLink(target: self, selector: #selector(step))
+            // Avoid capping ProMotion refresh hints below 60Hz while scrolling or pushing views.
             let target: Float = ProcessInfo.processInfo.isLowPowerModeEnabled ? 20 : 30
             timer.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: target, preferred: target)
             // Use .default so ambient 3D updates yield while a ScrollView is actively tracking at 120Hz.

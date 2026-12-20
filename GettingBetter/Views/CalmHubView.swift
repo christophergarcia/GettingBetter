@@ -23,6 +23,7 @@ struct Tools: View {
             }
             NavigationLink(L("Practice history")) { PracticeHistory() }
         }.navigationTitle(L("Tools"))
+            .paperList()
             .fullScreenCover(isPresented: $relax) { Relax() }
     }
 }
@@ -62,5 +63,6 @@ struct PracticeHistory: View {
                 }
             }
         }.navigationTitle(L("Practice history"))
+            .paperList()
     }
 }

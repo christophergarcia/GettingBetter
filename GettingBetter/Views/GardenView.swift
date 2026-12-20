@@ -13,7 +13,14 @@ struct GardenView: View {
     @State private var watered = false
     @State private var waterToken = 0
     @State private var pendingCelebrationID: UUID?
+    @State private var gardenVisible = true
+    @State private var gardenScrolling = false
+    @State private var coveredRoutes: Set<String> = []
     private var onboarding: Bool { !journal.data.welcomed }
+    private var scenePaused: Bool {
+        !gardenVisible || gardenScrolling || !coveredRoutes.isEmpty || relax || check || editing != nil
+            || keep != nil || celebration != nil
+    }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
@@ -76,10 +83,20 @@ struct GardenView: View {
                         }
                     }
                     .frame(maxWidth: 1050).padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 24)
-                }.frame(maxWidth: .infinity)
+                }
+                .onScrollPhaseChange { _, phase in
+                    let scrolling = phase.isScrolling
+                    if gardenScrolling != scrolling { gardenScrolling = scrolling }
+                }
+                .frame(maxWidth: .infinity)
             }
         }
-        .background(Color.paper.ignoresSafeArea())
+        .onAppear { gardenVisible = true }
+        .onDisappear {
+            gardenVisible = false
+            gardenScrolling = false
+        }
+        .paperNavBar()
         .navigationTitle(L("My garden"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -87,10 +104,12 @@ struct GardenView: View {
                 if type.isAccessibilitySize {
                     NavigationLink {
                         Support()
+                            .onAppear { coveredRoutes.insert("support-bar") }
+                            .onDisappear { coveredRoutes.remove("support-bar") }
                     } label: {
                         Label(L("I’m struggling now"), systemImage: "heart.fill")
                     }
-                    .tint(Color(hex: 0xB0495B))
+                    .tint(Color.berry)
                 }
                 Button {
                     relax = true
@@ -99,6 +118,8 @@ struct GardenView: View {
                 }
                 NavigationLink {
                     Settings()
+                        .onAppear { coveredRoutes.insert("settings") }
+                        .onDisappear { coveredRoutes.remove("settings") }
                 } label: {
                     Label(L("Settings"), systemImage: "gearshape")
                 }
@@ -147,7 +168,11 @@ struct GardenView: View {
             ? Landscape(season: land.season, night: land.night, drizzle: land.drizzle)
             : land
         return CottageScene(
-            land: displayed, water: journal.data.waterCount, quiet: journal.data.quiet, paused: relax
+            land: displayed,
+            water: journal.data.waterCount,
+            quiet: journal.data.quiet,
+            paused: scenePaused,
+            hidden: !gardenVisible
         ) { name in
             if !journal.data.discreet,
                 let plot = journal.data.goals.first(where: { $0.id.uuidString == name })
@@ -172,7 +197,7 @@ struct GardenView: View {
             layout {
                 if !selection.isEmpty {
                     Text(selection).font(.callout.bold()).padding(10)
-                        .background(.regularMaterial, in: .rect(cornerRadius: 18))
+                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
                 if !type.isAccessibilitySize { Spacer(minLength: 0) }
                 Button(action: water) {
@@ -182,7 +207,7 @@ struct GardenView: View {
                 }.accessibilityIdentifier("water")
             }.padding(12)
         }
-        .clipShape(.rect(cornerRadius: 30))
+        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
         .accessibilityAction(named: L("Water")) { water() }
         .task(id: waterToken) {
             guard waterToken > 0 else { return }
@@ -230,6 +255,8 @@ struct GardenView: View {
                 if !journal.data.discreet {
                     NavigationLink {
                         Discoveries(land: land)
+                            .onAppear { coveredRoutes.insert("collection") }
+                            .onDisappear { coveredRoutes.remove("collection") }
                     } label: {
                         Label(L("Collection"), systemImage: "books.vertical.fill").labelStyle(.iconOnly)
                             .frame(minWidth: 44, minHeight: 44)
@@ -252,12 +279,14 @@ struct GardenView: View {
     private var supportButton: some View {
         NavigationLink {
             Support()
+                .onAppear { coveredRoutes.insert("support") }
+                .onDisappear { coveredRoutes.remove("support") }
         } label: {
             Label(L("I’m struggling now"), systemImage: "heart.fill")
                 .font(.body.weight(.semibold)).multilineTextAlignment(.center)
-                .padding(.vertical, 4).frame(maxWidth: .infinity, minHeight: 32)
+                .padding(.vertical, 4).frame(maxWidth: .infinity, minHeight: 44)
         }
-        .buttonStyle(.borderedProminent).tint(Color(hex: 0x983E54))
+        .buttonStyle(.borderedProminent).tint(Color.berry)
         .accessibilityIdentifier("support")
     }
 
@@ -292,7 +321,7 @@ struct GardenView: View {
             }
             .buttonStyle(.plain)
             .foregroundStyle(Color.paper)
-            .background(Color.fern, in: .rect(cornerRadius: 18))
+            .background(Color.fern, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             .accessibilityIdentifier("startJourney")
             Button { journal.data.welcomed = true } label: {
                 Text(L("Explore first")).font(.body.weight(.medium))
@@ -331,5 +360,6 @@ struct Discoveries: View {
                 ForEach(journal.data.keepsakes) { KeepsakeDetail(item: $0) }
             }
         }.navigationTitle(L("Collection"))
+        .paperList()
     }
 }

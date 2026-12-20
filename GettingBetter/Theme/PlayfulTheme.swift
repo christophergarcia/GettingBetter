@@ -61,4 +61,28 @@ extension View {
         self.padding(18).frame(maxWidth: .infinity, alignment: .leading)
             .cardBackground(cornerRadius: 24, shadowRadius: 9, shadowY: 4)
     }
+
+    #if canImport(UIKit)
+        /// Shared multiline/single-line input styling outside native Form/List rows.
+        func roundedInput() -> some View {
+            self.textFieldStyle(.plain)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 12)
+                .background(
+                    Color.fern.opacity(0.055),
+                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        }
+
+        func paperNavBar() -> some View {
+            self.background(Color.paper.ignoresSafeArea())
+                .toolbarBackground(Color.paper, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
+        }
+
+        func paperList() -> some View {
+            self.scrollContentBackground(.hidden)
+                .background(Color.paper.ignoresSafeArea())
+                .toolbarBackground(Color.paper, for: .navigationBar)
+        }
+    #endif
 }

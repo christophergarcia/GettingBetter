@@ -73,6 +73,7 @@ struct MyPlan: View {
                         || SafeContact.dialableNumber(contact.phone).isEmpty)
             }
         }.navigationTitle(L("My Plan"))
+            .paperList()
             .sheet(item: $editing) { KeepsakeEditor(item: $0) }
     }
 

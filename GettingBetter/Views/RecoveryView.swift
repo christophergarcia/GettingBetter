@@ -23,11 +23,12 @@ struct Journey: View {
                         Label(goal.title, systemImage: goal.category.icon).font(.headline)
                         Text(goal.duration(Date())).foregroundStyle(Color.fern)
                         Text(L(goal.tracking.rawValue)).foregroundStyle(.secondary).font(.subheadline)
-                    }.padding(.vertical, 5)
+                    }.padding(.vertical, 6)
                 }
             }
         }
         .navigationTitle(L("Journey"))
+        .paperList()
         .sheet(item: $editing) { GoalEditor(goal: $0) }
     }
 }
@@ -97,6 +98,7 @@ struct GoalEditor: View {
                 }
             }
             .navigationTitle(L(existing == nil ? "New journey" : "Edit journey"))
+            .paperList()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
@@ -209,6 +211,7 @@ struct GoalDetails: View {
                 }
             }
             .navigationTitle(goal.title)
+            .paperList()
             .toolbar { Button(L("Edit")) { edit = goal } }
     }
 }

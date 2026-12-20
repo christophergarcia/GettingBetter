@@ -15,8 +15,8 @@ struct GettingBetterApp: App {
                             Button(L("Changes not saved. Retry")) { journal.save() }
                                 .buttonStyle(.borderedProminent)
                                 .tint(.red)
-                                .padding(.horizontal)
-                                .padding(.vertical, 6)
+                                .padding(.horizontal, 18)
+                                .padding(.vertical, 8)
                                 .frame(maxWidth: .infinity)
                                 .background(.regularMaterial)
                         }

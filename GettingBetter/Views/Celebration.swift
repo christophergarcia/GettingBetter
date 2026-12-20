@@ -50,8 +50,11 @@ struct Celebration: View {
                         Button(L("Preview card")) { preview = true }
                             .buttonStyle(.borderedProminent).controlSize(.large)
                     }.opacity(reveal || quiet ? 1 : 0)
-                }.multilineTextAlignment(.center).padding(24)
-            }.background(Color.paper)
+                }.multilineTextAlignment(.center)
+                    .padding(.horizontal, 18)
+                    .padding(.top, 12)
+                    .padding(.bottom, 28)
+            }.paperNavBar()
                 .toolbar { Button(L("Close")) { dismiss() } }
                 .sheet(isPresented: $preview) {
                     CardPreview(stage: anniversary ? 9 : stage, showTime: goal.tracking != .gentle)
@@ -151,7 +154,9 @@ private struct CardPreview: View {
                 VStack(spacing: 16) {
                     if let artwork {
                         let image = Image(uiImage: artwork.image)
-                        image.resizable().scaledToFit().clipShape(.rect(cornerRadius: 24)).accessibilityLabel(
+                        image.resizable().scaledToFit()
+                            .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+                            .accessibilityLabel(
                             card.heading + " " + L("I did this."))
                         Text(
                             L(
@@ -170,8 +175,11 @@ private struct CardPreview: View {
                             }
                     }
                     if error { Text(L("Couldn’t save the file. Try again.")) }
-                }.padding(22)
-            }.toolbar { Button(L("Close")) { dismiss() } }
+                }.padding(.horizontal, 18)
+                    .padding(.top, 12)
+                    .padding(.bottom, 28)
+            }.paperNavBar()
+                .toolbar { Button(L("Close")) { dismiss() } }
                 .task {
                     guard artwork == nil else { return }
                     let renderer = ImageRenderer(content: card)

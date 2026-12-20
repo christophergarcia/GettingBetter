@@ -42,10 +42,8 @@ struct Support: View {
             .padding(.bottom, 32)
             .frame(maxWidth: .infinity)
         }
-        .background(Color.paper.ignoresSafeArea())
+        .paperNavBar()
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(Color.paper, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
     }
 
     private var header: some View {
@@ -88,7 +86,7 @@ struct Support: View {
         .padding(.horizontal, 16)
         .padding(.vertical, 13)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.fern.opacity(0.09), in: .rect(cornerRadius: 20))
+        .background(Color.fern.opacity(0.09), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
     private var toolsSection: some View {
@@ -204,7 +202,7 @@ struct QuickHelp: View {
                 .padding(.vertical, 12)
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Color.berry, in: .rect(cornerRadius: 14))
+                .background(Color.berry, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
         Link(destination: URL(string: "sms:988")!) {
             Label(L("Text") + " 988", systemImage: "message.fill")
@@ -213,7 +211,7 @@ struct QuickHelp: View {
                 .padding(.vertical, 12)
                 .padding(.horizontal, 14)
                 .frame(maxWidth: .infinity, minHeight: 48)
-                .background(Color.berry.opacity(0.12), in: .rect(cornerRadius: 14))
+                .background(Color.berry.opacity(0.12), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
     }
 
@@ -276,5 +274,6 @@ struct Directory: View {
                     ))
             }
         }.navigationTitle(L("Professional resources")).navigationBarTitleDisplayMode(.inline)
+        .paperList()
     }
 }
