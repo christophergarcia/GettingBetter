@@ -198,7 +198,13 @@ private typealias Point3 = SIMD3<Float>
     private var lastTimestamp: CFTimeInterval?
     private var motions: [(Float) -> Void] = []
     private var time: Float = 0
-    private var pulse: (Entity, Float)?
+    private struct Reaction {
+        let duration: Float
+        // Progress 1 also restores the resting pose when interrupted.
+        let update: (Float) -> Void
+    }
+    private var reactions: [Entity: (Diorama) -> Reaction] = [:]
+    private var playing: [Entity: (start: Float, reaction: Reaction)] = [:]
     private var drops: [Entity] = []
     private var accentFlowers: [Entity] = []
     private var showerStart: Float?
@@ -266,11 +272,25 @@ private typealias Point3 = SIMD3<Float>
     }
     @objc private func tap(_ recognizer: UITapGestureRecognizer) {
         guard let hit = entity(at: recognizer.location(in: self)) else { return }
-        if tick != nil {
-            pulse?.0.scale = .one
-            pulse = (hit, time)
-        }
+        react(to: hit)
         picked(hit.name)
+    }
+
+    private func react(to hit: Entity) {
+        guard tick != nil else { return }
+        playing[hit]?.reaction.update(1)
+        let reaction =
+            reactions[hit]?(self)
+            ?? Reaction(duration: 0.59) { p in
+                hit.scale = .init(repeating: 1 + max(0, sin(p * .pi)) * 0.18)
+            }
+        reaction.update(0)
+        playing[hit] = (time, reaction)
+    }
+
+    private func stopReactions() {
+        for effect in playing.values { effect.reaction.update(1) }
+        playing.removeAll()
     }
 
     func setSuspended(_ suspended: Bool) {
@@ -290,8 +310,7 @@ private typealias Point3 = SIMD3<Float>
             tick?.invalidate()
             tick = nil
             lastTimestamp = nil
-            pulse?.0.scale = .one
-            pulse = nil
+            stopReactions()
             showerStart = nil
             drops.forEach { $0.isEnabled = false }
         } else if tick == nil && window != nil && !isHidden {
@@ -326,13 +345,10 @@ private typealias Point3 = SIMD3<Float>
         lastTimestamp = timer.targetTimestamp
         time += Float(min(0.1, max(0, delta)))
         motions.forEach { $0(time) }
-        if let (entity, start) = pulse {
-            let p = min(1, (time - start) * 1.7)
-            entity.scale = .init(repeating: 1 + sin(p * .pi) * 0.18)
-            if p >= 1 {
-                entity.scale = .one
-                pulse = nil
-            }
+        for (entity, effect) in playing {
+            let p = min(1, (time - effect.start) / effect.reaction.duration)
+            effect.reaction.update(p)
+            if p == 1 { playing[entity] = nil }
         }
         if let start = showerStart {
             let p = time - start
@@ -347,17 +363,18 @@ private typealias Point3 = SIMD3<Float>
     func shower() {
         guard tick != nil else { return }
         showerStart = time
-        pulse?.0.scale = .one
-        if let plant = objects["Seed"] { pulse = (plant, time) }
+        if let plant = objects["Seed"] { react(to: plant) }
     }
 
-    private func group(_ name: String, _ p: Point3, _ size: Point3) -> Entity {
+    private func group(
+        _ name: String, _ p: Point3, _ size: Point3, parent: Entity? = nil, extraShapes: [ShapeResource] = []
+    ) -> Entity {
         let e = Entity()
         e.position = p
         e.name = name
-        e.components.set(
-            CollisionComponent(shapes: [.generateBox(size: size).offsetBy(translation: [0, size.y / 2, 0])]))
-        island.addChild(e)
+        let box = ShapeResource.generateBox(size: size).offsetBy(translation: [0, size.y / 2, 0])
+        e.components.set(CollisionComponent(shapes: [box] + extraShapes))
+        (parent ?? island).addChild(e)
         objects[name] = e
         return e
     }
@@ -388,12 +405,13 @@ private typealias Point3 = SIMD3<Float>
             for (i, flower) in accentFlowers.enumerated() { flower.isEnabled = i < l.enrichment }
             return
         }
+        stopReactions()
+        reactions.removeAll()
         island.children.removeAll()
         motions.removeAll()
         objects.removeAll()
         drops.removeAll()
         accentFlowers.removeAll()
-        pulse = nil
         showerStart = nil
         light.light.intensity = l.night ? 480 : 1650
         environment.lighting.intensityExponent = l.night ? -1.35 : -0.18
@@ -412,7 +430,7 @@ private typealias Point3 = SIMD3<Float>
             let z = -sin(a) * 2.16
             part(island, i % 2 == 0 ? 0x559957 : 0x7BB74A, [x, 0.19, z], [0.85, 0.83, 0.84])
         }
-        cottage()
+        cottage(hasBluebird: l.stage >= 7)
         for i in 0..<9 {
             let x = Float(i) * 0.45 - 1.8
             part(island, 0xFFE1B2, [x, 0.39, -1.88], [0.16, 0.8, 0.15], box: true)
@@ -455,7 +473,8 @@ private typealias Point3 = SIMD3<Float>
     }
 
     private func tree(_ name: String, _ p: Point3, size: Float, pink: Bool = false) {
-        let tree = group(name, p, [1.25 * size, 2.1 * size, 1.25 * size])
+        let canopy = ShapeResource.generateSphere(radius: 0.91 * size).offsetBy(translation: [0, 1.44 * size, 0])
+        let tree = group(name, p, [0.5, 1.35, 0.5] * size, extraShapes: [canopy])
         part(tree, 0x784532, [0, 0.64, 0] * size, [0.29, 1.56, 0.31] * size, box: true, tilt: 0.07)
         let crown = Entity()
         tree.addChild(crown)
@@ -479,19 +498,117 @@ private typealias Point3 = SIMD3<Float>
             }
         }
         motions.append { t in crown.orientation = simd_quatf(angle: 0.038 * sin(t + p.x), axis: [0, 0, 1]) }
+        reactions[tree] = { scene in
+            scene.rustle(tree, crown: crown, size: size, pink: pink)
+        }
+    }
+
+    private func rustle(_ tree: Entity, crown: Entity, size: Float, pink: Bool) -> Reaction {
+        let palette =
+            pink
+            ? [0xFF6092, 0xFFDBEE, 0xFFF5D4]
+            : (land?.season == 3 ? [0xFFDB53, 0xFF9133, 0xE54621] : [0xC8EF58, 0x56CB71, 0xF9DD58])
+        let leafSize: Point3 = (pink ? [0.17, 0.13, 0.07] : [0.22, 0.11, 0.07]) * max(0.9, size)
+        let drift = Entity()
+        tree.addChild(drift)
+        // Shed from the visible side even after the garden has been turned.
+        let eye = camera.position(relativeTo: tree)
+        let front = atan2(eye.z, eye.x)
+        var leaves: [(entity: Entity, angle: Float)] = []
+        for i in 0..<10 {
+            let leaf = part(drift, palette[i % 3], .zero, leafSize)
+            leaf.isEnabled = false
+            let angle = front + (Float(i) - 4.5) * 0.39 + Float.random(in: -0.14...0.14)
+            leaves.append((leaf, angle))
+        }
+        leaves.shuffle()
+        return Reaction(duration: 2.1) { p in
+            crown.position.x = size * 0.11 * sin(10 * .pi * p) * max(0, 1 - 2 * p)
+            if p == 1 {
+                drift.removeFromParent()
+                return
+            }
+            for (i, item) in leaves.enumerated() {
+                let t = (p - Float(i) * 0.025) / 0.77
+                let (leaf, angle) = item
+                leaf.isEnabled = t > 0 && t < 1
+                guard leaf.isEnabled else { continue }
+                let sway = 0.18 * sin(angle + 9 * t)
+                let radius = 0.76 + 0.38 * sin(t * 2.3)
+                let height = (1.42 + 0.28 * cos(angle * 3)) * (1 - t * t)
+                leaf.position = [radius * cos(angle + sway), height, radius * sin(angle + sway)] * size
+                leaf.orientation = simd_quatf(angle: angle + 5 * t + sway * 4, axis: [0, 0, 1])
+                leaf.scale = leafSize * min(1, t * 12, (1 - t) * 6)
+            }
+        }
+    }
+
+    private enum BunnyEmote: CaseIterable { case hops, twirl, curious, heart }
+
+    private func rabbit() {
+        let bunny = group("Rabbit", [0.39, 0.09, 1.57], [0.6, 0.91, 0.58])
+        let pose = Entity()
+        bunny.addChild(pose)
+        part(pose, 0xFFFAE6, [0, 0.21, 0], [0.43, 0.47, 0.43])
+        let head = Entity()
+        pose.addChild(head)
+        head.position.y = 0.43
+        part(head, 0xFFFAE6, [0, 0, 0.071], [0.48, 0.38, 0.4])
+        var ears: [Entity] = []
+        var eyes: [Entity] = []
+        for a: Float in [-1, 1] {
+            let ear = Entity()
+            head.addChild(ear)
+            ear.position = [0.09 * a, 0.13, 0]
+            part(ear, 0xFFF6E1, [0.023 * a, 0.13, 0], [0.14, 0.41, 0.15], tilt: -a * 0.18)
+            part(ear, 0xF89691, [0.023 * a, 0.13, 0.052], [0.074, 0.34, 0.084], tilt: -a * 0.18)
+            ears.append(ear)
+            eyes.append(part(head, 0x412821, [0.096 * a, 0.03, 0.26], [0.056, 0.064, 0.05]))
+        }
+        part(head, 0xFF888D, [0, -0.02, 0.28], [0.055, 0.04, 0.03])
+        motions.append { t in bunny.position.y = 0.09 + 0.24 * max(0, sin(t * 2.3) - 0.46) }
+
+        let heart = Entity()
+        bunny.addChild(heart)
+        heart.components.set(BillboardComponent())
+        for a: Float in [-1, 1] {
+            part(heart, 0xFA446E, [0.065 * a, 0, 0], [0.21, 0.34, 0.12], tilt: -a * 0.65)
+        }
+        heart.isEnabled = false
+
+        var lastEmote: BunnyEmote?
+        reactions[bunny] = { _ in
+            let emote = BunnyEmote.allCases.filter { $0 != lastEmote }.randomElement() ?? .hops
+            lastEmote = emote
+            return Reaction(duration: 1.3) { p in
+                let up = max(0, sin(p * .pi))
+                switch emote {
+                case .hops:
+                    let t = (2 * p).truncatingRemainder(dividingBy: 1)
+                    pose.position.y = 4 * t * (1 - t) * (p < 0.5 ? 0.43 : 0.29)
+                    pose.orientation = simd_quatf(angle: 0.25 * sin(2 * .pi * p), axis: [0, 0, 1])
+                case .twirl:
+                    pose.position.y = 0.28 * up
+                    let turn = 2 * .pi * p * p * (3 - 2 * p)
+                    pose.orientation = simd_quatf(angle: turn, axis: [0, 1, 0])
+                case .curious:
+                    head.orientation = simd_quatf(angle: 0.52 * up, axis: [0, 0, 1])
+                    let flick = 0.42 * sin(6 * .pi * p)
+                    ears[0].orientation = simd_quatf(angle: up * (0.42 + flick), axis: [0, 0, 1])
+                    ears[1].orientation = simd_quatf(angle: up * (flick - 0.42), axis: [0, 0, 1])
+                case .heart:
+                    for eye in eyes { eye.scale.y = 0.064 - 0.05 * min(1, up * 1.4) }
+                    heart.isEnabled = up > 0
+                    guard heart.isEnabled else { return }
+                    heart.position = [0.12 * sin(5 * p), 0.97 + 0.59 * p, 0.08]
+                    heart.scale = .init(repeating: min(1, 2 * up))
+                }
+            }
+        }
     }
 
     private func wildlife(_ s: Int) {
-        let bunny = group("Rabbit", [0.39, 0.09, 1.57], [0.6, 0.81, 0.55])
-        part(bunny, 0xFFFAE6, [0, 0.21, 0], [0.43, 0.47, 0.43])
-        part(bunny, 0xFFFAE6, [0, 0.43, 0.071], [0.48, 0.38, 0.4])
-        for a: Float in [-1, 1] {
-            part(bunny, 0xFFF6E1, [0.113 * a, 0.69, 0], [0.14, 0.41, 0.15], tilt: -a * 0.18)
-            part(bunny, 0xF89691, [0.113 * a, 0.69, 0.052], [0.074, 0.34, 0.084], tilt: -a * 0.18)
-            part(bunny, 0x412821, [0.096 * a, 0.46, 0.26], [0.056, 0.064, 0.05])
-        }
-        part(bunny, 0xFF888D, [0, 0.41, 0.28], [0.055, 0.04, 0.03])
-        motions.append { t in bunny.position.y = 0.09 + 0.24 * max(0, sin(t * 2.3) - 0.46) }
+        rabbit()
         if s >= 4 {
             for i in 0..<3 {
                 let bug = group("Butterflies", [-1.3, 1, 1.6], [0.4, 0.32, 0.4])
@@ -509,13 +626,65 @@ private typealias Point3 = SIMD3<Float>
                 }
             }
         }
-        if s >= 7 {
-            let bird = group("Bluebird", [-0.42, 2.34, -0.45], [0.51, 0.49, 0.42])
-            part(bird, 0x3780C6, [0, 0.15, 0], [0.44, 0.39, 0.4])
-            part(bird, 0x83DEF8, [0.092, 0.33, 0.07], [0.33, 0.32, 0.32])
-            part(bird, 0xF78612, [0.28, 0.31, 0.14], [0.21, 0.09, 0.11])
-            part(bird, 0x181628, [0.13, 0.36, 0.22], [0.06, 0.065, 0.06])
-            motions.append { t in bird.position.y = 2.36 + 0.055 * sin(3 * t) }
+    }
+
+    private func bluebird(on home: Entity, perch: Point3) {
+        let bird = group("Bluebird", perch, [0.68, 0.61, 0.52], parent: home)
+        part(bird, 0x3780C6, [0, 0.225, 0], [0.44, 0.39, 0.4])
+        let head = Entity()
+        bird.addChild(head)
+        head.position = [0.092, 0.405, 0.07]
+        part(head, 0x83DEF8, .zero, [0.33, 0.32, 0.32])
+        part(head, 0xF78612, [0.188, -0.02, 0.07], [0.21, 0.09, 0.11])
+        part(head, 0x181628, [0.038, 0.03, 0.15], [0.06, 0.065, 0.06])
+        part(head, 0x181628, [0.125, 0.03, -0.09], [0.06, 0.065, 0.06])
+        var wings: [Entity] = []
+        for side: Float in [-1, 1] {
+            part(bird, 0xF78612, [0.01, 0.03, 0.08 * side], [0.125, 0.064, 0.076])
+            let wing = Entity()
+            wing.position = [-0.04, 0.26, 0.14 * side]
+            bird.addChild(wing)
+            part(wing, 0x285BA5, [-0.03, -0.09, 0.05 * side], [0.23, 0.25, 0.11], tilt: -0.35)
+            wings.append(wing)
+        }
+        motions.append { t in head.orientation = simd_quatf(angle: 0.12 * sin(3 * t), axis: [0, 0, 1]) }
+        reactions[bird] = { _ in
+            Reaction(duration: 1.1) { p in
+                let lift = max(0, sin(p * .pi))
+                bird.position = perch + [-0.27, 0.42, 0.16] * lift
+                let flap = lift * (1.35 + 0.95 * sin(10 * .pi * p))
+                wings[0].orientation = simd_quatf(angle: flap, axis: [1, 0, 0])
+                wings[1].orientation = simd_quatf(angle: -flap, axis: [1, 0, 0])
+            }
+        }
+    }
+
+    private func splash(in pond: Entity) -> Reaction {
+        let spray = Entity()
+        pond.addChild(spray)
+        spray.position.y = 0.12
+        let ripple = Entity()
+        spray.addChild(ripple)
+        for i in 0..<12 {
+            let a = Float(i) * .pi / 6
+            let glint = part(ripple, 0xD9FBFF, [0.73 * sin(a), 0, 0.76 * cos(a)], [0.32, 0.026, 0.05])
+            glint.orientation = simd_quatf(angle: a, axis: [0, 1, 0])
+        }
+        let drops = (0..<7).map { _ in part(spray, 0x8FEFFF, .zero, [0.093, 0.14, 0.093]) }
+        return Reaction(duration: 1.15) { p in
+            if p == 1 {
+                spray.removeFromParent()
+                return
+            }
+            let radius = 0.12 + 0.88 * p
+            ripple.scale = [radius, 1, radius]
+            ripple.position.y = -0.05 * p * p
+            for (i, drop) in drops.enumerated() {
+                let t = p * (i.isMultiple(of: 2) ? 1.6 : 2)
+                let a = Float(i) * 2 * .pi / Float(drops.count)
+                drop.isEnabled = t < 1
+                drop.position = [0.47 * t * cos(a), 2.2 * t * (1 - t), 0.47 * t * sin(a)]
+            }
         }
     }
 
@@ -554,6 +723,7 @@ private typealias Point3 = SIMD3<Float>
         }
         if s >= 7 {
             let pond = group("Bird pond", [1.79, 0.073, 0.78], [1.66, 0.22, 1.88])
+            reactions[pond] = { scene in scene.splash(in: pond) }
             part(pond, 0xC4AD88, [0, -0.046, 0], [1.96, 0.2, 2.06])
             let pool = part(pond, 0x51CBDC, [0, 0.028, 0], [1.75, 0.165, 1.91])
             motions.append { t in pool.scale.x = 1.75 + 0.043 * sin(2 * t) }
@@ -651,7 +821,7 @@ private typealias Point3 = SIMD3<Float>
         }
     }
 
-    private func cottage() {
+    private func cottage(hasBluebird: Bool) {
         let home = group("Cottage", [0, 0.08, -0.69], [2.45, 2.48, 1.78])
         part(home, 0xFAD79B, [0, 0.76, 0], [2.27, 1.52, 1.74], box: true)
         part(home, 0xFFDFAB, [0, 1.39, 0], [1.57, 1.57, 1.67], box: true, tilt: .pi / 4)
@@ -686,9 +856,29 @@ private typealias Point3 = SIMD3<Float>
                 part(home, j == 0 ? 0xFFF48C : 0xFF7294, [x + 0.19 * Float(j), 0.72, 1.11], [0.15, 0.15, 0.15])
             }
         }
+        // The ridge caps and the bird's feet share one surface in cottage coordinates.
+        let ridgeHeight: Float = 2.69
+        for col in 0..<6 {
+            part(
+                home, col.isMultiple(of: 2) ? 0xDB5340 : 0xF06B42,
+                [0, ridgeHeight - 0.06, Float(col) * 0.36 - 0.9], [0.19, 0.12, 0.37], box: true)
+        }
+        if hasBluebird { bluebird(on: home, perch: [0, ridgeHeight, 0.18]) }
+
         part(home, 0x77382A, [0, 0.57, 0.92], [0.76, 1.14, 0.13], box: true)
-        part(home, 0x278879, [0, 0.55, 1], [0.61, 1.05, 0.1], box: true)
-        part(home, 0xFFCA4F, [0.18, 0.53, 1.09], [0.1, 0.1, 0.1])
+        let entrance = part(home, 0xFFDC73, [0, 0.6, 0.99], [0.56, 0.88, 0.02], box: true)
+        entrance.model?.materials = [UnlitMaterial(color: .init(rgb: 0xFFDC73))]
+        let hinge = Entity()
+        home.addChild(hinge)
+        hinge.position = [-0.305, 0, 1.05]
+        part(hinge, 0x278879, [0.305, 0.61, 0], [0.61, 0.92, 0.1], box: true)
+        part(hinge, 0xFFCA4F, [0.485, 0.53, 0.09], [0.1, 0.1, 0.1])
+        reactions[home] = { _ in
+            Reaction(duration: 1.6) { p in
+                let open = min(1, max(0, sin(p * .pi)) * 1.45)
+                hinge.orientation = simd_quatf(angle: -1.22 * open, axis: [0, 1, 0])
+            }
+        }
         part(home, 0xFFD9A6, [0, 0.06, 1.13], [0.92, 0.17, 0.52], box: true)
         part(home, 0x6B3836, [0, 1.66, 0.86], [0.55, 0.55, 0.14])
         window(home, [0, 1.66, 0.94], [0.42, 0.42, 0.09], round: true)

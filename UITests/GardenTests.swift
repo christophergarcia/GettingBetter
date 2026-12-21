@@ -57,6 +57,30 @@ final class GardenTests: XCTestCase {
             || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Cottage garden'")).firstMatch.exists)
     }
 
+    @MainActor func testGardenTapTargets() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "240"
+        app.launch()
+        let garden = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Cottage garden'")).firstMatch
+        XCTAssertTrue(garden.waitForExistence(timeout: 5))
+        // Match the camera's framing on both narrow and wide displays.
+        let span = min(garden.frame.height, garden.frame.width / 0.87)
+        let center = garden.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+        func pick(_ name: String, _ x: CGFloat, _ y: CGFloat) {
+            center.withOffset(.init(dx: x * span, dy: y * span)).tap()
+            attach(app, name)
+            XCTAssertTrue(app.staticTexts[name].exists, "Expected to pick \(name)")
+        }
+        pick("Cottage", 0, -0.07)
+        pick("Bluebird", 0.015, -0.34)
+        pick("Young tree", -0.25, -0.09)
+        // Aim below the butterflies' flight path.
+        pick("Rabbit", 0.015, 0.17)
+        pick("Bird pond", 0.25, 0.16)
+    }
+
     @MainActor func testCheckInScrolling() {
         continueAfterFailure = false
         let app = XCUIApplication()
