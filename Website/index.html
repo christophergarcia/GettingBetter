@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Getting Better — A garden for your recovery</title>
-<meta name="description" content="A free, open-source iPhone recovery companion with a growing 3D cottage garden, seasonal colors, optional check-ins and a private journal.">
+<meta name="description" content="A free, open-source iPhone recovery companion with a growing 3D cottage garden, holiday colors and hats, optional check-ins and a private journal.">
 <link rel="icon" type="image/png" href="assets/icon-256.png">
 <style>
 :root{color-scheme:light;--ink:#153d35;--green:#0b594e;--paper:#fff8e9;--mist:#dcefe6;--flower:#993953}
@@ -18,12 +18,6 @@ header img{border-radius:12px}
 .row{padding-block:4rem;gap:7%;justify-content:space-evenly}
 .row div{max-width:29rem;flex:1}
 figure{width:35%;max-width:310px;margin:0}
-figcaption{display:flex;align-items:center;justify-content:center;gap:.45rem;margin-top:1.6rem;font-size:.95rem;font-weight:600;text-align:center}
-figcaption::before{content:"";width:.82rem;height:.82rem;flex:none;border-radius:50%;background:var(--first);box-shadow:.62rem 0 var(--second);margin-right:.68rem}
-.christmas{--first:#226243;--second:#a23d40}
-.new-year{--first:#455888;--second:#895a21}
-.thanksgiving{--first:#59632f;--second:#91462c}
-.halloween{--first:#694978;--second:#a34820}
 .row img,.row video{width:100%;height:auto;display:block;border:6px solid #1d3732;border-radius:13%/6%;box-shadow:0 25px 42px #153d3529;background:var(--paper)}
 .row picture{display:contents}
 .row .shot-static{display:none}
@@ -44,11 +38,7 @@ footer p{width:100%;max-width:68ch}
 .hero figure{order:1;align-self:center;margin:1rem 0 1.6rem}
 .hero .detail{order:2}}
 @media(prefers-reduced-motion:reduce){.row video{display:none}.row .shot-static{display:block}}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#ebfff7;--green:#a8eada;--paper:#102823;--mist:#19372f;--flower:#ffb5be}.cta{color:#103229}
-.christmas{--first:#93d7a9;--second:#f29991}
-.new-year{--first:#b5c6f2;--second:#e9c584}
-.thanksgiving{--first:#c8ce92;--second:#eaac85}
-.halloween{--first:#d5b0e0;--second:#f5ad79}}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#ebfff7;--green:#a8eada;--paper:#102823;--mist:#19372f;--flower:#ffb5be}.cta{color:#103229}}
 </style>
 </head>
 <body>
@@ -59,32 +49,30 @@ footer p{width:100%;max-width:68ch}
 <div><small>Free &amp; open source for iPhone</small><h1>A garden for your recovery.</h1>
 <p>Start with a seed or bring years of progress. Watch a pond appear and a tree bloom outside your cottage. Everything you’ve grown stays with you through setbacks.</p>
 <p class="detail">Swipe to turn the garden, tap Water or scroll past “Check in” to find a small dedication.</p>
-<p class="detail">Each preview shows a different holiday week. The colors follow your iPhone’s calendar and change back automatically. Christmas brings a little Santa hat, too.</p>
+<p class="detail">During holiday weeks, the colors follow your iPhone’s calendar and the garden puts on a little hat: a party hat for New Year’s, a witch hat for Halloween, a turkey hat for U.S. Thanksgiving and a Santa hat for Christmas. Everything changes back on its own.</p>
 <a href="#tour" class="cta">Explore the garden</a><p>iOS 18 and later · English and Spanish</p></div>
 
-<figure class="christmas">
-<video autoplay loop muted playsinline preload="metadata" poster="assets/garden.png" width="590" height="1282" aria-label="Turning and watering the garden under a Santa hat, then scrolling to reveal the dedication">
+<figure>
+<video autoplay loop muted playsinline preload="metadata" poster="assets/garden.png" width="590" height="1282" aria-label="Turning and watering the garden, then scrolling to reveal the dedication">
   <source src="assets/garden-dark.mp4" media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" type="video/mp4">
   <source src="assets/garden.mp4" media="(prefers-reduced-motion: no-preference)" type="video/mp4">
 </video>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/garden-dark.png">
-  <img class="shot-static" src="assets/garden.png" alt="A Santa hat hangs from the upper-left corner of the garden, with pine green controls and a cranberry support button" width="590" height="1282">
+  <img class="shot-static" src="assets/garden.png" alt="A blossoming cottage garden with a pond after one year and five days, with green controls and a berry support button" width="590" height="1282">
 </picture>
-<figcaption>Christmas week</figcaption>
 </figure></section>
 <section class="tint" id="tour"><div class="row">
 
-<figure class="new-year">
-<video autoplay loop muted playsinline preload="metadata" poster="assets/check.png" width="590" height="1282" aria-label="Choosing a mood, rating an urge and saving a check-in with the blue and gold theme for New Year’s Day">
+<figure>
+<video autoplay loop muted playsinline preload="metadata" poster="assets/check.png" width="590" height="1282" aria-label="Choosing a mood, rating an urge, picking feelings and an influence, then saving a check-in">
   <source src="assets/check-dark.mp4" media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" type="video/mp4">
   <source src="assets/check.mp4" media="(prefers-reduced-motion: no-preference)" type="video/mp4">
 </video>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/check-dark.png">
-  <img class="shot-static" loading="lazy" src="assets/check.png" alt="A check-in with Calm and Hopeful selected in twilight blue and an urge rating of two out of ten" width="590" height="1282">
+  <img class="shot-static" loading="lazy" src="assets/check.png" alt="A check-in with Calm, Hopeful and Tired selected and an urge rating of one out of ten" width="590" height="1282">
 </picture>
-<figcaption>New Year’s week</figcaption>
 </figure>
 <div><small>At your pace</small><h2>What did you notice today?</h2><p>Choose as many feelings as you like, rate an urge or jot down a small win. Skip any question. Revisit your entries on the calendar to look for patterns over time.</p>
 <p>Track several journeys together. Choose consecutive time, cumulative time or a life without streaks.</p></div></div></section>
@@ -92,28 +80,26 @@ footer p{width:100%;max-width:68ch}
 <div><small>When things feel hard</small><h2>Take a moment.</h2><p>Tap “I’m struggling now” in the garden to open support. Reach someone you trust, try sensory grounding or look back at what matters to you. US professional resources are available immediately, with an optional directory for Kern County.</p>
 <p>Open Tools for twelve exercises, including guided breathing, or simply listen to the garden. There’s nothing to earn or lose.</p></div>
 
-<figure class="thanksgiving">
-<video autoplay loop muted playsinline preload="metadata" poster="assets/support.png" width="590" height="1282" aria-label="Opening the olive and russet support screen and starting a sensory grounding exercise">
+<figure>
+<video autoplay loop muted playsinline preload="metadata" poster="assets/support.png" width="590" height="1282" aria-label="Opening the support screen and starting a sensory grounding exercise">
   <source src="assets/support-dark.mp4" media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" type="video/mp4">
   <source src="assets/support.mp4" media="(prefers-reduced-motion: no-preference)" type="video/mp4">
 </video>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/support-dark.png">
-  <img class="shot-static" loading="lazy" src="assets/support.png" alt="Thanksgiving colors on the support screen, with US crisis contacts and four optional exercises" width="590" height="1282">
+  <img class="shot-static" loading="lazy" src="assets/support.png" alt="The support screen with US crisis contacts and four optional exercises" width="590" height="1282">
 </picture>
-<figcaption>U.S. Thanksgiving week</figcaption>
 </figure></section>
 <section class="tint" id="privacy"><div class="row">
-<figure class="halloween">
-<video autoplay loop muted playsinline preload="metadata" poster="assets/tools.png" width="590" height="1282" aria-label="Browsing twelve exercises in the plum and pumpkin Halloween theme and starting guided breathing">
+<figure>
+<video autoplay loop muted playsinline preload="metadata" poster="assets/tools.png" width="590" height="1282" aria-label="Browsing twelve exercises and starting guided breathing">
   <source src="assets/tools-dark.mp4" media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" type="video/mp4">
   <source src="assets/tools.mp4" media="(prefers-reduced-motion: no-preference)" type="video/mp4">
 </video>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/tools-dark.png">
-  <img class="shot-static" loading="lazy" src="assets/tools.png" alt="The Tools tab with plum icons for guided breathing, grounding and other exercises" width="590" height="1282">
+  <img class="shot-static" loading="lazy" src="assets/tools.png" alt="The Tools tab with guided breathing, grounding and other exercises" width="590" height="1282">
 </picture>
-<figcaption>Halloween week</figcaption>
 </figure>
 <div><small>Private by default</small><h2>Your story belongs to you.</h2>
 <p>Keep your journal offline and lock it with device authentication. Getting Better has no ads or analytics and requires no in-app account.</p>
