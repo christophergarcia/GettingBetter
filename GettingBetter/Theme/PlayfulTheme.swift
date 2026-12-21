@@ -146,37 +146,61 @@ enum Holiday: String {
     private struct ScrollDedication: ViewModifier {
         private enum Position { case top, middle, lastItem, footer }
 
+        var useScrollPhases = false
         @Environment(\.colorScheme) private var scheme
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @Environment(Journal.self) private var journal
         @State private var hasFooterSpace = false
         @State private var position = Position.top
 
+        private func position(for geometry: ScrollGeometry) -> Position {
+            let offset = geometry.contentOffset.y + geometry.contentInsets.top
+            let visibleBottom = geometry.visibleRect.maxY - geometry.contentInsets.bottom
+            let remaining = geometry.contentSize.height - visibleBottom
+            // A page that fits can still bounce past its end.
+            if offset <= 1 || offset + remaining <= 1 { return .top }
+            if remaining > 1 { return .middle }
+            if hasFooterSpace { return .footer }
+            return remaining >= -1 ? .lastItem : .middle
+        }
+
+        @ViewBuilder private func scrollingContent(_ content: Content) -> some View {
+            if useScrollPhases {
+                content
+                    .onScrollPhaseChange { _, phase, context in
+                        // Never change the scroll range during a drag, deceleration or bounce.
+                        guard phase == .idle else { return }
+                        switch position(for: context.geometry) {
+                        case .top: hasFooterSpace = false
+                        case .lastItem: hasFooterSpace = true
+                        default: break
+                        }
+                    }
+                    .onScrollGeometryChange(for: Bool.self) { geometry in
+                        hasFooterSpace && position(for: geometry) == .footer
+                    } action: { _, atFooter in
+                        position = atFooter ? .footer : .middle
+                    }
+            } else {
+                // Lists don't reliably report the idle phase. Wait for the last row to settle.
+                content
+                    .onScrollGeometryChange(for: Position.self) { position(for: $0) } action: { _, next in
+                        position = next
+                        if next == .top { hasFooterSpace = false }
+                    }
+                    .task(id: position) {
+                        guard position == .lastItem else { return }
+                        try? await Task.sleep(for: .milliseconds(80))
+                        if !Task.isCancelled { hasFooterSpace = true }
+                    }
+            }
+        }
+
         func body(content: Content) -> some View {
             let quiet = reduceMotion || journal.data.quiet
             let showFooter = position == .footer
-            content
-                // Let the first flick settle on the last item before adding room for the dedication.
+            scrollingContent(content)
                 .contentMargins(.bottom, hasFooterSpace ? 180 : nil, for: .scrollContent)
-                .onScrollGeometryChange(for: Position.self) { geometry in
-                    let offset = geometry.contentOffset.y + geometry.contentInsets.top
-                    let visibleBottom = geometry.visibleRect.maxY - geometry.contentInsets.bottom
-                    let remaining = geometry.contentSize.height - visibleBottom
-                    // A page that fits can still bounce past its end.
-                    if offset <= 1 || offset + remaining <= 1 { return .top }
-                    if remaining > 1 { return .middle }
-                    if hasFooterSpace { return .footer }
-                    return remaining >= -1 ? .lastItem : .middle
-                } action: { _, newPosition in
-                    position = newPosition
-                    if newPosition == .top { hasFooterSpace = false }
-                }
-                .task(id: position) {
-                    // A fast flick can cross the last item while the scroll view is still bouncing.
-                    guard position == .lastItem else { return }
-                    try? await Task.sleep(for: .milliseconds(80))
-                    if !Task.isCancelled { hasFooterSpace = true }
-                }
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     // Keep the scroll range stable when the dedication appears.
                     Text(verbatim: "♥︎ for mom and nick")
@@ -230,9 +254,9 @@ extension View {
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
 
-        func paperNavBar() -> some View {
+        func paperNavBar(useScrollPhases: Bool = false) -> some View {
             self.background(Color.paper.ignoresSafeArea())
-                .modifier(ScrollDedication())
+                .modifier(ScrollDedication(useScrollPhases: useScrollPhases))
                 .toolbarBackground(Color.paper, for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
         }

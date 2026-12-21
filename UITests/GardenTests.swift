@@ -1,6 +1,11 @@
 import XCTest
 
 final class GardenTests: XCTestCase {
+    // Compact displays can put the tab buttons in a side toolbar.
+    @MainActor private func tab(_ name: String, in app: XCUIApplication) -> XCUIElement {
+        app.tabBars.buttons[name].exists ? app.tabBars.buttons[name] : app.buttons[name]
+    }
+
     @MainActor func testDedicationOnlyAtBottom() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -11,12 +16,12 @@ final class GardenTests: XCTestCase {
         XCTAssertTrue(app.buttons["water"].waitForExistence(timeout: 5))
         XCTAssertFalse(footer.exists)
 
-        app.tabBars.buttons["Journey"].tap()
+        tab("Journey", in: app).tap()
         app.swipeUp()
         app.swipeUp()
         XCTAssertFalse(footer.exists)
 
-        app.tabBars.buttons["Tools"].tap()
+        tab("Tools", in: app).tap()
         app.swipeUp()
         XCTAssertFalse(footer.exists)
         app.swipeUp()
@@ -27,7 +32,7 @@ final class GardenTests: XCTestCase {
         app.swipeUp()
         XCTAssertFalse(footer.exists)
 
-        app.tabBars.buttons["Garden"].tap()
+        tab("Garden", in: app).tap()
         app.buttons["checkIn"].tap()
         app.swipeUp()
         XCTAssertFalse(footer.exists)
@@ -52,6 +57,33 @@ final class GardenTests: XCTestCase {
             || app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Cottage garden'")).firstMatch.exists)
     }
 
+    @MainActor func testCheckInScrolling() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "370"
+        app.launch()
+        let open = app.buttons["checkIn"]
+        if !open.isHittable { app.swipeUp() }
+        open.tap()
+        let mood = app.buttons["mood-3"]
+        mood.tap()
+
+        let options = XCTMeasureOptions()
+        options.iterationCount = 3
+        measure(metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: options) {
+            app.swipeUp()
+            app.swipeDown()
+        }
+
+        XCTAssertTrue(mood.isSelected)
+        app.buttons["saveCheck"].tap()
+        XCTAssertTrue(open.waitForExistence(timeout: 4))
+        let garden = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Cottage garden'")).firstMatch
+        garden.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.4)).tap()
+        XCTAssertTrue(app.staticTexts["Cottage"].waitForExistence(timeout: 4))
+    }
+
     @MainActor func testTwoQuickCheckIns() {
         let app = XCUIApplication()
         app.launchEnvironment["GARDEN_TEST_DAYS"] = "30"
@@ -66,7 +98,7 @@ final class GardenTests: XCTestCase {
             XCTAssertTrue(open.waitForExistence(timeout: 4))
             XCTAssertLessThan(Date().timeIntervalSince(begin), 30)
         }
-        app.tabBars.buttons["Journey"].tap()
+        tab("Journey", in: app).tap()
         app.buttons["Insights"].tap()
         app.swipeUp()
         XCTAssertTrue(app.staticTexts["2"].exists || app.descendants(matching: .any)["entries"].label.contains("2"))
@@ -293,8 +325,7 @@ final class GardenTests: XCTestCase {
         add(backShot)
 
         // Also verify opening Relax from Tools and returning cleanly to Garden.
-        let toolsTab = app.tabBars.buttons["Tools"].exists ? app.tabBars.buttons["Tools"] : app.buttons["Tools"]
-        toolsTab.tap()
+        tab("Tools", in: app).tap()
         let relaxFromTools = app.buttons["Relax in the garden"]
         XCTAssertTrue(relaxFromTools.waitForExistence(timeout: 5))
         relaxFromTools.tap()
@@ -305,8 +336,7 @@ final class GardenTests: XCTestCase {
         add(toolsRelaxShot)
         close.tap()
         XCTAssertTrue(relaxFromTools.waitForExistence(timeout: 5))
-        let gardenTab = app.tabBars.buttons["Garden"].exists ? app.tabBars.buttons["Garden"] : app.buttons["Garden"]
-        gardenTab.tap()
+        tab("Garden", in: app).tap()
         XCTAssertTrue(app.buttons["water"].waitForExistence(timeout: 5))
         let gardenReturnShot = XCTAttachment(screenshot: app.screenshot())
         gardenReturnShot.name = "garden_after_tools_relax"

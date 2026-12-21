@@ -18,6 +18,7 @@ struct CottageScene: UIViewRepresentable {
     var quiet = false
     var paused = false
     var hidden = false
+    var frozen = false
     var picked: (String) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var phase
@@ -34,6 +35,7 @@ struct CottageScene: UIViewRepresentable {
             land: land,
             water: water,
             suspended: hidden,
+            frozen: frozen,
             motion: !hidden && phase == .active && !reduce && !quiet && !paused && !appLocked,
             picked: picked
         )
@@ -50,6 +52,26 @@ struct CottageScene: UIViewRepresentable {
 }
 
 final class DioramaHostView: UIView {
+    private var still: UIView?
+
+    // Stopping the animation timer alone leaves RealityKit rendering behind the sheet.
+    // Keep the last frame visible around the sheet and reuse the live view on dismissal.
+    func freeze(_ view: Diorama) {
+        guard view.superview === self else { return }
+        view.setMotion(false)
+        if let snapshot = view.snapshotView(afterScreenUpdates: false) {
+            snapshot.frame = bounds
+            addSubview(snapshot)
+            still = snapshot
+        }
+        view.removeFromSuperview()
+    }
+
+    func clearStill() {
+        still?.removeFromSuperview()
+        still = nil
+    }
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         backgroundColor = .clear
@@ -78,6 +100,7 @@ final class DioramaHostView: UIView {
         var land: Landscape
         var water: Int
         var suspended: Bool
+        var frozen: Bool
         var motion: Bool
         var picked: (String) -> Void
     }
@@ -121,6 +144,11 @@ final class DioramaHostView: UIView {
 
     private func apply(_ entry: HostEntry) {
         guard let container = entry.container else { return }
+        if entry.state.frozen {
+            if let diorama { container.freeze(diorama) }
+            return
+        }
+        container.clearStill()
         let view = diorama ?? {
             let created = Diorama(frame: container.bounds)
             diorama = created
