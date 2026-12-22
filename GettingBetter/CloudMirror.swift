@@ -19,7 +19,9 @@ import Observation
     enum Choice { case local, remote }
 
     func sync(_ journal: Journal, prefer: Choice? = nil) async {
-        guard enabled, !busy, !journal.preview, !journal.failure, journal.readable else { return }
+        guard enabled, !busy, !journal.preview, journal.readable else { return }
+        journal.flush()
+        guard !journal.failure else { return }
         busy = true
         defer { busy = false }
         var choice = prefer

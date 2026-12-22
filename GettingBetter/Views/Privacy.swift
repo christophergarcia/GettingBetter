@@ -246,6 +246,7 @@ struct ProtectedRoot: View {
                 cover?.isHidden = true
                 cover = nil
             } else {
+                journal.flush()
                 if state == .background {
                     unlocked = false
                     SoundManager.shared.silencePad()

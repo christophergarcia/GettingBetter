@@ -88,7 +88,33 @@ let observations = (0..<10).map { i -> DailyCheckIn in
 precondition(Insights(entries: Array(observations.prefix(9))).association == nil)
 precondition(Insights(entries: observations).comparison?.recent == 4)
 precondition(Insights(entries: observations).association == .tired)
-print("Insight thresholds and comparison passed")
+func verifyDayLookup() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    for (month, day) in [(3, 9), (11, 2)] {
+        let start = calendar.date(from: DateComponents(year: 2025, month: month, day: day))!
+        let next = calendar.date(byAdding: .day, value: 1, to: start)!
+        let dates = [start, next, start.addingTimeInterval(-1), next.addingTimeInterval(-1), start]
+        let entries = dates.map {
+            DailyCheckIn(id: UUID(), date: $0, mood: nil, urgeLevel: nil, haltFlags: [], gratitudeNote: "")
+        }
+        let stats = Insights(entries: entries, calendar: calendar)
+        precondition(stats.entries(on: start).map(\.date) == [next.addingTimeInterval(-1), start, start])
+        precondition(stats.entries(on: next).count == 1)
+        precondition(stats.entries(on: .distantFuture).isEmpty)
+        precondition(!stats.hasMood && stats.comparison == nil)
+    }
+    let sameDay = observations.map {
+        DailyCheckIn(id: UUID(), date: observations[0].date, mood: nil, urgeLevel: $0.urgeLevel,
+                     haltFlags: $0.haltFlags, gratitudeNote: "")
+    }
+    precondition(Insights(entries: sameDay).association == nil)
+    let mixed = Insights(entries: sameDay + observations.reversed())
+    precondition(mixed.hasMood && mixed.comparison?.recent == 4)
+    precondition(mixed.association == .tired)
+}
+verifyDayLookup()
+print("Insight thresholds, comparisons and daylight-saving day lookup passed")
 precondition(Exercise.allCases.count == 12)
 for tool in Exercise.allCases {
     let guide = tool.guide
@@ -113,11 +139,13 @@ print("12 tool definitions and reference formats passed")
     first.startDate = Date(timeIntervalSinceReferenceDate: 123_456_789)
     let initialRevision = journal.data.revision
     journal.saveJourney(first)
+    journal.flush()
     let firstSave = try vault.open()
     precondition(firstSave.goals == [first] && firstSave.welcomed && journal.selected == first.id)
     precondition(firstSave.revision != initialRevision && firstSave == journal.data)
     first.title = "Edited"
     journal.saveJourney(first)
+    journal.flush()
     let edit = try vault.open()
     precondition(edit.goals == [first] && edit.revision != firstSave.revision)
     journal.data.waterCount += 1
@@ -132,12 +160,16 @@ print("12 tool definitions and reference formats passed")
         journal.data.checkIns.append(
             DailyCheckIn(id: UUID(), date: Date(), mood: nil, urgeLevel: nil, haltFlags: [], gratitudeNote: "Test"))
     }
+    journal.flush()
     let reopened = Journal(vault: vault)
     precondition(reopened.data == journal.data && reopened.data.checkIns.count == 2)
     precondition(reopened.data.goals[0].stage(at: Date()) == first.stage(at: Date()))
     precondition(reopened.data.goals[1].stage(at: Date()) == 1 && second.accumulated >= 3800)
     let replacement = Archive()
+    // Erasing right after a change must not let the unfinished save bring the old journal back.
+    reopened.data.waterCount += 1
     try reopened.adopt(replacement)
+    reopened.flush()
     precondition(reopened.data.revision == replacement.revision)
     let blank = try vault.open()
     precondition(blank.goals.isEmpty && blank.checkIns.isEmpty && blank.keepsakes.isEmpty)
@@ -266,6 +298,7 @@ verifyCalendarAndRestart()
         DailyCheckIn(
             id: UUID(), date: date, mood: nil, urgeLevel: 0, haltFlags: [], gratitudeNote: "",
             emotions: ["Hopeful"], influence: "Test"), at: 0)
+    journal.flush()
     let export = try JSONEncoder().encode(journal.data)
     let restored = try Vault.decode(export)
     let reopened = Journal(vault: vault)
@@ -277,12 +310,14 @@ verifyCalendarAndRestart()
     try FileManager.default.moveItem(at: vault.file, to: backup)
     try FileManager.default.createDirectory(at: vault.file, withIntermediateDirectories: false)
     reopened.data.waterCount += 1
+    reopened.flush()
     precondition(reopened.failure && reopened.data.waterCount == 1)
     try FileManager.default.removeItem(at: vault.file)
     try FileManager.default.moveItem(at: backup, to: vault.file)
     precondition((try? vault.open()) == restored)
     let pendingRevision = reopened.data.revision
     reopened.save()
+    reopened.flush()
     precondition(!reopened.failure && (try? vault.open())?.revision == pendingRevision)
 
     var unsupported = reopened.data
@@ -304,6 +339,39 @@ verifyCalendarAndRestart()
     print("Legacy shape, all collection mutations, export, failed-write retry and unsupported archives passed")
 }
 try MainActor.assumeIsolated { try verifyPersistenceRecovery() }
+
+@MainActor func verifySavesLeaveTheMainThreadFree() throws {
+    let name = UUID().uuidString
+    let dir = FileManager.default.temporaryDirectory.appending(path: name)
+    let defaults = UserDefaults(suiteName: name)!
+    defer {
+        defaults.removePersistentDomain(forName: name)
+        try? FileManager.default.removeItem(at: dir)
+    }
+    let vault = Vault(file: dir.appending(path: "large.json"), defaults: defaults)
+    let journal = Journal(vault: vault)
+    var large = Archive()
+    large.keepsakes = (0..<40).map { _ in
+        Keepsake(name: "Photo", photo: Data((0..<200_000).map { _ in UInt8.random(in: 0...255) }))
+    }
+    large.checkIns = (0..<3000).map { _ in
+        DailyCheckIn(id: UUID(), date: Date(), mood: .okay, urgeLevel: 2, haltFlags: [], gratitudeNote: "Test")
+    }
+    journal.data = large
+    journal.flush()
+    // One frame at 120fps is 8.3 ms. The median ignores a stray interruption from the rest of the system.
+    let times = (0..<9).map { _ in
+        let time = ContinuousClock().measure { journal.data.waterCount += 1 }
+        // Finish each save so the next one starts its own write.
+        journal.flush()
+        return time
+    }.sorted()
+    precondition(times[4] < .milliseconds(8.3), "A save held the main thread for \(times[4])")
+    let saved = try vault.open()
+    precondition(saved == journal.data && saved.waterCount == 9)
+    print("Saves with 40 photos and 3,000 check-ins held the main thread for \(times[4])")
+}
+try MainActor.assumeIsolated { try verifySavesLeaveTheMainThreadFree() }
 
 @MainActor func verifyBugFixes() throws {
     // 1. Archive counter clamping matches Archive.validate()'s UInt32 limit.

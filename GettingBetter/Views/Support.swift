@@ -4,9 +4,8 @@ struct Support: View {
     @Environment(Journal.self) private var journal
     @Environment(\.dynamicTypeSize) private var type
 
-    private var pauseKeepsakes: [Keepsake] { journal.data.keepsakes.filter(\.showInPause) }
-
     var body: some View {
+        let pauseKeepsakes = journal.data.keepsakes.filter(\.showInPause)
         ScrollView {
             VStack(alignment: .leading, spacing: 15) {
                 header
@@ -16,16 +15,16 @@ struct Support: View {
                 }
                 toolsSection
                 if !pauseKeepsakes.isEmpty || !journal.data.reasonsWhy.isEmpty {
-                    reasonsSection
+                    reasonsSection(pauseKeepsakes)
                 }
                 if !journal.data.safeContacts.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
+                    LazyVStack(alignment: .leading, spacing: 10) {
                         sectionHeader("Trusted people", icon: "person.2.fill")
                         ForEach(journal.data.safeContacts) { PersonRow(contact: $0).panel() }
                     }
                 }
                 if !journal.data.ifThenPlans.isEmpty {
-                    VStack(alignment: .leading, spacing: 10) {
+                    LazyVStack(alignment: .leading, spacing: 10) {
                         sectionHeader("Coping plans", icon: "list.bullet.clipboard")
                         ForEach(journal.data.ifThenPlans) { plan in
                             VStack(alignment: .leading, spacing: 4) {
@@ -137,19 +136,20 @@ struct Support: View {
         .buttonStyle(.plain)
     }
 
-    private var reasonsSection: some View {
-        VStack(alignment: .leading, spacing: 10) {
+    private func reasonsSection(_ pauseKeepsakes: [Keepsake]) -> some View {
+        LazyVStack(alignment: .leading, spacing: 10) {
             sectionHeader("What matters to me", icon: "sparkles")
             ForEach(pauseKeepsakes) { KeepsakeDetail(item: $0).panel() }
             if !journal.data.reasonsWhy.isEmpty {
-                VStack(alignment: .leading, spacing: 10) {
-                    ForEach(Array(journal.data.reasonsWhy.enumerated()), id: \.offset) { row in
+                let reasons = journal.data.reasonsWhy
+                LazyVStack(alignment: .leading, spacing: 10) {
+                    ForEach(reasons.indices, id: \.self) { index in
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "leaf.fill")
                                 .font(.caption)
                                 .foregroundStyle(Color.fern)
                                 .padding(.top, 4)
-                            Text(row.element)
+                            Text(reasons[index])
                         }
                     }
                 }.panel()

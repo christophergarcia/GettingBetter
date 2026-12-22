@@ -50,8 +50,10 @@ struct PracticeView: View {
                         sequence
                     } else {
                         if exercise == .letter {
-                            ForEach(journal.data.keepsakes.filter { !$0.memorial }) { k in
-                                Label(k.name, systemImage: "heart")
+                            LazyVStack(alignment: .leading, spacing: 18) {
+                                ForEach(journal.data.keepsakes.filter { !$0.memorial }) { k in
+                                    Label(k.name, systemImage: "heart")
+                                }
                             }
                         }
                         if exercise == .activity {

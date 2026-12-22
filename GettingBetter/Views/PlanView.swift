@@ -21,7 +21,7 @@ struct MyPlan: View {
                     }.buttonStyle(.plain)
                 }
                 Button(L("Add a keepsake")) { editing = Keepsake() }
-                ForEach(Array(data.reasonsWhy.enumerated()), id: \.offset) { row in Text(row.element) }
+                ForEach(data.reasonsWhy.indices, id: \.self) { index in Text(data.reasonsWhy[index]) }
                     .onDelete { remove($0, from: data.reasonsWhy, at: \.reasonsWhy) }
                 TextField(L("A reason to keep going"), text: $reason)
                 Button(L("Add reason")) {
@@ -30,7 +30,7 @@ struct MyPlan: View {
                 }.disabled(reason.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
             Section(L("Early signs")) {
-                ForEach(Array(data.warningSigns.enumerated()), id: \.offset) { row in Text(row.element) }
+                ForEach(data.warningSigns.indices, id: \.self) { index in Text(data.warningSigns[index]) }
                     .onDelete { remove($0, from: data.warningSigns, at: \.warningSigns) }
                 TextField(L("What I notice"), text: $sign)
                 Button(L("Add sign")) {

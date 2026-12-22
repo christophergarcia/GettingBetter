@@ -4,10 +4,10 @@ Open GettingBetter.xcodeproj in Xcode with an iOS 18 or newer SDK. The shared sc
 
 ## Data flow
 
-- A single observable Journal loads the versioned Codable Archive through Vault. The UI edits a draft and saves on confirmation. Records have stable UUIDs. Archive stores small, re-encoded JPEGs inline. This trades simple atomic updates for whole-document rewrites. Measure large histories and photo collections before raising the 1024-pixel thumbnail limit or shipping sync.
+- A single observable Journal loads the versioned Codable Archive through Vault. The UI edits a draft and saves on confirmation. Records have stable UUIDs. Archive stores small, re-encoded JPEGs inline. This trades simple atomic updates for whole-document rewrites. Measure large histories and photo collections before raising the 1024-pixel thumbnail limit or shipping sync. Encoding and writing happen on a background queue, one write at a time, always with the newest snapshot. Call Journal.flush() wherever the file must be up to date before continuing. The app does this when it leaves the foreground, before sync, and before another journal replaces this one.
 - The importer reads 17 named legacy fields, including JSON arrays and defaults-native values. It carries forward total counters even if the earlier release already truncated the corresponding logs. It cannot reconstruct previously discarded entries or a pre-reset date that was never recorded. Preserve old enum raw values when changing labels. Add optional fields or a tested migration before advancing the format. A failed open blocks normal writes.
 - Growth evaluates local calendar dates for each anniversary. An explicit time uses elapsed seconds for banked time. Earlier date-only runs without seconds retain the legacy day total. Setbacks snapshot the unlocked stage, preserve the previous start, and restart only the visible consecutive clock. Streak-free goals show personal actions and landscape changes.
-- Landscape maps the selected goal to one garden. Other goals are linked pots. The menu switches among any number of gardens. Visible companion plots and ornaments are bounded at six and ten respectively. The full collection remains in My Plan. Diorama caches sphere and box geometry and materials, uses collision groups for touch, and uses a display link for motion. Drag turns the island and pinch moves the camera. Low Power Mode reduces animation updates. No AR camera or location permission is used.
+- Landscape maps the selected goal to one garden. Other goals are linked pots. The menu switches among any number of gardens. Visible companion plots and ornaments are bounded at six and ten respectively. The full collection remains in My Plan. Diorama merges every part that never moves into one mesh per parent, colored from a small palette texture. Use `part` for those and `piece` for anything that animates, appears or disappears on its own. Create the pieces for a reaction with the garden, because making them during a tap drops a frame. Diorama uses collision groups for touch and a display link for motion. Drag turns the island and pinch moves the camera. Low Power Mode reduces animation updates. No AR camera or location permission is used.
 - Insights compares five recent ratings with the preceding five. The influence observation requires ten rated urges across at least five calendar dates, five entries per group and a mean difference of at least one. This descriptive rule is not a clinical threshold.
 - Exercise guides hold prompts and sources separately from the interaction logic. PublicArt receives only a stage and a visibility flag. See PRIVACY.md for the cloud protocol.
 
@@ -20,7 +20,41 @@ export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 Tests/run.sh
 xcodebuild -scheme GettingBetter -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
 xcodebuild -scheme GettingBetter -destination 'generic/platform=iOS' -configuration Release CODE_SIGNING_ALLOWED=NO build
-xcodebuild -scheme GettingBetter -destination 'platform=iOS Simulator,name=iPhone 16e' -parallel-testing-enabled NO test
+xcodebuild -scheme GettingBetter -configuration Release -destination 'platform=iOS Simulator,name=iPhone 16e' -parallel-testing-enabled NO test
 ```
 
 Choose an installed simulator and run UI tests in English. For screenshots set the Debug launch environment variable GARDEN_TEST_DAYS to a number of days or -1 for onboarding. This switches to volatile synthetic data. Remove the variable to resume the local journal. Never use real recovery information for tests.
+
+## Scrolling checks
+
+The Release UI suite measures scroll and deceleration intervals and app CPU time for repeated up and down swipes. To run just the scrolling and navigation checks on a booted iPhone simulator, use its UDID in place of DEVICE_ID.
+
+```sh
+xcodebuild -scheme GettingBetter -configuration Release \
+  -destination 'platform=iOS Simulator,id=DEVICE_ID' -parallel-testing-enabled NO test \
+  -only-testing:GardenUITests/GardenTests/testGardenScrolling \
+  -only-testing:GardenUITests/GardenTests/testPlanScrolling \
+  -only-testing:GardenUITests/GardenTests/testCheckInScrolling \
+  -only-testing:GardenUITests/GardenTests/testLongJournalNavigation \
+  -only-testing:GardenUITests/GardenTests/testDedicationOnlyAtBottom
+```
+
+Use the same simulator, runtime and build configuration on both revisions. Compare CPU per swipe pair in the test reports and check that the gestures cover a similar distance. The scroll signpost measures elapsed time. Use Instruments on a physical device for actual animation hitches and display cadence.
+
+### 120 frames a second
+
+120 fps leaves 8.3 ms for each frame. The tests ending in `At120` fail if the main thread needs longer while a screen scrolls or an animation plays, and `testGardenStaysLightToDraw` limits how much the garden draws. They run with the rest of the UI suite. Run them in Release, one at a time, with the Mac otherwise idle.
+
+`FrameBudget` moves the screen from inside the app, because XCUITest reads the whole screen on the main thread around each gesture and that costs more than the work being measured. It is only compiled for Simulator and for the iPhone test below. Set `TEST_RUNNER_GARDEN_SKIP_TIMING=1` on shared machines, as CI does. The screens still move, but the timing limits aren't checked.
+
+The first scroll of a List can take one or two frames of about 10 ms while SwiftUI creates its rows, even with plain text rows. The tests record that as an expected failure and hold every later scroll to 8.3 ms.
+
+Simulator draws 60 frames a second with the Mac's processor, so passing here doesn't prove 120 fps on an iPhone. Confirm that on a ProMotion iPhone, unlocked and with Low Power Mode off:
+
+```sh
+DEVELOPMENT_TEAM=TEAM_ID Tests/device.sh DEVICE_UDID
+```
+
+This installs a separate app called Garden Test, which opens each screen, moves it, prints the frame rates and is then removed. It has its own bundle ID, no iCloud and only synthetic data, so it can't reach a real journal. The script stops if the build isn't isolated. A free developer account allows three installed apps, so one slot has to be free.
+
+For manual review in Simulator, set both `GARDEN_TEST_DAYS=3000` and `GARDEN_TEST_SCROLL=1`. This loads 3,000 synthetic check-ins and 120 keepsakes including 40 photos. Try the first fast swipe, repeated reversals, returning from other tabs, and a tap on the cottage after stopping. Check that photos keep their space as they load, the garden stays visible during the drag, and the dedication still takes a second swipe at the end.

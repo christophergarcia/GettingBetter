@@ -1,3 +1,4 @@
+import ImageIO
 import PhotosUI
 import SwiftUI
 
@@ -5,15 +6,18 @@ extension Landscape {
     @MainActor init(_ journal: Journal, now: Date) {
         self.init()
         let data = journal.data
-        if let goal = journal.active {
+        let active = journal.active
+        if let goal = active {
             stage = goal.stage(at: now)
             years = goal.years(at: now)
-            plots = data.goals.filter { $0.id != goal.id }.map { $0.id.uuidString }
+            plots = data.goals.lazy.filter { $0.id != goal.id }.prefix(6).map { $0.id.uuidString }
         }
-        let items = data.keepsakes.filter { $0.goal == nil || $0.goal == journal.active?.id }
-        // One quiet memorial grove represents all remembrance entries.
-        let memorial = items.first(where: \.memorial).map { [$0.sceneID] } ?? []
-        ornaments = memorial + items.filter { !$0.memorial }.map(\.sceneID) + data.discoveries
+        // Only build identifiers that fit on the island. Changes to a distant
+        // keepsake should not invalidate and rebuild every 3D entity.
+        let items = data.keepsakes.lazy.filter { $0.goal == nil || $0.goal == active?.id }
+        if let memorial = items.first(where: \.memorial) { ornaments.append(memorial.sceneID) }
+        ornaments += items.filter { !$0.memorial }.prefix(10 - ornaments.count).map(\.sceneID)
+        ornaments += data.discoveries.prefix(10 - ornaments.count)
         // Twelve accents fill the scene. Bound each legacy counter before adding.
         enrichment = [data.checkIns.count, data.sessionCount, data.waterCount].reduce(0) {
             min(12, $0 + min(12, max(0, $1)))
@@ -25,17 +29,31 @@ extension Keepsake {
     var sceneID: String { (memorial ? "Memorial" : object) + id.uuidString }
 }
 
-private enum KeepsakeImageCache {
-    static let shared: NSCache<NSString, UIImage> = {
-        let cache = NSCache<NSString, UIImage>()
+private final class KeepsakeImage {
+    let bytes: Data
+    let image: UIImage
+
+    init(bytes: Data, image: UIImage) {
+        self.bytes = bytes
+        self.image = image
+    }
+
+    static let cache: NSCache<NSUUID, KeepsakeImage> = {
+        let cache = NSCache<NSUUID, KeepsakeImage>()
+        cache.totalCostLimit = 32 * 1024 * 1024
         cache.countLimit = 48
         return cache
     }()
 
-    static func key(id: UUID, data: Data) -> NSString {
-        let head = data.prefix(16).map { String(format: "%02x", $0) }.joined()
-        let tail = data.suffix(16).map { String(format: "%02x", $0) }.joined()
-        return "\(id.uuidString)-\(data.count)-\(head)-\(tail)" as NSString
+    // Read only the header to reserve the final size before the first decode.
+    static func aspectRatio(_ bytes: Data) -> CGFloat {
+        guard let source = CGImageSourceCreateWithData(bytes as CFData, nil),
+              let metadata = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+              let width = metadata[kCGImagePropertyPixelWidth] as? CGFloat,
+              let height = metadata[kCGImagePropertyPixelHeight] as? CGFloat,
+              width > 0, height > 0 else { return 1 }
+        let rotated = (metadata[kCGImagePropertyOrientation] as? Int ?? 1) >= 5
+        return rotated ? height / width : width / height
     }
 }
 
@@ -43,34 +61,45 @@ private struct KeepsakePhotoView: View {
     let id: UUID
     let data: Data
     let label: String
-    @State private var image: UIImage?
+    @State private var loaded: KeepsakeImage?
 
     var body: some View {
-        let cacheKey = KeepsakeImageCache.key(id: id, data: data)
-        let displayed = image ?? KeepsakeImageCache.shared.object(forKey: cacheKey)
+        let cached = loaded ?? KeepsakeImage.cache.object(forKey: id as NSUUID)
         Group {
-            if let displayed {
-                Image(uiImage: displayed)
+            if let cached, cached.bytes == data {
+                Image(uiImage: cached.image)
                     .resizable()
                     .scaledToFit()
-                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
                     .accessibilityLabel(label)
+            } else {
+                Color.fern.opacity(0.06)
+                    .aspectRatio(KeepsakeImage.aspectRatio(data), contentMode: .fit)
+                    .accessibilityHidden(true)
             }
         }
-        .task(id: cacheKey) {
-            if let cached = KeepsakeImageCache.shared.object(forKey: cacheKey) {
-                image = cached
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .task(id: data) {
+            if let cached, cached.bytes == data {
+                if loaded !== cached { loaded = cached }
                 return
             }
             let bytes = data
-            let decoded = await Task.detached(priority: .userInitiated) { () -> UIImage? in
-                guard let raw = UIImage(data: bytes) else { return nil }
+            let decode = Task.detached(priority: .userInitiated) { () -> UIImage? in
+                guard !Task.isCancelled, let raw = UIImage(data: bytes) else { return nil }
                 return raw.preparingForDisplay() ?? raw
-            }.value
+            }
+            let decoded = await withTaskCancellationHandler {
+                await decode.value
+            } onCancel: {
+                decode.cancel()
+            }
             guard !Task.isCancelled, let decoded else { return }
-            KeepsakeImageCache.shared.setObject(decoded, forKey: cacheKey)
-            image = decoded
+            let result = KeepsakeImage(bytes: bytes, image: decoded)
+            let cost = decoded.cgImage.map { $0.bytesPerRow * $0.height } ?? bytes.count
+            KeepsakeImage.cache.setObject(result, forKey: id as NSUUID, cost: cost)
+            loaded = result
         }
+        .onDisappear { loaded = nil }
     }
 }
 

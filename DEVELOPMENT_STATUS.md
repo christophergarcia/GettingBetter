@@ -23,3 +23,23 @@ December 19, 2026, Xcode 27.3. Generic iOS simulator and unsigned generic iOS Re
 ## Device follow-up • December 19, 2026
 
 Build 3 crashed during the first journey save. Both device reports and the pre-fix optimized model test failed in Journal’s observation accessor. Replaced the reentrant revision update with a completed snapshot and one write for the goal and onboarding state. Tests/run.sh now uses Swift optimization and checks first save, edits and revision preservation. Both the original reproducer and the expanded test suite passed. A separate Release XCTest on a fresh iPhone Duo simulator selected a past date, saved, watered and relaunched. The persisted fixture matched the selected date and contained one goal and one watering. Local-only development build 4 was installed in place and verified in the device app list. Real phone save confirmation remains open. The development profile does not include CloudKit.
+
+## Smoothness • December 21, 2026
+
+Version 1.2, build 14. Static garden parts are merged into fewer models, the journal saves on a background queue, and long screens build their rows as they appear. The UI suite now has 8 performance tests that fail when the main thread needs more than 8.3 ms for a frame, the time available at 120 fps. They pass in Simulator with 3,000 check-ins and 120 keepsakes. The first scroll of a List can still take one or two frames of about 10 ms.
+
+- [ ] Run `Tests/device.sh` on a ProMotion iPhone. 120 fps on a physical phone is not confirmed yet.
+
+## Release checks for 1.2 (14) • December 22, 2026
+
+The optimized model and catalog checks passed. With 3,000 synthetic check-ins and 40 photos, a journal update occupied the main thread for a median of 0.018 ms across nine saves, down from 12.48 ms on build 13. The measurement excludes waiting for the background write. The test flushed each save and verified the final archive.
+
+All 18 functional UI tests passed on an iPhone 17 simulator running iOS 27.2. Settings and Check-in exceeded the frame budget during a simultaneous screen recording. With recording stopped, all eight Release performance tests passed. Of 3,722 measured frames, two exceeded 8.3 ms on the first scroll of a list, with a peak of 9.4 ms. Both were expected failures. No frames were late. The physical benchmark still needs a free development app slot for Garden Test.
+
+The same Release scrolling tests ran on both builds with the same synthetic fixtures. Each value is mean app CPU time for three up-and-down swipe pairs in Simulator, expressed per pair. The measured gesture durations were within 1% across builds. My Plan varied the most across repetitions.
+
+| Screen | Build 13 | Build 14 |
+| --- | ---: | ---: |
+| Garden | 1.765 s | 0.718 s |
+| My Plan | 1.079 s | 0.752 s |
+| Check-in | 0.324 s | 0.203 s |

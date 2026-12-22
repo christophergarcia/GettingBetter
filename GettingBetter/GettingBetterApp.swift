@@ -3,10 +3,21 @@ import SwiftUI
 @main
 struct GettingBetterApp: App {
     @State private var journal = Journal()
+    #if targetEnvironment(simulator)
+    init() { FrameBudget.shared.listen(to: journal) }
+    #endif
+    #if GARDEN_DEVICE_TEST
+    // A stray touch during a test must never call or text anyone.
+    private var root: some View {
+        SmoothnessRun().environment(\.openURL, OpenURLAction { _ in .discarded })
+    }
+    #else
+    private var root: some View { ProtectedRoot() }
+    #endif
     var body: some Scene {
         WindowGroup {
             if journal.readable {
-                ProtectedRoot()
+                root
                     .environment(journal)
                     .fontDesign(.rounded)
                     .safeAreaInset(edge: .top) {

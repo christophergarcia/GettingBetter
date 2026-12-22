@@ -1,5 +1,8 @@
 import Foundation
 import Observation
+#if targetEnvironment(simulator) || GARDEN_DEVICE_TEST
+import UIKit
+#endif
 
 func L(_ key: String) -> String {
     Bundle.main.localizedString(forKey: key, value: key, table: nil)
@@ -24,6 +27,13 @@ func L(_ key: String) -> String {
     private(set) var unreadableReason: UnreadableReason?
     private(set) var lastAdoptedRevision: UUID?
     let vault: Vault
+    // Encoding a long journal with photos takes many frames, so it happens on this queue.
+    // Only one write runs at a time and the next always takes the newest snapshot.
+    @ObservationIgnored private let disk = DispatchQueue(
+        label: "com.cmgarcia.gettingbetter.journal", qos: .userInitiated)
+    @ObservationIgnored private var writeID = 0
+    @ObservationIgnored private var writing = false
+    @ObservationIgnored private var changedWhileWriting = false
     enum Destination: Hashable { case garden, journey, tools, plan }
     var destination = Destination.garden
     var selected: UUID?
@@ -32,10 +42,10 @@ func L(_ key: String) -> String {
         data.goals.first { $0.id == selected } ?? data.goals.first
     }
     init(vault: Vault = .local) {
-        #if targetEnvironment(simulator)
+        #if targetEnvironment(simulator) || GARDEN_DEVICE_TEST
         // Use a per-test file with production disk writes, including optimized builds.
         // The same test can relaunch the app without ever opening a user's journal.
-        if let raw = ProcessInfo.processInfo.environment["GARDEN_TEST_ID"],
+        if let raw = Self.testing["GARDEN_TEST_ID"],
            let id = UUID(uuidString: raw)?.uuidString,
            let defaults = UserDefaults(suiteName: "UITest-" + id) {
             let file = URL.temporaryDirectory.appending(path: "GardenTests/\(id)/history.json")
@@ -48,7 +58,7 @@ func L(_ key: String) -> String {
         #endif
         self.vault = vault
         snapshot = Archive()
-        #if DEBUG || targetEnvironment(simulator)
+        #if DEBUG || targetEnvironment(simulator) || GARDEN_DEVICE_TEST
         if let days = Self.sampleDays {
             preview = true
             if days >= 0 { snapshot = Self.sample(days: days) }
@@ -66,11 +76,11 @@ func L(_ key: String) -> String {
 
     private func openVault(_ target: Vault, seedSampleIfNew: Bool) {
         do {
-            #if targetEnvironment(simulator)
+            #if targetEnvironment(simulator) || GARDEN_DEVICE_TEST
             let isNew = seedSampleIfNew && !FileManager.default.fileExists(atPath: target.file.path)
             #endif
             snapshot = try target.open()
-            #if targetEnvironment(simulator)
+            #if targetEnvironment(simulator) || GARDEN_DEVICE_TEST
             if isNew, let days = Self.sampleDays, days >= 0 {
                 snapshot = Self.sample(days: days)
                 try target.write(snapshot)
@@ -100,18 +110,65 @@ func L(_ key: String) -> String {
         }
         return .locked
     }
-    #if DEBUG || targetEnvironment(simulator)
+    #if DEBUG || targetEnvironment(simulator) || GARDEN_DEVICE_TEST
+    #if GARDEN_DEVICE_TEST
+    // The device test only ever shows synthetic data in a temporary file, however it's opened.
+    private static let testing = [
+        "GARDEN_TEST_ID": UUID().uuidString, "GARDEN_TEST_DAYS": "9000", "GARDEN_TEST_SCROLL": "1",
+    ]
+    #else
+    private static var testing: [String: String] { ProcessInfo.processInfo.environment }
+    #endif
     private static var sampleDays: Int? {
-        ProcessInfo.processInfo.environment["GARDEN_TEST_DAYS"].flatMap(Int.init)
+        Self.testing["GARDEN_TEST_DAYS"].flatMap(Int.init)
     }
     private static func sample(days: Int) -> Archive {
         let date = Calendar.current.date(byAdding: .day, value: -min(days, 36500), to: Date()) ?? Date()
         let goal = RecoveryGoal(title: L("Finding my way"), category: .custom, startDate: date)
-        return Archive(goals: [goal], welcomed: true, celebrated: [goal.id])
+        var result = Archive(goals: [goal], welcomed: true, celebrated: [goal.id])
+        #if targetEnvironment(simulator) || GARDEN_DEVICE_TEST
+        if Self.testing["GARDEN_TEST_SCROLL"] == "1" {
+            let format = UIGraphicsImageRendererFormat()
+            format.scale = 1
+            let size = CGSize(width: 1024, height: 768)
+            let photo = UIGraphicsImageRenderer(size: size, format: format).jpegData(withCompressionQuality: 0.8) {
+                UIColor.systemTeal.setFill()
+                $0.fill(CGRect(origin: .zero, size: size))
+                // Flat color compresses to almost nothing. Give it the detail of a real photo.
+                for y in stride(from: 0, to: 768, by: 8) {
+                    for x in stride(from: 0, to: 1024, by: 8) {
+                        UIColor(
+                            hue: .random(in: 0...1), saturation: 0.5, brightness: .random(in: 0.3...1), alpha: 1
+                        ).setFill()
+                        $0.fill(CGRect(x: x, y: y, width: 8, height: 8))
+                    }
+                }
+            }
+            result.keepsakes = (1...120).map { index in
+                Keepsake(name: "Memory \(index)", note: "A quiet day in the garden.",
+                         photo: index.isMultiple(of: 3) ? photo : nil)
+            }
+            let now = Date()
+            result.checkIns = (0..<3000).map { index in
+                DailyCheckIn(id: UUID(), date: now.addingTimeInterval(-86400 * Double(index)),
+                             mood: MoodRating(rawValue: index % 5 + 1), urgeLevel: index % 11,
+                             haltFlags: index.isMultiple(of: 2) ? [.lonely] : [], gratitudeNote: "")
+            }
+            result.recentSessions = (0..<300).map { index in
+                Practice(
+                    techniqueRaw: Exercise.allCases[index % Exercise.allCases.count].rawValue,
+                    date: now.addingTimeInterval(-86400 * Double(index)), cyclesCompleted: 3, durationSeconds: 240,
+                    reflections: ["A quiet moment."])
+            }
+        }
+        #endif
+        return result
     }
     #endif
     func adopt(_ value: Archive, preserveSelection: Bool = false) throws {
         guard readable && !preview else { throw CocoaError(.fileWriteNoPermission) }
+        // An earlier change must never land on top of the journal that replaces it.
+        flush()
         try vault.write(value)
         lastAdoptedRevision = value.revision
         snapshot = value
@@ -125,6 +182,34 @@ func L(_ key: String) -> String {
 
     func save() {
         guard readable && !preview else { return }
+        guard !writing else {
+            changedWhileWriting = true
+            return
+        }
+        writing = true
+        changedWhileWriting = false
+        writeID += 1
+        let id = writeID, value = snapshot, vault = vault
+        disk.async {
+            let saved = (try? vault.write(value)) != nil
+            DispatchQueue.main.async { self.finishWrite(id, saved: saved) }
+        }
+    }
+
+    private func finishWrite(_ id: Int, saved: Bool) {
+        // flush() has already written something newer.
+        guard id == writeID, writing else { return }
+        writing = false
+        if failure == saved { failure = !saved }
+        if changedWhileWriting { save() }
+    }
+
+    /// Finish saving before returning. Call this when the app may be suspended or closed.
+    func flush() {
+        guard writing else { return }
+        disk.sync {}
+        writing = false
+        changedWhileWriting = false
         do {
             try vault.write(snapshot)
             failure = false

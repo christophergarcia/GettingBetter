@@ -38,7 +38,7 @@ struct PracticeHistory: View {
                     Exercise(rawValue: session.techniqueRaw)?.guide.title
                     ?? (session.techniqueRaw == "grounding" ? "Sensory grounding" : "Guided breathing")
                 DisclosureGroup {
-                    Text(session.date, style: .time)
+                    Text(session.date.formatted(date: .omitted, time: .shortened))
                     Text(Duration.seconds(session.durationSeconds).formatted())
                     ForEach((session.reflections ?? []).indices, id: \.self) { index in
                         let note = session.reflections?[index] ?? ""
@@ -47,14 +47,14 @@ struct PracticeHistory: View {
                 } label: {
                     VStack(alignment: .leading) {
                         Text(L(title)).font(.headline)
-                        Text(session.date, style: .date)
+                        Text(session.date.formatted(date: .long, time: .omitted))
                     }
                 }
             }
             Section(L("Urge surfing")) {
                 ForEach(journal.data.urgeLogs) { log in
                     VStack(alignment: .leading) {
-                        Text(log.date, style: .date)
+                        Text(log.date.formatted(date: .long, time: .omitted))
                         Text(
                             (log.intensityBefore?.formatted() ?? "–") + " → "
                                 + (log.intensityAfter?.formatted() ?? "–"))

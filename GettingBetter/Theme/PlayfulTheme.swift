@@ -143,15 +143,50 @@ enum Holiday: String {
 #endif
 
 #if canImport(UIKit)
-    private struct ScrollDedication: ViewModifier {
-        private enum Position { case top, middle, lastItem, footer }
+    // Only the dedication observes this. If the modifier read it, reaching either end
+    // of a list would update every visible row while the list is still moving.
+    @MainActor @Observable private final class DedicationState {
+        enum Position { case top, middle, lastItem, footer }
+        var position = Position.middle
+    }
 
-        var useScrollPhases = false
+    private struct Dedication: View {
+        let state: DedicationState
+        let settled: (DedicationState.Position) -> Void
         @Environment(\.colorScheme) private var scheme
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @Environment(Journal.self) private var journal
+
+        var body: some View {
+            let position = state.position
+            let quiet = reduceMotion || journal.data.quiet
+            let showFooter = position == .footer
+            Text(verbatim: "♥︎ for mom and nick")
+                .font(.caption2)
+                .foregroundStyle(Color(white: scheme == .dark ? 0.82 : 0.72))
+                .padding(.vertical, 8)
+                .frame(maxWidth: .infinity)
+                .background(Color.paper)
+                .accessibilityLabel(Text(verbatim: "for mom and nick"), isEnabled: showFooter)
+                .accessibilityHidden(!showFooter)
+                .opacity(showFooter ? 1 : 0)
+                .animation(quiet ? nil : .easeInOut(duration: 0.25), value: showFooter)
+                .allowsHitTesting(false)
+                .task(id: position) {
+                    guard position == .lastItem || position == .top else { return }
+                    try? await Task.sleep(for: .milliseconds(80))
+                    if !Task.isCancelled { settled(position) }
+                }
+        }
+    }
+
+    private struct ScrollDedication: ViewModifier {
+        private typealias Position = DedicationState.Position
+
+        var isList = false
+        var onPhaseChange: ((ScrollPhase) -> Void)?
         @State private var hasFooterSpace = false
-        @State private var position = Position.top
+        @State private var state = DedicationState()
 
         private func position(for geometry: ScrollGeometry) -> Position {
             let offset = geometry.contentOffset.y + geometry.contentInsets.top
@@ -165,9 +200,10 @@ enum Holiday: String {
         }
 
         @ViewBuilder private func scrollingContent(_ content: Content) -> some View {
-            if useScrollPhases {
+            if !isList {
                 content
                     .onScrollPhaseChange { _, phase, context in
+                        onPhaseChange?(phase)
                         // Never change the scroll range during a drag, deceleration or bounce.
                         guard phase == .idle else { return }
                         switch position(for: context.geometry) {
@@ -179,41 +215,30 @@ enum Holiday: String {
                     .onScrollGeometryChange(for: Bool.self) { geometry in
                         hasFooterSpace && position(for: geometry) == .footer
                     } action: { _, atFooter in
-                        position = atFooter ? .footer : .middle
+                        state.position = atFooter ? .footer : .middle
                     }
             } else {
                 // Lists don't reliably report the idle phase. Wait for the last row to settle.
                 content
-                    .onScrollGeometryChange(for: Position.self) { position(for: $0) } action: { _, next in
-                        position = next
-                        if next == .top { hasFooterSpace = false }
-                    }
-                    .task(id: position) {
-                        guard position == .lastItem else { return }
-                        try? await Task.sleep(for: .milliseconds(80))
-                        if !Task.isCancelled { hasFooterSpace = true }
+                    .onScrollGeometryChange(for: Position.self) { geometry in
+                        let next = position(for: geometry)
+                        // Ignore ordinary scrolling between the top and the last row.
+                        return next == .top && !hasFooterSpace ? .middle : next
+                    } action: { _, next in
+                        state.position = next
                     }
             }
         }
 
         func body(content: Content) -> some View {
-            let quiet = reduceMotion || journal.data.quiet
-            let showFooter = position == .footer
             scrollingContent(content)
                 .contentMargins(.bottom, hasFooterSpace ? 180 : nil, for: .scrollContent)
                 .safeAreaInset(edge: .bottom, spacing: 0) {
                     // Keep the scroll range stable when the dedication appears.
-                    Text(verbatim: "♥︎ for mom and nick")
-                        .font(.caption2)
-                        .foregroundStyle(Color(white: scheme == .dark ? 0.82 : 0.72))
-                        .padding(.vertical, 8)
-                        .frame(maxWidth: .infinity)
-                        .background(Color.paper)
-                        .accessibilityLabel(Text(verbatim: "for mom and nick"), isEnabled: showFooter)
-                        .accessibilityHidden(!showFooter)
-                        .opacity(showFooter ? 1 : 0)
-                        .animation(quiet ? nil : .easeInOut(duration: 0.25), value: showFooter)
-                        .allowsHitTesting(false)
+                    Dedication(state: state) { position in
+                        // Changing this space lays out the list again, so only do it at rest.
+                        hasFooterSpace = position == .lastItem
+                    }
                 }
         }
     }
@@ -254,9 +279,9 @@ extension View {
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
 
-        func paperNavBar(useScrollPhases: Bool = false) -> some View {
+        func paperNavBar(onPhaseChange: ((ScrollPhase) -> Void)? = nil) -> some View {
             self.background(Color.paper.ignoresSafeArea())
-                .modifier(ScrollDedication(useScrollPhases: useScrollPhases))
+                .modifier(ScrollDedication(onPhaseChange: onPhaseChange))
                 .toolbarBackground(Color.paper, for: .navigationBar)
                 .toolbarBackground(.visible, for: .navigationBar)
         }
@@ -264,7 +289,7 @@ extension View {
         func paperList() -> some View {
             self.scrollContentBackground(.hidden)
                 .background(Color.paper.ignoresSafeArea())
-                .modifier(ScrollDedication())
+                .modifier(ScrollDedication(isList: true))
                 .toolbarBackground(Color.paper, for: .navigationBar)
         }
     #endif

@@ -81,6 +81,67 @@ final class GardenTests: XCTestCase {
         pick("Bird pond", 0.25, 0.16)
     }
 
+    @MainActor private func measureScrolling(_ app: XCUIApplication) {
+        let options = XCTMeasureOptions()
+        options.iterationCount = 3
+        measure(metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric, XCTCPUMetric(application: app)],
+                options: options) {
+            app.swipeUp()
+            app.swipeDown()
+        }
+    }
+
+    @MainActor private func largeGarden() -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment = ["GARDEN_TEST_DAYS": "3000", "GARDEN_TEST_SCROLL": "1"]
+        app.launch()
+        XCTAssertTrue(app.buttons["water"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    @MainActor func testGardenScrolling() {
+        let app = largeGarden()
+        measureScrolling(app)
+        XCTAssertTrue(app.buttons["water"].isHittable)
+        app.swipeUp()
+        tab("My Plan", in: app).tap()
+        tab("Garden", in: app).tap()
+        app.swipeDown()
+        XCTAssertTrue(app.buttons["water"].isHittable)
+        let garden = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Cottage garden'")).firstMatch
+        garden.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.4)).tap()
+        XCTAssertTrue(app.staticTexts["Cottage"].waitForExistence(timeout: 4))
+    }
+
+    @MainActor func testPlanScrolling() {
+        let app = largeGarden()
+        tab("My Plan", in: app).tap()
+        measureScrolling(app)
+        XCTAssertTrue(app.buttons["Professional resources"].isHittable)
+    }
+
+    @MainActor func testLongJournalNavigation() {
+        let app = largeGarden()
+        let support = app.buttons["support"]
+        if !support.isHittable { app.swipeUp() }
+        support.tap()
+        XCTAssertTrue(app.buttons["resources"].waitForExistence(timeout: 5))
+        app.swipeUp(velocity: .fast)
+        app.swipeUp(velocity: .fast)
+        app.swipeDown(velocity: .fast)
+        tab("Journey", in: app).tap()
+        app.buttons["Insights"].tap()
+        XCTAssertTrue(app.staticTexts["1 is unpleasant. 5 is pleasant. Up to 60 recent entries."]
+            .waitForExistence(timeout: 5))
+        app.swipeUp()
+        XCTAssertTrue(app.descendants(matching: .any)["entries"].waitForExistence(timeout: 4))
+        app.swipeDown()
+        tab("My Plan", in: app).tap()
+        XCTAssertTrue(app.buttons["Professional resources"].waitForExistence(timeout: 5))
+    }
+
     @MainActor func testCheckInScrolling() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -92,12 +153,7 @@ final class GardenTests: XCTestCase {
         let mood = app.buttons["mood-3"]
         mood.tap()
 
-        let options = XCTMeasureOptions()
-        options.iterationCount = 3
-        measure(metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: options) {
-            app.swipeUp()
-            app.swipeDown()
-        }
+        measureScrolling(app)
 
         XCTAssertTrue(mood.isSelected)
         app.buttons["saveCheck"].tap()
@@ -366,5 +422,164 @@ final class GardenTests: XCTestCase {
         gardenReturnShot.name = "garden_after_tools_relax"
         gardenReturnShot.lifetime = .keepAlways
         add(gardenReturnShot)
+    }
+
+    // MARK: 120 frames a second
+
+    private struct FrameReport: Decodable {
+        let frames: Int, worst: Double, worstFrame: Int, over: Int, late: Int, models: Int, triangles: Int, touched: Int
+    }
+
+    private var framesFile: String { NSTemporaryDirectory() + "garden-frames.json" }
+
+    /// Launch with 24 years of growth, 3,000 check-ins, 300 practices and 120 keepsakes including 40 photos.
+    @MainActor private func timedGarden() -> XCUIApplication {
+        continueAfterFailure = true
+        let app = XCUIApplication()
+        app.launchEnvironment = [
+            "GARDEN_TEST_DAYS": "9000", "GARDEN_TEST_SCROLL": "1", "GARDEN_TEST_FRAMES": framesFile,
+            // Save to a real file, so changes cost what they do on a phone.
+            "GARDEN_TEST_ID": UUID().uuidString,
+        ]
+        app.launch()
+        XCTAssertTrue(app.buttons["water"].waitForExistence(timeout: 10))
+        return app
+    }
+
+    /// The app moves itself and reports back, so nothing here touches it until the report arrives.
+    @MainActor private func frames(_ run: String, _ screen: String) throws -> FrameReport {
+        try? FileManager.default.removeItem(atPath: framesFile)
+        // Let the transition into this screen finish.
+        Thread.sleep(forTimeInterval: 1)
+        CFNotificationCenterPostNotification(
+            CFNotificationCenterGetDarwinNotifyCenter(), .init("gettingbetter.frames.\(run)" as CFString), nil, nil, true)
+        let deadline = Date().addingTimeInterval(10)
+        while !FileManager.default.fileExists(atPath: framesFile), Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.1)
+        }
+        let report = try JSONDecoder().decode(FrameReport.self, from: Data(contentsOf: URL(filePath: framesFile)))
+        print("FRAMES \(screen): \(report.frames) frames, worst \(String(format: "%.1f", report.worst)) ms at \(report.worstFrame), "
+            + "\(report.over) over budget, \(report.late) late, \(report.models) models, \(report.triangles) triangles, \(report.touched) touched")
+        return report
+    }
+
+    @MainActor private func assertSmooth(_ run: String, _ screen: String, line: UInt = #line) throws {
+        let report = try frames(run, screen)
+        // Short screens reach the end within a few frames.
+        XCTAssertGreaterThan(report.frames, 0, "\(screen) didn't move", line: line)
+        guard ProcessInfo.processInfo.environment["GARDEN_SKIP_TIMING"] == nil else { return }
+        XCTAssertEqual(report.over, 0, "\(screen) took \(report.worst) ms for a frame. 120fps allows 8.3.", line: line)
+        XCTAssertEqual(report.late, 0, "\(screen) missed frames", line: line)
+    }
+
+    /// A List creates its first offscreen rows at up to 10 ms each, whatever they contain. Plain text rows without
+    /// any styling cost the same, so this is recorded as a known issue: at most two frames, right as the first
+    /// scroll starts, and never a missed one. Every later scroll has to meet the budget in full.
+    @MainActor private func assertListSmooth(_ screen: String, line: UInt = #line) throws {
+        let first = try frames("scroll", screen + ", first scroll")
+        XCTAssertGreaterThan(first.frames, 0, "\(screen) didn't move", line: line)
+        if ProcessInfo.processInfo.environment["GARDEN_SKIP_TIMING"] == nil {
+            XCTAssertEqual(first.late, 0, "\(screen) missed frames", line: line)
+            if first.over > 0 {
+                let known = first.over <= 2 && first.worstFrame <= 5
+                let message = "\(screen) took \(first.worst) ms for a frame. 120fps allows 8.3."
+                if known { XCTExpectFailure("The first scroll of a List creates its rows") }
+                XCTFail(message, line: line)
+            }
+        }
+        try assertSmooth("scroll", screen, line: line)
+    }
+
+    /// Turning, zooming, touching and watering at once. Each watering saves the journal.
+    @MainActor func testGardenTurnsAt120() throws {
+        let app = timedGarden()
+        try assertSmooth("garden", "Garden turning")
+        app.buttons["Relax"].tap()
+        XCTAssertTrue(app.buttons["Close"].waitForExistence(timeout: 5))
+        try assertSmooth("garden", "Relax turning")
+    }
+
+    @MainActor func testGardenStaysLightToDraw() throws {
+        _ = timedGarden()
+        // The shadow pass draws all of this a second time, on every frame.
+        let report = try frames("garden", "Fullest garden")
+        XCTAssertGreaterThan(report.models, 0)
+        XCTAssertGreaterThan(report.touched, 0)
+        XCTAssertLessThan(report.models, 150)
+        XCTAssertLessThan(report.triangles, 500_000)
+    }
+
+    @MainActor func testTabsScrollAt120() throws {
+        let app = timedGarden()
+        try assertSmooth("scroll", "Garden")
+        tab("My Plan", in: app).tap()
+        try assertListSmooth("My Plan")
+        tab("Tools", in: app).tap()
+        try assertListSmooth("Tools")
+        app.swipeUp()
+        app.buttons["Practice history"].tap()
+        try assertListSmooth("Practice history")
+    }
+
+    @MainActor func testJourneyScrollsAt120() throws {
+        let app = timedGarden()
+        tab("Journey", in: app).tap()
+        app.buttons["Insights"].tap()
+        try assertSmooth("scroll", "Insights")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Finding my way'")).firstMatch.tap()
+        try assertSmooth("scroll", "Journey details")
+    }
+
+    @MainActor func testSheetsAndSupportScrollAt120() throws {
+        let app = timedGarden()
+        app.buttons["Settings"].tap()
+        try assertSmooth("scroll", "Settings")
+        app.navigationBars.buttons.firstMatch.tap()
+        app.buttons["celebrate"].tap()
+        try assertSmooth("scroll", "Celebration")
+        app.buttons["Close"].tap()
+        let open = app.buttons["checkIn"]
+        XCTAssertTrue(open.waitForExistence(timeout: 5))
+        open.tap()
+        try assertSmooth("scroll", "Check-in")
+        app.buttons["Cancel"].tap()
+        let support = app.buttons["support"]
+        XCTAssertTrue(support.waitForExistence(timeout: 5))
+        support.tap()
+        try assertSmooth("scroll", "Support")
+    }
+
+    @MainActor func testKeepsakeEditorScrollsAt120() throws {
+        let app = timedGarden()
+        tab("My Plan", in: app).tap()
+        app.buttons.matching(NSPredicate(format: "label CONTAINS 'Memory 3'")).firstMatch.tap()
+        try assertListSmooth("Keepsake editor")
+    }
+
+    @MainActor func testCollectionAndResourcesScrollAt120() throws {
+        let app = timedGarden()
+        app.buttons["Collection"].tap()
+        try assertSmooth("scroll", "Collection")
+        app.navigationBars.buttons.firstMatch.tap()
+        tab("My Plan", in: app).tap()
+        app.buttons["Professional resources"].tap()
+        try assertListSmooth("Professional resources")
+    }
+
+    @MainActor func testPracticeAndCardAt120() throws {
+        let app = timedGarden()
+        app.buttons["celebrate"].tap()
+        app.swipeUp()
+        app.buttons["Preview card"].tap()
+        XCTAssertTrue(app.buttons["Save image"].waitForExistence(timeout: 5))
+        try assertSmooth("scroll", "Card preview")
+        app.buttons["Close"].firstMatch.tap()
+        app.buttons["Close"].firstMatch.tap()
+        tab("Tools", in: app).tap()
+        app.buttons["breathe"].tap()
+        app.buttons["Start"].tap()
+        try assertSmooth("watch", "Breathing")
+        try assertSmooth("scroll", "Practice")
     }
 }

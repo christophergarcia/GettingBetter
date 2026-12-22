@@ -18,7 +18,7 @@ This app supports reflection. It does not provide diagnosis, treatment or emerge
 
 ### What’s new
 
-Explore a 3D garden, choose your tracking style and revisit new celebrations. Check in more than once a day. Try a grounding exercise or write to your future self. The new journal imports earlier history and converts earned accessories into garden discoveries. During holiday weeks, the colors change and the garden wears a little party, witch, turkey or Santa hat.
+Explore a 3D garden, choose your tracking style and revisit new celebrations. Check in more than once a day. Try a grounding exercise or write to your future self. The new journal imports earlier history and converts earned accessories into garden discoveries. During holiday weeks, the colors change and the garden wears a little party, witch, turkey or Santa hat. Turning the garden and scrolling are smoother, even with years of check-ins and photos.
 
 ## Getting Better en español
 
@@ -36,7 +36,7 @@ Esta app apoya la reflexión. No ofrece diagnóstico, tratamiento ni atención d
 
 ### Novedades
 
-Explora un jardín en 3D, elige cómo seguir tu progreso y vuelve a celebrar tus logros. Registra varios momentos al día. Prueba un ejercicio sensorial o escribe a tu yo del futuro. El diario importa tu historial anterior y convierte los accesorios que ganaste en descubrimientos del jardín. En las semanas festivas cambian los colores y el jardín se pone un gorrito de fiesta, de bruja, de pavo o de Santa Claus.
+Explora un jardín en 3D, elige cómo seguir tu progreso y vuelve a celebrar tus logros. Registra varios momentos al día. Prueba un ejercicio sensorial o escribe a tu yo del futuro. El diario importa tu historial anterior y convierte los accesorios que ganaste en descubrimientos del jardín. En las semanas festivas cambian los colores y el jardín se pone un gorrito de fiesta, de bruja, de pavo o de Santa Claus. Girar el jardín y desplazarte por la app es más fluido, incluso con años de registros y fotos.
 
 ## Screenshot order
 
@@ -53,5 +53,5 @@ Simulator captures use synthetic histories. Use these as drafts and confirm dime
 
 - Obtain qualified behavioral health and Spanish language review. Reconfirm [directory details](EVIDENCE.md) and the final accessibility and privacy declarations.
 - Use an authorized signing team and provisioning profiles. Check the private container iCloud.com.cmgarcia.gettingbetter, GardenJournal record type and archive asset in development. Validate two-device sync and deletion with synthetic data before any separately authorized production schema deployment.
-- Run the device, accessibility and upgrade checks in the [roadmap](../ROADMAP.md). Check local notifications, authentication and app-switcher concealment, Files export, native sharing, offline behavior and energy use. Measure physical frame rate against the 30 FPS target.
+- Run the device, accessibility and upgrade checks in the [roadmap](../ROADMAP.md). Check local notifications, authentication and app-switcher concealment, Files export, native sharing, offline behavior and energy use. Measure physical frame rate against the 120 fps target with `Tests/device.sh`.
 - Confirm the next version and build number with the maintainer. The project retains the existing values. Archive, validate, update the published privacy URL and upload only after authorization.

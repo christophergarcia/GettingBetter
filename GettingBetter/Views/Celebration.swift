@@ -36,13 +36,15 @@ struct Celebration: View {
                             ForEach(Array(Growth.labels.prefix(anniversary ? 10 : stage + 1)), id: \.self) { name in
                                 Label(L(name), systemImage: "leaf.fill").padding(4)
                             }
-                            ForEach(goal.memories ?? []) { Text($0.text) }
-                            ForEach(
-                                journal.data.keepsakes.filter {
-                                    !$0.memorial && ($0.goal == nil || $0.goal == goal.id)
+                            LazyVStack {
+                                ForEach(goal.memories ?? []) { Text($0.text) }
+                                ForEach(
+                                    journal.data.keepsakes.filter {
+                                        !$0.memorial && ($0.goal == nil || $0.goal == goal.id)
+                                    }
+                                ) {
+                                    KeepsakeDetail(item: $0)
                                 }
-                            ) {
-                                KeepsakeDetail(item: $0)
                             }
                         } label: {
                             Text(L("Look back")).frame(minHeight: 44)
@@ -184,7 +186,10 @@ private struct CardPreview: View {
                     guard artwork == nil else { return }
                     let renderer = ImageRenderer(content: card)
                     renderer.scale = 3
-                    guard let image = renderer.uiImage, let png = image.pngData() else {
+                    // Compressing the picture would hold up the sheet as it slides in.
+                    guard let image = renderer.uiImage,
+                        let png = await Task.detached(operation: { image.pngData() }).value
+                    else {
                         error = true
                         return
                     }

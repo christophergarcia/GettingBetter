@@ -1,3 +1,4 @@
+import Metal
 import RealityKit
 import SwiftUI
 
@@ -12,11 +13,28 @@ struct Landscape: Equatable {
     var enrichment = 0
 }
 
+// Only this small wrapper observes scroll state. Recomputing the whole garden
+// on the first frame of a drag competes with the scroll view for the main thread.
+@MainActor @Observable final class GardenViewport {
+    var scrolling = false
+}
+
+struct GardenScene: View {
+    let viewport: GardenViewport
+    let scene: CottageScene
+    @State private var visible = true
+
+    var body: some View {
+        var current = scene
+        current.frozen = scene.frozen || viewport.scrolling || !visible
+        return current.onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
+    }
+}
+
 struct CottageScene: UIViewRepresentable {
     var land: Landscape
     var water: Int = 0
     var quiet = false
-    var paused = false
     var hidden = false
     var frozen = false
     var picked: (String) -> Void = { _ in }
@@ -34,9 +52,9 @@ struct CottageScene: UIViewRepresentable {
         let state = SharedDiorama.HostState(
             land: land,
             water: water,
-            suspended: hidden,
+            suspended: hidden || appLocked || phase == .background,
             frozen: frozen,
-            motion: !hidden && phase == .active && !reduce && !quiet && !paused && !appLocked,
+            motion: phase == .active && !reduce && !quiet,
             picked: picked
         )
         SharedDiorama.shared.registerOrUpdate(id: context.coordinator.id, container: view, state: state)
@@ -54,16 +72,17 @@ struct CottageScene: UIViewRepresentable {
 final class DioramaHostView: UIView {
     private var still: UIView?
 
-    // Stopping the animation timer alone leaves RealityKit rendering behind the sheet.
-    // Keep the last frame visible around the sheet and reuse the live view on dismissal.
+    // Stopping the display link alone leaves RealityKit drawing the same frame.
+    // Retain the last rendered frame during a scroll or presentation.
     func freeze(_ view: Diorama) {
         guard view.superview === self else { return }
         view.setMotion(false)
-        if let snapshot = view.snapshotView(afterScreenUpdates: false) {
-            snapshot.frame = bounds
-            addSubview(snapshot)
-            still = snapshot
-        }
+        guard let snapshot = view.snapshotView(afterScreenUpdates: false) else { return }
+        snapshot.frame = bounds
+        snapshot.isUserInteractionEnabled = false
+        snapshot.isAccessibilityElement = false
+        addSubview(snapshot)
+        still = snapshot
         view.removeFromSuperview()
     }
 
@@ -83,13 +102,7 @@ final class DioramaHostView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         guard bounds.width > 1, bounds.height > 1 else { return }
-        for subview in subviews {
-            if subview.frame != bounds {
-                subview.frame = bounds
-            }
-            subview.setNeedsLayout()
-            subview.layoutIfNeeded()
-        }
+        for subview in subviews where subview.frame != bounds { subview.frame = bounds }
     }
 }
 
@@ -137,13 +150,20 @@ final class DioramaHostView: UIView {
         } else if let diorama {
             diorama.picked = { _ in }
             diorama.setMotion(false)
-            diorama.setSuspended(true)
             diorama.removeFromSuperview()
         }
     }
 
     private func apply(_ entry: HostEntry) {
         guard let container = entry.container else { return }
+        if entry.state.suspended {
+            // A tab can disappear halfway down a long journal. Keep its last frame
+            // for the return swipe unless the displayed landscape changed.
+            if diorama?.land != entry.state.land { container.clearStill() }
+            diorama?.setMotion(false)
+            diorama?.removeFromSuperview()
+            return
+        }
         if entry.state.frozen {
             if let diorama { container.freeze(diorama) }
             return
@@ -169,12 +189,6 @@ final class DioramaHostView: UIView {
         let state = entry.state
         view.picked = state.picked
         if view.land != state.land { view.build(state.land) }
-        view.setSuspended(state.suspended)
-        if reparented || !state.suspended {
-            view.setNeedsLayout()
-            view.layoutIfNeeded()
-            view.compose()
-        }
         view.setMotion(state.motion)
         if !reparented, let last = view.water, last != state.water { view.shower() }
         view.water = state.water
@@ -183,14 +197,160 @@ final class DioramaHostView: UIView {
 
 private typealias Point3 = SIMD3<Float>
 
+/// A one-unit sphere or rounded box with only as many triangles as its size on screen needs.
+/// RealityKit's generated shapes use 8,000 to 13,000 each, which adds up to millions for a full garden.
+private final class Solid {
+    private(set) var points: [(position: Point3, normal: Point3)] = []
+    private(set) var indices: [UInt32] = []
+    private var cachedMesh: MeshResource?
+
+    private static let bead = Solid(rings: 7, segments: 10)
+    private static let smallSphere = Solid(rings: 10, segments: 16)
+    private static let sphere = Solid(rings: 20, segments: 32)
+    private static let largeSphere = Solid(rings: 36, segments: 72)
+    private static let box = Solid(bevel: 3)
+    private static let largeBox = Solid(bevel: 6)
+
+    static func fitting(_ size: Point3, box: Bool) -> Solid {
+        let extent = size.max()
+        if box { return extent < 0.9 ? Self.box : largeBox }
+        return extent < 0.1 ? bead : extent < 0.3 ? smallSphere : extent < 1.3 ? sphere : largeSphere
+    }
+
+    private init(rings: Int, segments: Int) {
+        for ring in 0...rings {
+            let polar = Float(ring) / Float(rings) * .pi
+            for segment in 0...segments {
+                let turn = Float(segment) / Float(segments) * 2 * .pi
+                let normal: Point3 = [sin(polar) * cos(turn), cos(polar), sin(polar) * sin(turn)]
+                points.append((normal * 0.5, normal))
+            }
+        }
+        addGrid(from: 0, columns: segments, rows: rings)
+    }
+
+    private init(bevel: Int) {
+        let radius: Float = 0.13
+        let flat = 0.5 - radius
+        // Even steps around each rounded edge with a single flat span between them.
+        let curve = (0...bevel).map { flat + radius * tan(Float($0) / Float(bevel) * .pi / 4) }
+        let steps = curve.reversed().map { -$0 } + curve
+        for axis in 0..<3 {
+            for side: Float in [-1, 1] {
+                let start = points.count
+                for v in steps {
+                    for u in steps {
+                        var surface = Point3.zero
+                        surface[axis] = side * 0.5
+                        surface[(axis + 1) % 3] = u * side
+                        surface[(axis + 2) % 3] = v
+                        let core = simd_clamp(surface, .init(repeating: -flat), .init(repeating: flat))
+                        let normal = simd_normalize(surface - core)
+                        points.append((core + normal * radius, normal))
+                    }
+                }
+                addGrid(from: start, columns: steps.count - 1, rows: steps.count - 1)
+            }
+        }
+    }
+
+    private func addGrid(from start: Int, columns: Int, rows: Int) {
+        for row in 0..<rows {
+            for column in 0..<columns {
+                let a = UInt32(start + row * (columns + 1) + column)
+                let b = a + 1
+                let c = a + UInt32(columns + 1)
+                let d = c + 1
+                indices += [a, b, c, b, d, c]
+            }
+        }
+    }
+
+    /// The shape on its own, for parts that move independently.
+    @MainActor var mesh: MeshResource {
+        if let cachedMesh { return cachedMesh }
+        let placed = Placement(solid: self, color: 0, position: .zero, size: .one, turn: .init(ix: 0, iy: 0, iz: 0, r: 1))
+        let mesh = Placement.merge([placed], tint: { _ in 0 }) ?? .generateSphere(radius: 0.5)
+        cachedMesh = mesh
+        return mesh
+    }
+}
+
+private struct Placement {
+    let solid: Solid
+    let color: Int
+    let position: Point3
+    let size: Point3
+    let turn: simd_quatf
+
+    private struct Vertex {
+        var x, y, z, nx, ny, nz, u, v: Float
+    }
+
+    /// Bake parts that keep the same relative position into one mesh, drawn in a single call.
+    @MainActor static func merge(_ parts: [Placement], tint: (Int) -> Float) -> MeshResource? {
+        var descriptor = LowLevelMesh.Descriptor()
+        descriptor.vertexCapacity = parts.reduce(0) { $0 + $1.solid.points.count }
+        descriptor.indexCapacity = parts.reduce(0) { $0 + $1.solid.indices.count }
+        descriptor.indexType = .uint32
+        descriptor.vertexAttributes = [
+            .init(semantic: .position, format: .float3, offset: 0),
+            .init(semantic: .normal, format: .float3, offset: 12),
+            .init(semantic: .uv0, format: .float2, offset: 24),
+        ]
+        descriptor.vertexLayouts = [.init(bufferIndex: 0, bufferStride: MemoryLayout<Vertex>.stride)]
+        guard descriptor.vertexCapacity > 0, let mesh = try? LowLevelMesh(descriptor: descriptor) else { return nil }
+
+        var low = Point3(repeating: .infinity)
+        var high = -low
+        mesh.withUnsafeMutableBytes(bufferIndex: 0) { raw in
+            let vertices = raw.bindMemory(to: Vertex.self)
+            var next = 0
+            for part in parts {
+                let u = tint(part.color)
+                let turn = simd_float3x3(part.turn)
+                for point in part.solid.points {
+                    let p = part.position + turn * (point.position * part.size)
+                    let n = simd_normalize(turn * (point.normal / part.size))
+                    low = simd_min(low, p)
+                    high = simd_max(high, p)
+                    vertices[next] = Vertex(x: p.x, y: p.y, z: p.z, nx: n.x, ny: n.y, nz: n.z, u: u, v: 0.5)
+                    next += 1
+                }
+            }
+        }
+        mesh.withUnsafeMutableIndices { raw in
+            let indices = raw.bindMemory(to: UInt32.self)
+            var next = 0
+            var base: UInt32 = 0
+            for part in parts {
+                for index in part.solid.indices {
+                    indices[next] = base + index
+                    next += 1
+                }
+                base += UInt32(part.solid.points.count)
+            }
+        }
+        mesh.parts.replaceAll([
+            .init(indexCount: descriptor.indexCapacity, topology: .triangle, bounds: .init(min: low, max: high))
+        ])
+        return try? MeshResource(from: mesh)
+    }
+}
+
 @MainActor final class Diorama: ARView {
     private let world = AnchorEntity(world: .zero)
     private let island = Entity()
     private let camera = PerspectiveCamera()
     private let light = DirectionalLight()
-    private let sphere = MeshResource.generateSphere(radius: 0.5)
-    private let cube = MeshResource.generateBox(size: 1, cornerRadius: 0.13)
     private var materials: [Int: SimpleMaterial] = [:]
+    // Merged parts share one material and look up their color in a one-row palette.
+    private struct Batch: Hashable {
+        let parent: Entity
+        let unlit: Bool
+    }
+    private var batches: [Batch: [Placement]] = [:]
+    private var palette: [Int: Int] = [:]
     private var yaw: Float = -0.18
     private var zoom: Float = 1
     private let rotationPan = UIPanGestureRecognizer()
@@ -240,12 +400,14 @@ private typealias Point3 = SIMD3<Float>
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    private var composedSize = CGSize.zero
     override func layoutSubviews() {
         super.layoutSubviews()
-        compose()
+        if bounds.size != composedSize { compose() }
     }
     func compose() {
         guard bounds.width > 1, bounds.height > 1 else { return }
+        composedSize = bounds.size
         let ratio = Float(bounds.width / max(1, bounds.height))
         let d: Float = 11.4 / zoom * max(1, 0.87 / max(0.5, ratio))
         camera.look(at: [0, 0.57, 0], from: [0, 0.57 + d * 0.49, d * 0.872], relativeTo: world)
@@ -260,20 +422,30 @@ private typealias Point3 = SIMD3<Float>
         return super.gestureRecognizerShouldBegin(gestureRecognizer)
     }
     @objc private func drag(_ recognizer: UIPanGestureRecognizer) {
-        yaw += Float(recognizer.translation(in: self).x) * 0.012
+        turn(by: recognizer.translation(in: self).x)
         recognizer.setTranslation(.zero, in: self)
+    }
+    func turn(by points: CGFloat) {
+        yaw += Float(points) * 0.012
         compose()
     }
     @objc private func pinch(_ recognizer: UIPinchGestureRecognizer) {
         guard recognizer.scale.isFinite, recognizer.scale > 0 else { return }
-        zoom = min(2.6, max(0.8, zoom * Float(recognizer.scale)))
+        zoom(by: recognizer.scale)
         recognizer.scale = 1
+    }
+    func zoom(by scale: CGFloat) {
+        zoom = min(2.6, max(0.8, zoom * Float(scale)))
         compose()
     }
     @objc private func tap(_ recognizer: UITapGestureRecognizer) {
-        guard let hit = entity(at: recognizer.location(in: self)) else { return }
+        if let name = touch(recognizer.location(in: self)) { picked(name) }
+    }
+    /// Play the reaction of whatever is here and return its name.
+    func touch(_ point: CGPoint) -> String? {
+        guard let hit = entity(at: point) else { return nil }
         react(to: hit)
-        picked(hit.name)
+        return hit.name
     }
 
     private func react(to hit: Entity) {
@@ -293,20 +465,9 @@ private typealias Point3 = SIMD3<Float>
         playing.removeAll()
     }
 
-    func setSuspended(_ suspended: Bool) {
-        let changed = world.isEnabled != !suspended || isHidden != suspended
-        if !changed { return }
-        world.isEnabled = !suspended
-        isHidden = suspended
-        if !suspended {
-            setNeedsLayout()
-            layoutIfNeeded()
-            compose()
-        }
-    }
-
     func setMotion(_ enabled: Bool) {
         if !enabled {
+            guard moving || tick != nil else { return }
             tick?.invalidate()
             tick = nil
             lastTimestamp = nil
@@ -315,9 +476,9 @@ private typealias Point3 = SIMD3<Float>
             drops.forEach { $0.isEnabled = false }
         } else if tick == nil && window != nil && !isHidden {
             let timer = CADisplayLink(target: self, selector: #selector(step))
-            // Avoid capping ProMotion refresh hints below 60Hz while scrolling or pushing views.
-            let target: Float = ProcessInfo.processInfo.isLowPowerModeEnabled ? 20 : 30
-            timer.preferredFrameRateRange = CAFrameRateRange(minimum: 15, maximum: target, preferred: target)
+            // This rate applies only to the live garden's ambient animation.
+            let target: Float = ProcessInfo.processInfo.isLowPowerModeEnabled ? 30 : 60
+            timer.preferredFrameRateRange = CAFrameRateRange(minimum: 30, maximum: target, preferred: target)
             // Use .default so ambient 3D updates yield while a ScrollView is actively tracking at 120Hz.
             timer.add(to: .main, forMode: .default)
             tick = timer
@@ -379,20 +540,61 @@ private typealias Point3 = SIMD3<Float>
         return e
     }
 
-    @discardableResult
+    /// Add a part that never moves relative to its parent. `build` merges these.
     private func part(
         _ parent: Entity, _ color: Int, _ p: Point3, _ size: Point3,
-        box: Bool = false, tilt: Float = 0
+        box: Bool = false, tilt: Float = 0, unlit: Bool = false
+    ) {
+        let placement = Placement(
+            solid: .fitting(size, box: box), color: color, position: p, size: size,
+            turn: simd_quatf(angle: tilt, axis: [0, 0, 1]))
+        batches[Batch(parent: parent, unlit: unlit), default: []].append(placement)
+        if palette[color] == nil { palette[color] = palette.count }
+    }
+
+    /// Add a part that animates, appears or disappears on its own.
+    private func piece(
+        _ parent: Entity, _ color: Int, _ p: Point3, _ size: Point3, tilt: Float = 0
     ) -> ModelEntity {
         let material =
             materials[color] ?? SimpleMaterial(color: UIColor(rgb: color), roughness: 0.86, isMetallic: false)
         materials[color] = material
-        let model = ModelEntity(mesh: box ? cube : sphere, materials: [material])
+        let model = ModelEntity(mesh: Solid.fitting(size, box: false).mesh, materials: [material])
         model.position = p
         model.scale = size
         if tilt != 0 { model.orientation = simd_quatf(angle: tilt, axis: [0, 0, 1]) }
         parent.addChild(model)
         return model
+    }
+
+    private func mergeParts() {
+        defer { batches.removeAll() }
+        let width = max(1, palette.count)
+        var pixels = [UInt8](repeating: 255, count: width * 4)
+        for (color, column) in palette {
+            pixels[column * 4] = UInt8(color >> 16 & 255)
+            pixels[column * 4 + 1] = UInt8(color >> 8 & 255)
+            pixels[column * 4 + 2] = UInt8(color & 255)
+        }
+        // Uncompressed and without mipmaps, so neighboring colors never blend.
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+            let provider = CGDataProvider(data: Data(pixels) as CFData),
+            let image = CGImage(
+                width: width, height: 1, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: width * 4,
+                space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+                provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent),
+            let texture = try? TextureResource(
+                image: image, options: .init(semantic: .color, compression: .none, mipmapsMode: .none))
+        else { return }
+        var lit = SimpleMaterial(color: .white, roughness: 0.86, isMetallic: false)
+        lit.color = .init(tint: .white, texture: .init(texture))
+        var glowing = UnlitMaterial(color: .white)
+        glowing.color = .init(tint: .white, texture: .init(texture))
+        for (batch, parts) in batches {
+            let mesh = Placement.merge(parts) { (Float(palette[$0] ?? 0) + 0.5) / Float(width) }
+            guard let mesh else { continue }
+            batch.parent.addChild(ModelEntity(mesh: mesh, materials: batch.unlit ? [glowing] : [lit]))
+        }
     }
 
     func build(_ l: Landscape) {
@@ -441,18 +643,19 @@ private typealias Point3 = SIMD3<Float>
         if l.stage == 0 { part(bed, 0xFFE891, [0, 0.15, 0], [0.26, 0.31, 0.21], tilt: -0.32) }
         for i in 0..<20 {
             let a = Float(i) * 2.4
-            let drop = part(
+            let drop = piece(
                 island, 0x87EFFF, [-0.29 + cos(a) * 0.54, 2, 1.36 + sin(a) * 0.48], [0.07, 0.16, 0.07])
             drop.isEnabled = false
             drops.append(drop)
         }
         for i in 0..<7 {
             let a = Float(i) * 0.85
-            let dot = part(island, 0xFFF488, [2.2 * cos(a), 0.8, 1.98 * sin(a)], [0.065, 0.065, 0.065])
+            let dot = piece(island, 0xFFF488, [2.2 * cos(a), 0.8, 1.98 * sin(a)], [0.065, 0.065, 0.065])
             dot.model?.materials = [UnlitMaterial(color: .init(rgb: 0xFFF586))]
             motions.append { t in dot.position.y = 0.78 + 0.32 * sin(t + a) }
         }
         grow(l, bed: bed)
+        mergeParts()
         // Place animated objects separately even if Reduce Motion keeps the display link off.
         motions.forEach { $0(time) }
         compose()
@@ -498,37 +701,36 @@ private typealias Point3 = SIMD3<Float>
             }
         }
         motions.append { t in crown.orientation = simd_quatf(angle: 0.038 * sin(t + p.x), axis: [0, 0, 1]) }
-        reactions[tree] = { scene in
-            scene.rustle(tree, crown: crown, size: size, pink: pink)
-        }
-    }
-
-    private func rustle(_ tree: Entity, crown: Entity, size: Float, pink: Bool) -> Reaction {
         let palette =
             pink
             ? [0xFF6092, 0xFFDBEE, 0xFFF5D4]
             : (land?.season == 3 ? [0xFFDB53, 0xFF9133, 0xE54621] : [0xC8EF58, 0x56CB71, 0xF9DD58])
         let leafSize: Point3 = (pink ? [0.17, 0.13, 0.07] : [0.22, 0.11, 0.07]) * max(0.9, size)
+        // Making the leaves during a tap would drop a frame. Keep them ready, outside the scene.
         let drift = Entity()
-        tree.addChild(drift)
+        let leaves = (0..<10).map { piece(drift, palette[$0 % 3], .zero, leafSize) }
+        reactions[tree] = { scene in
+            tree.addChild(drift)
+            return scene.rustle(tree, crown: crown, size: size, drift: drift, leaves: leaves, leafSize: leafSize)
+        }
+    }
+
+    private func rustle(
+        _ tree: Entity, crown: Entity, size: Float, drift: Entity, leaves: [Entity], leafSize: Point3
+    ) -> Reaction {
         // Shed from the visible side even after the garden has been turned.
         let eye = camera.position(relativeTo: tree)
         let front = atan2(eye.z, eye.x)
-        var leaves: [(entity: Entity, angle: Float)] = []
-        for i in 0..<10 {
-            let leaf = part(drift, palette[i % 3], .zero, leafSize)
-            leaf.isEnabled = false
-            let angle = front + (Float(i) - 4.5) * 0.39 + Float.random(in: -0.14...0.14)
-            leaves.append((leaf, angle))
-        }
-        leaves.shuffle()
+        let falling = leaves.enumerated().map { i, leaf in
+            (leaf, front + (Float(i) - 4.5) * 0.39 + Float.random(in: -0.14...0.14))
+        }.shuffled()
         return Reaction(duration: 2.1) { p in
             crown.position.x = size * 0.11 * sin(10 * .pi * p) * max(0, 1 - 2 * p)
             if p == 1 {
                 drift.removeFromParent()
                 return
             }
-            for (i, item) in leaves.enumerated() {
+            for (i, item) in falling.enumerated() {
                 let t = (p - Float(i) * 0.025) / 0.77
                 let (leaf, angle) = item
                 leaf.isEnabled = t > 0 && t < 1
@@ -563,7 +765,7 @@ private typealias Point3 = SIMD3<Float>
             part(ear, 0xFFF6E1, [0.023 * a, 0.13, 0], [0.14, 0.41, 0.15], tilt: -a * 0.18)
             part(ear, 0xF89691, [0.023 * a, 0.13, 0.052], [0.074, 0.34, 0.084], tilt: -a * 0.18)
             ears.append(ear)
-            eyes.append(part(head, 0x412821, [0.096 * a, 0.03, 0.26], [0.056, 0.064, 0.05]))
+            eyes.append(piece(head, 0x412821, [0.096 * a, 0.03, 0.26], [0.056, 0.064, 0.05]))
         }
         part(head, 0xFF888D, [0, -0.02, 0.28], [0.055, 0.04, 0.03])
         motions.append { t in bunny.position.y = 0.09 + 0.24 * max(0, sin(t * 2.3) - 0.46) }
@@ -613,7 +815,7 @@ private typealias Point3 = SIMD3<Float>
             for i in 0..<3 {
                 let bug = group("Butterflies", [-1.3, 1, 1.6], [0.4, 0.32, 0.4])
                 for a: Float in [-1, 1] {
-                    let wing = part(
+                    let wing = piece(
                         bug, i == 0 ? 0x955EFC : 0xFF971E, [a * 0.083, 0, 0], [0.15, 0.26, 0.097], tilt: -a * 0.54)
                     motions.append { t in wing.scale.x = 0.11 + 0.087 * sin(t * 10) }
                 }
@@ -659,31 +861,34 @@ private typealias Point3 = SIMD3<Float>
         }
     }
 
-    private func splash(in pond: Entity) -> Reaction {
+    private func splash(in pond: Entity) {
+        // Ready before the first tap, for the same reason as the leaves.
         let spray = Entity()
-        pond.addChild(spray)
         spray.position.y = 0.12
         let ripple = Entity()
         spray.addChild(ripple)
         for i in 0..<12 {
             let a = Float(i) * .pi / 6
-            let glint = part(ripple, 0xD9FBFF, [0.73 * sin(a), 0, 0.76 * cos(a)], [0.32, 0.026, 0.05])
+            let glint = piece(ripple, 0xD9FBFF, [0.73 * sin(a), 0, 0.76 * cos(a)], [0.32, 0.026, 0.05])
             glint.orientation = simd_quatf(angle: a, axis: [0, 1, 0])
         }
-        let drops = (0..<7).map { _ in part(spray, 0x8FEFFF, .zero, [0.093, 0.14, 0.093]) }
-        return Reaction(duration: 1.15) { p in
-            if p == 1 {
-                spray.removeFromParent()
-                return
-            }
-            let radius = 0.12 + 0.88 * p
-            ripple.scale = [radius, 1, radius]
-            ripple.position.y = -0.05 * p * p
-            for (i, drop) in drops.enumerated() {
-                let t = p * (i.isMultiple(of: 2) ? 1.6 : 2)
-                let a = Float(i) * 2 * .pi / Float(drops.count)
-                drop.isEnabled = t < 1
-                drop.position = [0.47 * t * cos(a), 2.2 * t * (1 - t), 0.47 * t * sin(a)]
+        let drops = (0..<7).map { _ in piece(spray, 0x8FEFFF, .zero, [0.093, 0.14, 0.093]) }
+        reactions[pond] = { _ in
+            pond.addChild(spray)
+            return Reaction(duration: 1.15) { p in
+                if p == 1 {
+                    spray.removeFromParent()
+                    return
+                }
+                let radius = 0.12 + 0.88 * p
+                ripple.scale = [radius, 1, radius]
+                ripple.position.y = -0.05 * p * p
+                for (i, drop) in drops.enumerated() {
+                    let t = p * (i.isMultiple(of: 2) ? 1.6 : 2)
+                    let a = Float(i) * 2 * .pi / Float(drops.count)
+                    drop.isEnabled = t < 1
+                    drop.position = [0.47 * t * cos(a), 2.2 * t * (1 - t), 0.47 * t * sin(a)]
+                }
             }
         }
     }
@@ -723,9 +928,9 @@ private typealias Point3 = SIMD3<Float>
         }
         if s >= 7 {
             let pond = group("Bird pond", [1.79, 0.073, 0.78], [1.66, 0.22, 1.88])
-            reactions[pond] = { scene in scene.splash(in: pond) }
+            splash(in: pond)
             part(pond, 0xC4AD88, [0, -0.046, 0], [1.96, 0.2, 2.06])
-            let pool = part(pond, 0x51CBDC, [0, 0.028, 0], [1.75, 0.165, 1.91])
+            let pool = piece(pond, 0x51CBDC, [0, 0.028, 0], [1.75, 0.165, 1.91])
             motions.append { t in pool.scale.x = 1.75 + 0.043 * sin(2 * t) }
             for i in 0..<6 {
                 let a = Float(i) * 1.04
@@ -773,8 +978,7 @@ private typealias Point3 = SIMD3<Float>
             for i in 0..<lights {
                 let a = 0.24 + Float(i) * 2.65 / Float(lights - 1)
                 let p: Point3 = [3.02 * cos(a), 0.09, 2.87 * sin(a)]
-                let glow = part(island, 0xFFBB55, p, [0.19, 0.24, 0.19])
-                glow.model?.materials = [UnlitMaterial(color: UIColor(rgb: colors[(palette + i) % colors.count]))]
+                part(island, colors[(palette + i) % colors.count], p, [0.19, 0.24, 0.19], unlit: true)
                 part(island, 0x875328, p + [0, 0.13, 0], [0.18, 0.06, 0.18])
             }
             for i in 0...min(16, years - 20) {
@@ -808,14 +1012,14 @@ private typealias Point3 = SIMD3<Float>
         }
         for i in 0..<12 {
             let a = Float(i) * 0.48
-            let flower = part(island, colors[i % 4], [2.84 * cos(a), 0.13, 2.65 * sin(a)], [0.18, 0.19, 0.16])
+            let flower = piece(island, colors[i % 4], [2.84 * cos(a), 0.13, 2.65 * sin(a)], [0.18, 0.19, 0.16])
             flower.isEnabled = i < l.enrichment
             accentFlowers.append(flower)
         }
         if l.drizzle {
             for i in 0..<21 {
                 let a = Float(i) * 2.4
-                let rain = part(island, 0xCBF8FF, [3.1 * cos(a), 2, 2.95 * sin(a)], [0.029, 0.18, 0.027])
+                let rain = piece(island, 0xCBF8FF, [3.1 * cos(a), 2, 2.95 * sin(a)], [0.029, 0.18, 0.027])
                 motions.append { t in rain.position.y = 3.4 - (a + t * 2).truncatingRemainder(dividingBy: 3.4) }
             }
         }
@@ -828,7 +1032,7 @@ private typealias Point3 = SIMD3<Float>
         part(home, 0xA65340, [0.76, 2.01, -0.28], [0.4, 1.12, 0.45], box: true)
         part(home, 0x793C3A, [0.76, 2.59, -0.28], [0.55, 0.19, 0.59], box: true)
         for i in 0..<3 {
-            let puff = part(home, 0xF7F4DF, [0.8, 2.83, -0.28], [0.19, 0.16, 0.17])
+            let puff = piece(home, 0xF7F4DF, [0.8, 2.83, -0.28], [0.19, 0.16, 0.17])
             motions.append { t in
                 let v = (t * 0.28 + Float(i) / 3).truncatingRemainder(dividingBy: 1)
                 puff.position = [0.79 + v * v * 0.85, 2.72 + v * 0.88, -0.28]
@@ -866,8 +1070,7 @@ private typealias Point3 = SIMD3<Float>
         if hasBluebird { bluebird(on: home, perch: [0, ridgeHeight, 0.18]) }
 
         part(home, 0x77382A, [0, 0.57, 0.92], [0.76, 1.14, 0.13], box: true)
-        let entrance = part(home, 0xFFDC73, [0, 0.6, 0.99], [0.56, 0.88, 0.02], box: true)
-        entrance.model?.materials = [UnlitMaterial(color: .init(rgb: 0xFFDC73))]
+        part(home, 0xFFDC73, [0, 0.6, 0.99], [0.56, 0.88, 0.02], box: true, unlit: true)
         let hinge = Entity()
         home.addChild(hinge)
         hinge.position = [-0.305, 0, 1.05]
@@ -885,8 +1088,7 @@ private typealias Point3 = SIMD3<Float>
     }
 
     private func window(_ home: Entity, _ p: Point3, _ size: Point3, round: Bool = false) {
-        let glass = part(home, 0xFFD469, p, size, box: !round)
-        glass.model?.materials = [UnlitMaterial(color: UIColor(rgb: 0xFFDC73))]
+        part(home, 0xFFDC73, p, size, box: !round, unlit: true)
         for s: Point3 in [[size.x, 0.045, 0.05], [0.045, size.y, 0.05]] {
             part(home, 0x945038, p + [0, 0, 0.05], s, box: true)
         }

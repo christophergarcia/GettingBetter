@@ -211,7 +211,7 @@ struct CheckInSheet: View {
                 .padding(.bottom, 28)
             }
             .scrollDismissesKeyboard(.interactively)
-            .paperNavBar(useScrollPhases: true)
+            .paperNavBar()
             .navigationTitle(L("Check in"))
             .navigationBarTitleDisplayMode(.inline)
             .fixedCheckInToolbar()
@@ -298,17 +298,48 @@ struct CheckInSheet: View {
 }
 
 struct History: View {
+    private struct Input: Equatable {
+        let revision: UUID
+        let calendar: Calendar
+    }
+
     @Environment(Journal.self) private var journal
+    @Environment(\.calendar) private var calendar
     @State private var date = Date()
+    @State private var snapshot: (input: Input, stats: Insights)?
+    @State private var opened = false
+
     var body: some View {
-        let entries = journal.data.checkIns.sorted { $0.date > $1.date }
-        let cal = Calendar.current
-        let day = entries.filter { cal.isDate($0.date, inSameDayAs: date) }
-        let stats = Insights(entries: entries)
-        List {
+        let input = Input(revision: journal.data.revision, calendar: calendar)
+        Group {
+            if let snapshot, snapshot.input == input {
+                history(snapshot.stats)
+            } else {
+                ProgressView()
+            }
+        }
+        .navigationTitle(L("Insights"))
+        .task(id: input) {
+            guard snapshot?.input != input else { return }
+            let entries = journal.data.checkIns
+            let stats = await Task.detached(priority: .userInitiated) {
+                Insights(entries: entries, calendar: input.calendar)
+            }.value
+            guard !Task.isCancelled else { return }
+            snapshot = (input, stats)
+        }
+        .task {
+            try? await Task.sleep(for: .milliseconds(500))
+            opened = true
+        }
+    }
+
+    private func history(_ stats: Insights) -> some View {
+        let day = stats.entries(on: date)
+        return List {
             Section(L("Mood over time")) {
-                if entries.contains(where: { $0.mood != nil }) {
-                    Chart(entries.prefix(60)) { item in
+                if stats.hasMood {
+                    Chart(stats.entries.prefix(60)) { item in
                         if let mood = item.mood {
                             PointMark(x: .value(L("Date"), item.date), y: .value(L("Mood"), mood.rawValue))
                                 .accessibilityLabel(L(mood.label))
@@ -333,13 +364,19 @@ struct History: View {
                 }
             }
             Section(L("Check-in history")) {
-                DatePicker(L("Date"), selection: $date, in: ...max(Date(), date), displayedComponents: .date).datePickerStyle(
-                    .graphical)
+                if opened {
+                    DatePicker(L("Date"), selection: $date, in: ...max(Date(), date), displayedComponents: .date)
+                        .datePickerStyle(.graphical)
+                } else {
+                    // Building the calendar takes several frames. Hold its place until the screen has slid in.
+                    Color.clear.frame(height: 340).accessibilityHidden(true)
+                }
                 LabeledContent(L("Entries"), value: day.count.formatted()).accessibilityIdentifier("entries")
                 ForEach(day) { e in
                     let tags = ((e.emotions ?? []) + e.haltFlags.map(\.rawValue)).map(L).joined(separator: ", ")
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(e.date, style: .time).font(.headline)
+                        // A plain string avoids the slow first use of Text's own date formatting mid-scroll.
+                        Text(e.date.formatted(date: .omitted, time: .shortened)).font(.headline)
                         if let m = e.mood { Text(L(m.label)) }
                         if let level = e.urgeLevel { Text(L("Urge intensity") + " · " + level.formatted()) }
                         if !tags.isEmpty { Text(tags) }
@@ -348,7 +385,7 @@ struct History: View {
                     }
                 }
             }
-        }.navigationTitle(L("Insights"))
+        }
         .paperList()
     }
 }

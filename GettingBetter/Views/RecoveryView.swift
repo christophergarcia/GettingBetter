@@ -174,7 +174,7 @@ struct GoalDetails: View {
                     ForEach(goal.memories ?? []) { m in
                         VStack(alignment: .leading) {
                             Text(m.text)
-                            Text(m.date, style: .date).font(.caption)
+                            Text(m.date.formatted(date: .long, time: .omitted)).font(.caption)
                         }
                     }
                 }
@@ -203,8 +203,8 @@ struct GoalDetails: View {
                 }
                 ForEach(goal.slips) { slip in
                     VStack(alignment: .leading) {
-                        Text(slip.date, style: .date).font(.headline)
-                        if let start = slip.previousStart { Text(start, style: .date).font(.caption) }
+                        Text(slip.date.formatted(date: .long, time: .omitted)).font(.headline)
+                        if let start = slip.previousStart { Text(start.formatted(date: .long, time: .omitted)).font(.caption) }
                         Text(slip.triggerNote)
                         Text(slip.compassionateNote)
                     }

@@ -130,7 +130,8 @@ struct Archive: Codable, Equatable {
     }
 }
 
-struct Vault {
+// UserDefaults is documented as thread-safe but isn't marked Sendable.
+struct Vault: @unchecked Sendable {
     let file: URL
     let defaults: UserDefaults
     static let local = Vault(
@@ -157,7 +158,12 @@ struct Vault {
             attributes.isExcludedFromBackup = true
             try directory.setResourceValues(attributes)
         #endif
-        try encoded.write(to: file, options: [.atomic, .completeFileProtection])
+        #if os(macOS) && GARDEN_MODEL_TESTS
+            // The standalone macOS test executable cannot create iOS protected files.
+            try encoded.write(to: file, options: .atomic)
+        #else
+            try encoded.write(to: file, options: [.atomic, .completeFileProtection])
+        #endif
     }
 
     func open() throws -> Archive {

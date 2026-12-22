@@ -15,12 +15,11 @@ struct GardenView: View {
     @State private var waterToken = 0
     @State private var pendingCelebrationID: UUID?
     @State private var gardenVisible = true
-    @State private var gardenScrolling = false
+    @State private var viewport = GardenViewport()
     @State private var coveredRoutes: Set<String> = []
     private var onboarding: Bool { !journal.data.welcomed }
-    private var scenePaused: Bool {
-        !gardenVisible || gardenScrolling || !coveredRoutes.isEmpty || relax || editing != nil
-            || keep != nil || celebration != nil
+    private var sceneCovered: Bool {
+        !coveredRoutes.isEmpty || relax || editing != nil || keep != nil || celebration != nil || check
     }
 
     var body: some View {
@@ -53,7 +52,7 @@ struct GardenView: View {
                                 height: split
                                     ? max(336, proxy.size.height - 48)
                                     : sceneHeight(proxy.size.height))
-                        VStack(spacing: 14) {
+                        LazyVStack(spacing: 14) {
                             if onboarding {
                                 welcome
                                 ViewThatFits(in: .horizontal) {
@@ -69,11 +68,8 @@ struct GardenView: View {
                                 if !type.isAccessibilitySize { actions }
                             }
                             if !journal.data.discreet {
-                                ForEach(
-                                    journal.data.keepsakes.filter {
-                                        $0.goal == nil || $0.goal == journal.active?.id
-                                    }
-                                ) { k in
+                                let goalID = journal.active?.id
+                                ForEach(journal.data.keepsakes.filter { $0.goal == nil || $0.goal == goalID }) { k in
                                     Button {
                                         keep = k
                                     } label: {
@@ -85,19 +81,15 @@ struct GardenView: View {
                     }
                     .frame(maxWidth: 1050).padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 24)
                 }
-                .onScrollPhaseChange { _, phase in
-                    let scrolling = phase.isScrolling
-                    if gardenScrolling != scrolling { gardenScrolling = scrolling }
-                }
                 .frame(maxWidth: .infinity)
             }
         }
         .onAppear { gardenVisible = true }
         .onDisappear {
             gardenVisible = false
-            gardenScrolling = false
+            viewport.scrolling = false
         }
-        .paperNavBar()
+        .paperNavBar { phase in viewport.scrolling = phase.isScrolling }
         .navigationTitle(L("My garden"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -168,13 +160,12 @@ struct GardenView: View {
             journal.data.discreet
             ? Landscape(season: land.season, night: land.night, drizzle: land.drizzle)
             : land
-        return CottageScene(
+        let cottage = CottageScene(
             land: displayed,
             water: journal.data.waterCount,
             quiet: journal.data.quiet,
-            paused: scenePaused,
-            hidden: !gardenVisible,
-            frozen: check
+            hidden: !gardenVisible || journal.destination != .garden,
+            frozen: sceneCovered
         ) { name in
             if !journal.data.discreet,
                 let plot = journal.data.goals.first(where: { $0.id.uuidString == name })
@@ -190,6 +181,7 @@ struct GardenView: View {
             }
             feedback()
         }
+        return GardenScene(viewport: viewport, scene: cottage)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L("Cottage garden") + " · " + L(Growth.labels[displayed.stage]))
         .overlay(alignment: .bottomTrailing) {
