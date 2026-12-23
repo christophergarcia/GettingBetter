@@ -18,6 +18,8 @@ This app supports reflection. It does not provide diagnosis, treatment or emerge
 
 ### What’s new
 
+The garden now stays the same size as you scroll up and down, even when you have no keepsakes.
+
 Explore a 3D garden, choose your tracking style and revisit new celebrations. Check in more than once a day. Try a grounding exercise or write to your future self. The new journal imports earlier history and converts earned accessories into garden discoveries. During holiday weeks, the colors change and the garden wears a little party, witch, turkey or Santa hat. Turning the garden and scrolling are smoother, even with years of check-ins and photos.
 
 ## Getting Better en español
@@ -35,6 +37,8 @@ Gratis y de código abierto, en español e inglés. Úsala sin conexión, activa
 Esta app apoya la reflexión. No ofrece diagnóstico, tratamiento ni atención de emergencias. El directorio cubre Estados Unidos y ofrece una sección opcional para el condado de Kern.
 
 ### Novedades
+
+El jardín ahora mantiene su tamaño al desplazarte hacia arriba y hacia abajo, incluso si no tienes recuerdos.
 
 Explora un jardín en 3D, elige cómo seguir tu progreso y vuelve a celebrar tus logros. Registra varios momentos al día. Prueba un ejercicio sensorial o escribe a tu yo del futuro. El diario importa tu historial anterior y convierte los accesorios que ganaste en descubrimientos del jardín. En las semanas festivas cambian los colores y el jardín se pone un gorrito de fiesta, de bruja, de pavo o de Santa Claus. Girar el jardín y desplazarte por la app es más fluido, incluso con años de registros y fotos.
 

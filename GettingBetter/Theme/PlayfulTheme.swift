@@ -279,6 +279,18 @@ extension View {
                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
 
+        @ViewBuilder func fixedNavigationBar() -> some View {
+            #if compiler(>=6.4)
+                if #available(iOS 27, *) {
+                    toolbarMinimizationBehavior(.never, for: .navigationBar)
+                } else {
+                    self
+                }
+            #else
+                self
+            #endif
+        }
+
         func paperNavBar(onPhaseChange: ((ScrollPhase) -> Void)? = nil) -> some View {
             self.background(Color.paper.ignoresSafeArea())
                 .modifier(ScrollDedication(onPhaseChange: onPhaseChange))

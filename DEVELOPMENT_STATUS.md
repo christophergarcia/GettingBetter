@@ -43,3 +43,13 @@ The same Release scrolling tests ran on both builds with the same synthetic fixt
 | Garden | 1.765 s | 0.718 s |
 | My Plan | 1.079 s | 0.752 s |
 | Check-in | 0.324 s | 0.203 s |
+
+## Release checks for 1.2.1 (15) • December 22, 2026
+
+On the iPhone Duo simulator’s primary display, scrolling without keepsakes changed the garden height from 251.7 to 281.3 points when the navigation bar collapsed. The garden now stays at 251.7 points. The new regression test passed on both the Duo and iPhone 17 simulators. The Duo also passed the long-journal scrolling test.
+
+The optimized model and catalog checks passed. Median main-thread save time was 0.019 ms with 3,000 check-ins and 40 photos. All 19 functional UI tests passed on the iPhone 17 simulator. Insights exceeded the 8.3 ms budget once at 9.9 ms, then peaked at 4.3, 4.6 and 4.9 ms in three reruns with the other Simulator previews stopped.
+
+All eight Release performance tests passed together on rerun. Of 3,722 measured frames, three exceeded the budget on the first scroll of a list, one in the keepsake editor and two in Tools. Those were expected failures. The worst frame took 10.2 ms. No frames were late. Garden scrolling peaked at 4.0 ms across 359 frames.
+
+The local-only iPhone build updated in place from 1.2 (14) and launched successfully. The free developer profile’s app limit blocked installation of the separate Garden Test app, so physical frame rates remain unverified.

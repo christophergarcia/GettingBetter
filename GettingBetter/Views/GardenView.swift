@@ -92,6 +92,8 @@ struct GardenView: View {
         .paperNavBar { phase in viewport.scrolling = phase.isScrolling }
         .navigationTitle(L("My garden"))
         .navigationBarTitleDisplayMode(.inline)
+        // A collapsing bar changes the available height and reframes the 3D garden mid-scroll.
+        .fixedNavigationBar()
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if type.isAccessibilitySize {

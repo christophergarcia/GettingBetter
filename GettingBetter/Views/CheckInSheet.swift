@@ -151,21 +151,6 @@ struct Rating: View {
     }
 }
 
-private extension View {
-    @ViewBuilder func fixedCheckInToolbar() -> some View {
-        // Keep the scroll viewport stable and Save reachable on compact displays.
-        #if compiler(>=6.4)
-            if #available(iOS 27, *) {
-                toolbarMinimizationBehavior(.never, for: .navigationBar)
-            } else {
-                self
-            }
-        #else
-            self
-        #endif
-    }
-}
-
 struct CheckInSheet: View {
     @Environment(Journal.self) private var journal
     @Environment(\.dismiss) private var dismiss
@@ -214,7 +199,7 @@ struct CheckInSheet: View {
             .paperNavBar()
             .navigationTitle(L("Check in"))
             .navigationBarTitleDisplayMode(.inline)
-            .fixedCheckInToolbar()
+            .fixedNavigationBar()
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {

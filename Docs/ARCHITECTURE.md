@@ -32,12 +32,15 @@ The Release UI suite measures scroll and deceleration intervals and app CPU time
 ```sh
 xcodebuild -scheme GettingBetter -configuration Release \
   -destination 'platform=iOS Simulator,id=DEVICE_ID' -parallel-testing-enabled NO test \
+  -only-testing:GardenUITests/GardenTests/testGardenSizeWithoutKeepsakes \
   -only-testing:GardenUITests/GardenTests/testGardenScrolling \
   -only-testing:GardenUITests/GardenTests/testPlanScrolling \
   -only-testing:GardenUITests/GardenTests/testCheckInScrolling \
   -only-testing:GardenUITests/GardenTests/testLongJournalNavigation \
   -only-testing:GardenUITests/GardenTests/testDedicationOnlyAtBottom
 ```
+
+Run `testGardenSizeWithoutKeepsakes` on the iPhone Duo primary display on iOS 27. With Check-in as the last action, minimizing the navigation bar used to resize the garden during a swipe. The standard iPhone 17 simulator kept the same height even before the fix.
 
 Use the same simulator, runtime and build configuration on both revisions. Compare CPU per swipe pair in the test reports and check that the gestures cover a similar distance. The scroll signpost measures elapsed time. Use Instruments on a physical device for actual animation hitches and display cadence.
 

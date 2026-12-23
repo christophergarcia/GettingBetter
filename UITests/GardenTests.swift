@@ -100,6 +100,24 @@ final class GardenTests: XCTestCase {
         return app
     }
 
+    @MainActor func testGardenSizeWithoutKeepsakes() {
+        let app = XCUIApplication()
+        // Leave Check-in as the last action so both ends of the scroll are visible.
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "370"
+        app.launch()
+        let garden = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Cottage garden'")).firstMatch
+        XCTAssertTrue(garden.waitForExistence(timeout: 10))
+        let initial = garden.frame
+        XCTAssertGreaterThan(initial.height, 0)
+        app.swipeUp(velocity: .fast)
+        XCTAssertEqual(garden.frame.height, initial.height, accuracy: 1, "Scrolling resized the garden")
+        XCTAssertTrue(app.buttons["checkIn"].isHittable)
+        app.swipeDown(velocity: .fast)
+        XCTAssertEqual(garden.frame.height, initial.height, accuracy: 1)
+        XCTAssertTrue(app.buttons["water"].isHittable)
+    }
+
     @MainActor func testGardenScrolling() {
         let app = largeGarden()
         measureScrolling(app)
