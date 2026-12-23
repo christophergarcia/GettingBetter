@@ -42,6 +42,7 @@ struct Settings: View {
 
 struct Relax: View {
     @Environment(Journal.self) private var journal
+    @Environment(\.holiday) private var holiday
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @State private var playing = false
@@ -49,10 +50,7 @@ struct Relax: View {
 
     var body: some View {
         let land = Landscape(journal, now: now)
-        let displayed =
-            journal.data.discreet
-            ? Landscape(season: land.season, night: land.night, drizzle: land.drizzle)
-            : land
+        let displayed = land.displayed(for: holiday, discreet: journal.data.discreet)
         let ambience = GardenAmbience(
             season: displayed.season, night: displayed.night, drizzle: displayed.drizzle)
         ZStack(alignment: .top) {

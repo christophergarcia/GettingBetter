@@ -4234,6 +4234,23 @@
         }
       }
     },
+    "Snowman": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snowman"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muñeco de nieve"
+          }
+        }
+      }
+    },
     "Social Media / Screens": {
       "extractionState": "manual",
       "localizations": {
@@ -4927,6 +4944,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tulipanes"
+          }
+        }
+      }
+    },
+    "Turkey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turkey"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pavo"
           }
         }
       }

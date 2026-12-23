@@ -18,6 +18,8 @@ This app supports reflection. It does not provide diagnosis, treatment or emerge
 
 ### What’s new
 
+Tap the turkey during U.S. Thanksgiving week or visit the snowman as snow falls during Christmas week. Times now use AM and PM throughout the app, including reminders and check-in history.
+
 The garden now stays the same size as you scroll up and down, even when you have no keepsakes.
 
 Explore a 3D garden, choose your tracking style and revisit new celebrations. Check in more than once a day. Try a grounding exercise or write to your future self. The new journal imports earlier history and converts earned accessories into garden discoveries. During holiday weeks, the colors change and the garden wears a little party, witch, turkey or Santa hat. Turning the garden and scrolling are smoother, even with years of check-ins and photos.
@@ -38,6 +40,8 @@ Esta app apoya la reflexión. No ofrece diagnóstico, tratamiento ni atención d
 
 ### Novedades
 
+Toca el pavo durante la semana de Acción de Gracias en Estados Unidos o visita al muñeco de nieve mientras nieva en la semana de Navidad. Ahora las horas se muestran en formato de 12 horas con a. m. y p. m., incluso en los recordatorios y el historial de registros.
+
 El jardín ahora mantiene su tamaño al desplazarte hacia arriba y hacia abajo, incluso si no tienes recuerdos.
 
 Explora un jardín en 3D, elige cómo seguir tu progreso y vuelve a celebrar tus logros. Registra varios momentos al día. Prueba un ejercicio sensorial o escribe a tu yo del futuro. El diario importa tu historial anterior y convierte los accesorios que ganaste en descubrimientos del jardín. En las semanas festivas cambian los colores y el jardín se pone un gorrito de fiesta, de bruja, de pavo o de Santa Claus. Girar el jardín y desplazarte por la app es más fluido, incluso con años de registros y fotos.
@@ -46,12 +50,12 @@ Explora un jardín en 3D, elige cómo seguir tu progreso y vuelve a celebrar tus
 
 Simulator captures use synthetic histories. Use these as drafts and confirm dimensions, titles, localizations and device classes at release.
 
-1. [One year in the garden](../Screenshots/garden.png)
+1. [Christmas in the garden after one year](../Screenshots/garden.png)
 2. [Check in at your own pace](../Screenshots/check.png)
 3. [Reach support](../Screenshots/support.png)
 4. [Choose a practice](../Screenshots/tools.png)
-5. [Spanish anniversary garden](../Screenshots/anniversary-es.png)
-6. [Duo preview in Spanish](../Screenshots/garden-es.png)
+5. [Christmas at the anniversary grove in Spanish](../Screenshots/anniversary-es.png)
+6. [Thanksgiving on the Duo in Spanish](../Screenshots/garden-es.png)
 
 ## Before distribution
 

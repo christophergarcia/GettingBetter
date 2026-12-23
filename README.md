@@ -3,14 +3,14 @@
 A free, open-source recovery companion for iPhone. Start with a seed or enter a date from your past. Over time a cottage garden comes to life with wildflowers, birds, a pond and a flowering tree. The garden keeps what you’ve grown through setbacks and time away.
 
 <p align="center">
-<img src="Screenshots/garden.png" width="30%" alt="Bluebird on the cottage roof, a rabbit and a blossom tree after a year">
+<img src="Screenshots/garden.png" width="30%" alt="Snowman and blossom tree beside a snowy cottage with a bluebird on its roof">
 <img src="Screenshots/check.png" width="30%" alt="Skippable check-in with mood and influences">
 <img src="Screenshots/support.png" width="30%" alt="Immediate support with crisis resources and grounding">
 </p>
 
 ## Explore the four tabs
 
-- **Garden** — Turn the island, zoom in, water your plants or take a quiet break. Tap a tree to shake loose leaves or petals, or tap the rabbit for one of four reactions. The bluebird, pond and cottage respond to taps too. Open the collection without gestures. Tap the milestone below your journey to revisit a celebration or preview an anonymous card.
+- **Garden** — Turn the island, zoom in, water your plants or take a quiet break. Tap a tree to shake loose leaves or petals, or tap the rabbit for one of four reactions. A turkey takes the rabbit’s place during U.S. Thanksgiving week. During Christmas week, a snowman visits and snow falls around the cottage. Tap the visitors to discover a wing flap or a wave. The bluebird, pond and cottage respond to taps too. Open the collection without gestures. Tap the milestone below your journey to revisit a celebration or preview an anonymous card.
 - **Journey** — Choose consecutive time, cumulative time or a streak-free approach for each goal. Remember a personal victory. Explore the check-in calendar, chart and comparisons.
 - **Tools** — Try twelve optional practices, including breathing, grounding, urge surfing and a letter to your future self.
 - **My Plan** — Keep reasons, private memories, a remembrance tree, coping responses and trusted contacts close by.

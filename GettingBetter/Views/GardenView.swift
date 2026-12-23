@@ -158,10 +158,7 @@ struct GardenView: View {
     }
 
     private func scene(_ land: Landscape) -> some View {
-        let displayed =
-            journal.data.discreet
-            ? Landscape(season: land.season, night: land.night, drizzle: land.drizzle)
-            : land
+        let displayed = land.displayed(for: holiday, discreet: journal.data.discreet)
         let cottage = CottageScene(
             land: displayed,
             water: journal.data.waterCount,
@@ -185,7 +182,8 @@ struct GardenView: View {
         }
         return GardenScene(viewport: viewport, scene: cottage)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L("Cottage garden") + " · " + L(Growth.labels[displayed.stage]))
+        .accessibilityLabel(
+            L("Cottage garden") + " · " + L(Growth.labels[displayed.stage]) + " · " + L(holiday.visitor.rawValue))
         .overlay(alignment: .bottomTrailing) {
             let layout = type.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 6))
@@ -636,10 +634,11 @@ private enum TurkeyHat {
 }
 
 struct Discoveries: View {
+    @Environment(\.holiday) private var holiday
     var land: Landscape
     var items: [String] {
         var names = Array(Growth.labels.prefix(land.stage + 1))
-        names.append(contentsOf: ["Cottage", "Rabbit", "Fireflies"])
+        names.append(contentsOf: ["Cottage", holiday.visitor.rawValue, "Fireflies"])
         if land.stage >= 7 { names.append("Bluebird") }
         for item in journal.data.discoveries where !names.contains(item) { names.append(item) }
         return names

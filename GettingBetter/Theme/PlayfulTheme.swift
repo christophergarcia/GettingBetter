@@ -16,6 +16,18 @@ extension Color {
 enum Holiday: String {
     case ordinary, christmas, newYear, halloween, thanksgiving
 
+    enum Visitor: String {
+        case rabbit = "Rabbit", snowman = "Snowman", turkey = "Turkey"
+    }
+
+    var visitor: Visitor {
+        switch self {
+        case .christmas: .snowman
+        case .thanksgiving: .turkey
+        case .ordinary, .newYear, .halloween: .rabbit
+        }
+    }
+
     static func week(containing date: Date, calendar local: Calendar = .current) -> Holiday {
         // Gregorian holiday dates, with the user's time zone and first day of the week.
         var calendar = Calendar(identifier: .gregorian)
@@ -65,9 +77,31 @@ enum Holiday: String {
     }
 }
 
+struct AppClock: Equatable {
+    let locale: Locale
+    let time: Date.FormatStyle
+    let dateAndTime: Date.FormatStyle
+
+    init(locale: Locale) {
+        var components = Locale.Components(locale: locale)
+        components.hourCycle = .oneToTwelve
+        self.locale = Locale(components: components)
+        time = Date.FormatStyle(date: .omitted, time: .shortened, locale: self.locale)
+        dateAndTime = Date.FormatStyle(date: .long, time: .shortened, locale: self.locale)
+    }
+
+    func reminderTime(hour: Int) -> String {
+        // A repeating reminder is a wall-clock hour. Keep it independent of dates and time zone changes.
+        var style = time
+        style.timeZone = .gmt
+        return Date(timeIntervalSinceReferenceDate: TimeInterval(hour * 3600)).formatted(style)
+    }
+}
+
 #if canImport(UIKit)
     extension EnvironmentValues {
         @Entry var holiday = Holiday.ordinary
+        var appClock: AppClock { AppClock(locale: locale) }
     }
 
     struct HolidayTheme: ViewModifier {

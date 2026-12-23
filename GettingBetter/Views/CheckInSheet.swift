@@ -283,6 +283,7 @@ struct CheckInSheet: View {
 }
 
 struct History: View {
+    @Environment(\.appClock) private var clock
     private struct Input: Equatable {
         let revision: UUID
         let calendar: Calendar
@@ -361,7 +362,7 @@ struct History: View {
                     let tags = ((e.emotions ?? []) + e.haltFlags.map(\.rawValue)).map(L).joined(separator: ", ")
                     VStack(alignment: .leading, spacing: 6) {
                         // A plain string avoids the slow first use of Text's own date formatting mid-scroll.
-                        Text(e.date.formatted(date: .omitted, time: .shortened)).font(.headline)
+                        Text(e.date.formatted(clock.time)).font(.headline)
                         if let m = e.mood { Text(L(m.label)) }
                         if let level = e.urgeLevel { Text(L("Urge intensity") + " · " + level.formatted()) }
                         if !tags.isEmpty { Text(tags) }

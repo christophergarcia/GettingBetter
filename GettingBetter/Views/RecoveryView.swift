@@ -34,6 +34,7 @@ struct Journey: View {
 }
 
 struct GoalEditor: View {
+    @Environment(\.appClock) private var clock
     @Environment(Journal.self) private var journal
     @Environment(\.dismiss) private var dismiss
     @State var goal: RecoveryGoal
@@ -73,6 +74,7 @@ struct GoalEditor: View {
                     DatePicker(
                         L("Start"), selection: $goal.startDate, in: ...max(Date(), goal.startDate),
                         displayedComponents: goal.includesTime ? [.date, .hourAndMinute] : [.date])
+                    .environment(\.locale, clock.locale)
                     Toggle(L("Include time"), isOn: $goal.includesTime)
                     TextField(L("Private note"), text: $goal.note, axis: .vertical)
                 } footer: {
@@ -117,6 +119,7 @@ struct GoalEditor: View {
 }
 
 struct GoalDetails: View {
+    @Environment(\.appClock) private var clock
     var id: UUID
     @Environment(Journal.self) private var journal
     @Environment(\.dismiss) private var dismiss
@@ -148,7 +151,8 @@ struct GoalDetails: View {
             List {
                 Section(L(goal.tracking.rawValue)) {
                     Text(goal.duration(Date())).font(.title.bold())
-                    Text(goal.startDate.formatted(date: .long, time: goal.includesTime ? .shortened : .omitted))
+                    Text(goal.includesTime ? goal.startDate.formatted(clock.dateAndTime)
+                        : goal.startDate.formatted(date: .long, time: .omitted))
                     if !goal.note.isEmpty { Text(goal.note) }
                     if goal.tracking != .gentle {
                         LabeledContent(L("Days saved from earlier runs"), value: goal.bankedDays.formatted())
@@ -164,6 +168,7 @@ struct GoalDetails: View {
                 Section(L("Personal milestones")) {
                     TextField(L("An action, victory or memory"), text: $text, axis: .vertical)
                     DatePicker(L("Date"), selection: $date, in: ...max(Date(), date))
+                        .environment(\.locale, clock.locale)
                     Button(L("Remember this")) {
                         var updated = goal
                         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)

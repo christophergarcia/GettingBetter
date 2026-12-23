@@ -520,6 +520,11 @@ func verifyHolidayWeeks() {
     calendar.timeZone = TimeZone(identifier: "Pacific/Auckland")!
     checkWeek(.christmas, starting: 2023, 12, 25, after: .newYear)
     checkWeek(.newYear, starting: 2024, 1, 1, before: .christmas)
+    precondition(Holiday.christmas.visitor == .snowman)
+    precondition(Holiday.thanksgiving.visitor == .turkey)
+    for holiday in [Holiday.ordinary, .halloween, .newYear] {
+        precondition(holiday.visitor == .rabbit)
+    }
     print("Holiday week boundaries, Thanksgiving, daylight saving and year rollover passed")
 }
 verifyHolidayWeeks()
@@ -548,3 +553,16 @@ func verifyHolidayContrast() {
     print("Holiday accent contrast passed in light and dark appearances")
 }
 verifyHolidayContrast()
+
+func verifyClock() {
+    for id in ["en_US@hours=h23", "es_ES"] {
+        let clock = AppClock(locale: Locale(identifier: id))
+        precondition(clock.locale.hourCycle == .oneToTwelve)
+        for (hour, expected) in [(0, "12:00am"), (10, "10:00am"), (12, "12:00pm"), (19, "7:00pm")] {
+            let label = clock.reminderTime(hour: hour).lowercased().filter { !$0.isWhitespace && $0 != "." }
+            precondition(label == expected, "\(id) formatted \(hour) as \(label)")
+        }
+    }
+    print("12-hour time, including midnight and noon, passed in English and Spanish")
+}
+verifyClock()

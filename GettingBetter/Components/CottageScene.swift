@@ -8,9 +8,18 @@ struct Landscape: Equatable {
     var season = (Calendar.current.component(.month, from: Date()) % 12) / 3
     var night = !(7...18).contains(Calendar.current.component(.hour, from: Date()))
     var drizzle = Calendar.current.component(.day, from: Date()).isMultiple(of: 4)
+    var holiday = Holiday.ordinary
     var plots: [String] = []
     var ornaments: [String] = []
     var enrichment = 0
+
+    func displayed(for holiday: Holiday, discreet: Bool) -> Self {
+        var result = discreet ? Landscape(season: season, night: night, drizzle: drizzle) : self
+        result.holiday = holiday
+        // Christmas snow replaces the scheduled rain in both the scene and Relax audio.
+        if holiday == .christmas { result.drizzle = false }
+        return result
+    }
 }
 
 // Only this small wrapper observes scroll state. Recomputing the whole garden
@@ -341,6 +350,7 @@ private struct Placement {
 @MainActor final class Diorama: ARView {
     private let world = AnchorEntity(world: .zero)
     private let island = Entity()
+    private let weather = Entity()
     private let camera = PerspectiveCamera()
     private let light = DirectionalLight()
     private var materials: [Int: SimpleMaterial] = [:]
@@ -385,9 +395,8 @@ private struct Placement {
             .disableAREnvironmentLighting,
         ]
         scene.addAnchor(world)
-        for entity in [island, camera, light] { world.addChild(entity) }
+        for entity in [island, weather, camera, light] { world.addChild(entity) }
         camera.camera.fieldOfViewInDegrees = 36
-        light.light.color = UIColor(red: 1, green: 0.90, blue: 0.78, alpha: 1)
         light.look(at: .zero, from: [-4, 8, 5], relativeTo: world)
         light.shadow = DirectionalLightComponent.Shadow(maximumDistance: 18, depthBias: 1)
         rotationPan.addTarget(self, action: #selector(drag))
@@ -610,29 +619,36 @@ private struct Placement {
         stopReactions()
         reactions.removeAll()
         island.children.removeAll()
+        weather.children.removeAll()
         motions.removeAll()
         objects.removeAll()
         drops.removeAll()
         accentFlowers.removeAll()
         showerStart = nil
+        let snowy = l.holiday == .christmas
+        light.light.color = snowy ? UIColor(rgb: 0xEFF6FF) : UIColor(red: 1, green: 0.90, blue: 0.78, alpha: 1)
         light.light.intensity = l.night ? 480 : 1650
         environment.lighting.intensityExponent = l.night ? -1.35 : -0.18
-        environment.background = .color(UIColor(rgb: l.night ? 0x223659 : (l.drizzle ? 0xBFD9DA : 0xBCE7EF)))
-        let grass = [0x9DBE96, 0xA5D960, 0x94CF55, 0xC7BE53][min(3, max(0, l.season))]
+        let sky = snowy ? 0x9EBEDC : (l.drizzle ? 0xBFD9DA : 0xBCE7EF)
+        environment.background = .color(UIColor(rgb: l.night ? 0x223659 : sky))
+        let ground = snowy ? 0xDFEFFB : [0x9DBE96, 0xA5D960, 0x94CF55, 0xC7BE53][min(3, max(0, l.season))]
         part(island, 0x955638, [0, -0.52, 0], [6.1, 0.96, 5.6])
         part(island, 0xD09257, [0, -0.31, 0], [6.44, 0.64, 5.95])
-        part(island, grass, [0, -0.13, 0], [6.52, 0.5, 6.08])
+        part(island, ground, [0, -0.13, 0], [6.52, 0.5, 6.08])
         for i in 0..<22 {
             let a = Float(i) * 0.2856
-            part(island, i % 2 == 0 ? 0x669F56 : grass, [3 * cos(a), -0.14, 2.78 * sin(a)], [0.56, 0.36, 0.55])
+            let edge = i.isMultiple(of: 2) ? (snowy ? 0xF5FCFF : 0x669F56) : ground
+            part(island, edge, [3 * cos(a), -0.14, 2.78 * sin(a)], [0.56, 0.36, 0.55])
         }
         for i in 0..<13 {
             let a = Float(i) * 0.24
             let x = cos(a) * 2.49
             let z = -sin(a) * 2.16
-            part(island, i % 2 == 0 ? 0x559957 : 0x7BB74A, [x, 0.19, z], [0.85, 0.83, 0.84])
+            let hedge = snowy ? 0x408569 : (i.isMultiple(of: 2) ? 0x559957 : 0x7BB74A)
+            part(island, hedge, [x, 0.19, z], [0.85, 0.83, 0.84])
+            if snowy { part(island, 0xEFFAFF, [x, 0.508, z], [0.65, 0.261, 0.66]) }
         }
-        cottage(hasBluebird: l.stage >= 7)
+        cottage(hasBluebird: l.stage >= 7, snowy: snowy)
         for i in 0..<9 {
             let x = Float(i) * 0.45 - 1.8
             part(island, 0xFFE1B2, [x, 0.39, -1.88], [0.16, 0.8, 0.15], box: true)
@@ -745,42 +761,147 @@ private struct Placement {
         }
     }
 
-    private enum BunnyEmote: CaseIterable { case hops, twirl, curious, heart }
+    private enum VisitorEmote: CaseIterable { case hops, twirl, curious, heart }
 
-    private func rabbit() {
-        let bunny = group("Rabbit", [0.39, 0.09, 1.57], [0.6, 0.91, 0.58])
-        let pose = Entity()
-        bunny.addChild(pose)
-        part(pose, 0xFFFAE6, [0, 0.21, 0], [0.43, 0.47, 0.43])
+    // Ears, twigs and wings have the same two pivots. Only the moving parts need separate meshes.
+    @MainActor private struct VisitorModel {
+        let body = Entity()
         let head = Entity()
-        pose.addChild(head)
+        let left = Entity()
+        let right = Entity()
+        var sides: [(Float, Entity)] { [(-1, left), (1, right)] }
+    }
+
+    private func rabbit(_ model: VisitorModel) {
+        part(model.body, 0xFFFAE6, [0, 0.21, 0], [0.43, 0.47, 0.43])
+        let head = model.head
         head.position.y = 0.43
         part(head, 0xFFFAE6, [0, 0, 0.071], [0.48, 0.38, 0.4])
-        var ears: [Entity] = []
-        var eyes: [Entity] = []
-        for a: Float in [-1, 1] {
-            let ear = Entity()
+        for (a, ear) in model.sides {
             head.addChild(ear)
             ear.position = [0.09 * a, 0.13, 0]
             part(ear, 0xFFF6E1, [0.023 * a, 0.13, 0], [0.14, 0.41, 0.15], tilt: -a * 0.18)
             part(ear, 0xF89691, [0.023 * a, 0.13, 0.052], [0.074, 0.34, 0.084], tilt: -a * 0.18)
-            ears.append(ear)
-            eyes.append(piece(head, 0x412821, [0.096 * a, 0.03, 0.26], [0.056, 0.064, 0.05]))
         }
         part(head, 0xFF888D, [0, -0.02, 0.28], [0.055, 0.04, 0.03])
-        motions.append { t in bunny.position.y = 0.09 + 0.24 * max(0, sin(t * 2.3) - 0.46) }
+    }
+
+    private func snowman(_ model: VisitorModel) {
+        let body = model.body, head = model.head
+        let snow = 0xF2FAFF, coal = 0x282437, pine = 0x008669
+        part(body, snow, [0, 0.25, 0], [0.62, 0.57, 0.59])
+        part(body, coal, [0, 0.36, 0.275], [0.071, 0.071, 0.055])
+        part(body, coal, [0, 0.22, 0.29], [0.071, 0.071, 0.055])
+        part(body, pine, [0, 0.486, 0], [0.56, 0.145, 0.55])
+        part(body, pine, [-0.15, 0.37, 0.231], [0.119, 0.29, 0.086], box: true, tilt: -0.26)
+        part(body, 0xFFC341, [-0.175, 0.29, 0.236], [0.122, 0.043, 0.094], box: true, tilt: -0.26)
+        head.position = [0, 0.68, 0.016]
+        head.orientation = simd_quatf(angle: -0.29, axis: [1, 0, 0])
+        part(head, snow, .zero, [0.51, 0.47, 0.49])
+        // A red knit cap, snowy brim and a pom-pom leaning to one side.
+        part(head, 0xD91E36, [0.022, 0.219, 0], [0.49, 0.347, 0.47], tilt: -0.17)
+        part(head, 0xFFFCF1, [0, 0.15, 0], [0.55, 0.12, 0.52], tilt: -0.10)
+        part(head, 0xFFFCF1, [0.132, 0.377, 0], [0.171, 0.171, 0.171])
+        part(head, 0xFF7814, [0.016, -0.014, 0.29], [0.105, 0.101, 0.19])
+        part(head, 0xFF8C10, [0.044, -0.012, 0.365], [0.061, 0.057, 0.118])
+        for (side, arm) in model.sides {
+            part(head, 0xFF9295, [0.155 * side, -0.028, 0.19], [0.076, 0.048, 0.033])
+            body.addChild(arm)
+            arm.position = [0.22 * side, 0.34, 0]
+            part(arm, 0x723D26, [0.118 * side, 0.083, 0], [0.34, 0.049, 0.048], box: true, tilt: side * 0.62)
+            part(arm, 0x723D26, [0.168 * side, 0.169, 0], [0.045, 0.127, 0.044], box: true, tilt: -side * 0.17)
+        }
+        for i in -2...2 {
+            let x = Float(i)
+            part(head, coal, [0.045 * x, -0.11 + 0.009 * x * x, 0.216 - 0.002 * x * x], [0.033, 0.033, 0.03])
+        }
+    }
+
+    private func turkey(_ model: VisitorModel) {
+        let body = model.body, head = model.head
+        // Each feather and its contrasting tip are baked into the same mesh as the body.
+        let colors = [0xB4262D, 0xEB5819, 0xA12B22, 0xE6531B]
+        for i in -3...3 {
+            let angle = Float(i) * 0.435
+            let axis: Point3 = [sin(angle), cos(angle), 0]
+            let root: Point3 = [0, 0.25, -0.185 - 0.016 * Float(abs(i))]
+            part(body, colors[abs(i)], root + axis * 0.375, [0.292, 0.72, 0.148], tilt: -angle)
+            part(body, 0xFFB91F, root + axis * 0.57 + [0, 0, 0.04], [0.217, 0.236, 0.094], tilt: -angle)
+        }
+        part(body, 0x80412B, [0, 0.323, 0.033], [0.63, 0.56, 0.58])
+        part(body, 0xC67438, [0, 0.31, 0.19], [0.48, 0.45, 0.34])
+        for (side, wing) in model.sides {
+            part(body, 0xFF941A, [0.117 * side, 0.055, 0.165], [0.17, 0.094, 0.229])
+            body.addChild(wing)
+            wing.position = [0.245 * side, 0.422, 0.094]
+            part(wing, 0x693025, [0.044 * side, -0.105, 0], [0.201, 0.38, 0.283], tilt: side * 0.41)
+            part(wing, 0xA35728, [0.067 * side, -0.12, 0.085], [0.115, 0.246, 0.146], tilt: side * 0.41)
+        }
+        head.position = [0, 0.604, 0.21]
+        head.orientation = simd_quatf(angle: -0.30, axis: [1, 0, 0])
+        part(head, 0x9B4D2E, .zero, [0.46, 0.434, 0.425])
+        part(head, 0xEF2635, [0.058, -0.123, 0.213], [0.105, 0.228, 0.104], tilt: 0.24)
+        part(head, 0xFFBC16, [0, -0.022, 0.23], [0.188, 0.117, 0.172])
+        motions.append { t in
+            let bob = sin(3 * t)
+            head.position = [0, 0.604 + 0.025 * bob, 0.21 - 0.026 * bob]
+        }
+    }
+
+    private func visitor(_ kind: Holiday.Visitor) {
+        let size: Point3
+        let eye: Point3
+        let liftAngle: Float
+        var extraShapes: [ShapeResource] = []
+        let model = VisitorModel()
+        let pose = model.body, head = model.head
+        pose.addChild(head)
+        switch kind {
+        case .rabbit:
+            size = [0.6, 0.91, 0.58]
+            eye = [0.096, 0.03, 0.26]
+            liftAngle = 0.42
+            rabbit(model)
+        case .snowman:
+            size = [0.70, 1.12, 0.63]
+            eye = [0.096, 0.04, 0.221]
+            liftAngle = -0.35
+            extraShapes = [
+                ShapeResource.generateBox(size: [0.98, 0.26, 0.14]).offsetBy(translation: [0, 0.46, 0])
+            ]
+            snowman(model)
+        case .turkey:
+            size = [0.78, 0.97, 0.72]
+            eye = [0.099, 0.041, 0.192]
+            liftAngle = -0.82
+            // Keep the fan tappable without covering the seed bed or the bridge in front of it.
+            extraShapes = [
+                ShapeResource.generateBox(size: [1.4, 0.51, 0.15]).offsetBy(translation: [0, 0.61, -0.21])
+            ]
+            turkey(model)
+        }
+        let visitor = group(kind.rawValue, [0.39, 0.09, 1.57], size, extraShapes: extraShapes)
+        visitor.addChild(pose)
+        if kind == .rabbit {
+            motions.append { t in visitor.position.y = 0.09 + 0.24 * max(0, sin(t * 2.3) - 0.46) }
+        }
+        let eyeColor = kind == .turkey ? 0x1B1220 : 0x412821
+        let eyes = model.sides.map { side, _ in
+            piece(head, eyeColor, [side * eye.x, eye.y, eye.z], [0.056, 0.064, 0.05])
+        }
+        let restingHead = head.orientation
 
         let heart = Entity()
-        bunny.addChild(heart)
+        visitor.addChild(heart)
         heart.components.set(BillboardComponent())
         for a: Float in [-1, 1] {
             part(heart, 0xFA446E, [0.065 * a, 0, 0], [0.21, 0.34, 0.12], tilt: -a * 0.65)
         }
         heart.isEnabled = false
 
-        var lastEmote: BunnyEmote?
-        reactions[bunny] = { _ in
-            let emote = BunnyEmote.allCases.filter { $0 != lastEmote }.randomElement() ?? .hops
+        var lastEmote: VisitorEmote?
+        reactions[visitor] = { _ in
+            let emote = VisitorEmote.allCases.filter { $0 != lastEmote }.randomElement() ?? .hops
             lastEmote = emote
             return Reaction(duration: 1.3) { p in
                 let up = max(0, sin(p * .pi))
@@ -794,24 +915,24 @@ private struct Placement {
                     let turn = 2 * .pi * p * p * (3 - 2 * p)
                     pose.orientation = simd_quatf(angle: turn, axis: [0, 1, 0])
                 case .curious:
-                    head.orientation = simd_quatf(angle: 0.52 * up, axis: [0, 0, 1])
+                    head.orientation = simd_quatf(angle: 0.52 * up, axis: [0, 0, 1]) * restingHead
                     let flick = 0.42 * sin(6 * .pi * p)
-                    ears[0].orientation = simd_quatf(angle: up * (0.42 + flick), axis: [0, 0, 1])
-                    ears[1].orientation = simd_quatf(angle: up * (flick - 0.42), axis: [0, 0, 1])
+                    model.left.orientation = simd_quatf(angle: up * (liftAngle + flick), axis: [0, 0, 1])
+                    model.right.orientation = simd_quatf(angle: up * (flick - liftAngle), axis: [0, 0, 1])
                 case .heart:
                     for eye in eyes { eye.scale.y = 0.064 - 0.05 * min(1, up * 1.4) }
                     heart.isEnabled = up > 0
                     guard heart.isEnabled else { return }
-                    heart.position = [0.12 * sin(5 * p), 0.97 + 0.59 * p, 0.08]
+                    heart.position = [0.12 * sin(5 * p), size.y + 0.06 + 0.59 * p, 0.08]
                     heart.scale = .init(repeating: min(1, 2 * up))
                 }
             }
         }
     }
 
-    private func wildlife(_ s: Int) {
-        rabbit()
-        if s >= 4 {
+    private func wildlife(_ land: Landscape) {
+        visitor(land.holiday.visitor)
+        if land.stage >= 4 {
             for i in 0..<3 {
                 let bug = group("Butterflies", [-1.3, 1, 1.6], [0.4, 0.32, 0.4])
                 for a: Float in [-1, 1] {
@@ -988,7 +1109,7 @@ private struct Placement {
                     [0.27, 0.28, 0.27])
             }
         }
-        wildlife(s)
+        wildlife(l)
         for (i, id) in l.plots.prefix(6).enumerated() {
             let a = 0.68 + Float(i) * 0.36
             let e = group(id, [2.57 * cos(a), 0.01, 2.37 * sin(a)], [0.59, 0.73, 0.48])
@@ -1016,7 +1137,9 @@ private struct Placement {
             flower.isEnabled = i < l.enrichment
             accentFlowers.append(flower)
         }
-        if l.drizzle {
+        if l.holiday == .christmas {
+            snowfall()
+        } else if l.drizzle {
             for i in 0..<21 {
                 let a = Float(i) * 2.4
                 let rain = piece(island, 0xCBF8FF, [3.1 * cos(a), 2, 2.95 * sin(a)], [0.029, 0.18, 0.027])
@@ -1025,7 +1148,34 @@ private struct Placement {
         }
     }
 
-    private func cottage(hasBluebird: Bool) {
+    private func snowfall() {
+        // Six meshes at different depths drift past the island, independent of its rotation.
+        // Duplicate each band one period below itself so the wrap happens outside the camera.
+        let period: Float = 12
+        for i in 0..<6 {
+            let band = Entity()
+            weather.addChild(band)
+            let depth = Float(i) - 2.6
+            for j in 0..<14 {
+                let x = Float.random(in: -5.4...5.4)
+                let y = (Float(j) + Float.random(in: 0..<1)) * period / 14
+                let z = depth + Float.random(in: -0.25...0.25)
+                let diameter = Float.random(in: 0.036...0.079)
+                for height in [y, y - period] {
+                    part(band, 0xF9FDFF, [x, height, z], .init(repeating: diameter), unlit: true)
+                }
+            }
+            let phase = Float(i) * 2.4
+            let speed: Float = 0.66 + Float(i) * 0.085
+            motions.append { t in
+                let fall = (phase + t * speed).truncatingRemainder(dividingBy: period)
+                let drift = 0.21 * sin(phase + t * speed) + 0.13 * sin(t * 0.56)
+                band.position = [drift, period / 2 - fall, 0]
+            }
+        }
+    }
+
+    private func cottage(hasBluebird: Bool, snowy: Bool) {
         let home = group("Cottage", [0, 0.08, -0.69], [2.45, 2.48, 1.78])
         part(home, 0xFAD79B, [0, 0.76, 0], [2.27, 1.52, 1.74], box: true)
         part(home, 0xFFDFAB, [0, 1.39, 0], [1.57, 1.57, 1.67], box: true, tilt: .pi / 4)
@@ -1051,6 +1201,15 @@ private struct Placement {
                         [0.62, 0.19, 0.423], box: true, tilt: angle)
                 }
             }
+            if snowy {
+                let drifts: [Float] = [1.1, 0.79, 1.31, 1.14, 0.87, 1.23]
+                for (col, length) in drifts.enumerated() {
+                    let x = 0.035 + 0.38 * length
+                    part(
+                        home, 0xF3FBFF, [sign * x, 2.72 - 0.86 * x, Float(col) * 0.36 - 0.9],
+                        [length, 0.19, 0.52], tilt: angle)
+                }
+            }
             let x = sign * 0.74
             part(home, 0x824438, [x, 0.83, 0.89], [0.52, 0.61, 0.11], box: true)
             window(home, [x, 0.84, 0.95], [0.39, 0.47, 0.065])
@@ -1063,8 +1222,9 @@ private struct Placement {
         // The ridge caps and the bird's feet share one surface in cottage coordinates.
         let ridgeHeight: Float = 2.69
         for col in 0..<6 {
+            let color = snowy ? 0xF3FBFF : (col.isMultiple(of: 2) ? 0xDB5340 : 0xF06B42)
             part(
-                home, col.isMultiple(of: 2) ? 0xDB5340 : 0xF06B42,
+                home, color,
                 [0, ridgeHeight - 0.06, Float(col) * 0.36 - 0.9], [0.19, 0.12, 0.37], box: true)
         }
         if hasBluebird { bluebird(on: home, perch: [0, ridgeHeight, 0.18]) }

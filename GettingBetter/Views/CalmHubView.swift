@@ -29,6 +29,7 @@ struct Tools: View {
 }
 
 struct PracticeHistory: View {
+    @Environment(\.appClock) private var clock
     @Environment(Journal.self) private var journal
     var body: some View {
         List {
@@ -38,7 +39,7 @@ struct PracticeHistory: View {
                     Exercise(rawValue: session.techniqueRaw)?.guide.title
                     ?? (session.techniqueRaw == "grounding" ? "Sensory grounding" : "Guided breathing")
                 DisclosureGroup {
-                    Text(session.date.formatted(date: .omitted, time: .shortened))
+                    Text(session.date.formatted(clock.time))
                     Text(Duration.seconds(session.durationSeconds).formatted())
                     ForEach((session.reflections ?? []).indices, id: \.self) { index in
                         let note = session.reflections?[index] ?? ""

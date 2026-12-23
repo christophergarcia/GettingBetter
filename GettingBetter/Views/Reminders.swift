@@ -2,6 +2,9 @@ import SwiftUI
 import UserNotifications
 
 struct Reminders: View {
+    private static let checkInHour = 19
+    private static let encouragementHour = 10
+    @Environment(\.appClock) private var clock
     @AppStorage("daily") private var daily = false
     @AppStorage("kind") private var kind = false
     @AppStorage("milestones") private var milestones = false
@@ -11,8 +14,8 @@ struct Reminders: View {
     @MainActor private static var runningTask: Task<Bool, Never>?
     var body: some View {
         Section(L("Local reminders")) {
-            Toggle(L("Check in") + " · 19:00", isOn: $daily)
-            Toggle(L("Encouragement") + " · 10:00", isOn: $kind)
+            Toggle(L("Check in") + " · " + clock.reminderTime(hour: Self.checkInHour), isOn: $daily)
+            Toggle(L("Encouragement") + " · " + clock.reminderTime(hour: Self.encouragementHour), isOn: $kind)
             Toggle(L("Milestones"), isOn: $milestones)
             Text(L("Reminders use general wording. Your device may show the app name.")).font(.footnote)
             if failed { Text(L("Check notification permissions in Settings.")) }
@@ -58,11 +61,11 @@ struct Reminders: View {
             }
             if defaults.bool(forKey: "daily") {
                 try await send(
-                    "daily", "A moment for yourself?", DateComponents(hour: 19, minute: 0), repeats: true)
+                    "daily", "A moment for yourself?", DateComponents(hour: checkInHour, minute: 0), repeats: true)
             }
             if defaults.bool(forKey: "kind") {
                 try await send(
-                    "kind", "Small steps count, too.", DateComponents(hour: 10, minute: 0), repeats: true)
+                    "kind", "Small steps count, too.", DateComponents(hour: encouragementHour, minute: 0), repeats: true)
             }
             if defaults.bool(forKey: "milestones") {
                 let cal = Calendar.current

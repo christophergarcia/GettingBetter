@@ -61,6 +61,7 @@ final class GardenTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchEnvironment["GARDEN_TEST_DAYS"] = "240"
+        app.launchEnvironment["GARDEN_TEST_HOLIDAY"] = "ordinary"
         app.launch()
         let garden = app.descendants(matching: .any)
             .matching(NSPredicate(format: "label BEGINSWITH 'Cottage garden'")).firstMatch
@@ -79,6 +80,28 @@ final class GardenTests: XCTestCase {
         // Aim below the butterflies' flight path.
         pick("Rabbit", 0.015, 0.17)
         pick("Bird pond", 0.25, 0.16)
+    }
+
+    @MainActor func testHolidayVisitors() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        for (holiday, visitor) in [("christmas", "Snowman"), ("thanksgiving", "Turkey")] {
+            app.launchEnvironment = ["GARDEN_TEST_DAYS": "7", "GARDEN_TEST_HOLIDAY": holiday]
+            app.launch()
+            let garden = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "label BEGINSWITH 'Cottage garden'")).firstMatch
+            XCTAssertTrue(garden.waitForExistence(timeout: 8))
+            XCTAssertTrue(garden.label.contains(visitor))
+            let span = min(garden.frame.height, garden.frame.width / 0.87)
+            garden.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+                .withOffset(.init(dx: 0.015 * span, dy: 0.17 * span)).tap()
+            XCTAssertTrue(app.staticTexts[visitor].waitForExistence(timeout: 2))
+            attach(app, visitor)
+            app.buttons["Collection"].tap()
+            XCTAssertTrue(app.navigationBars["Collection"].waitForExistence(timeout: 5))
+            XCTAssertTrue(app.staticTexts[visitor].exists)
+            XCTAssertFalse(app.staticTexts["Rabbit"].exists)
+        }
     }
 
     @MainActor private func measureScrolling(_ app: XCUIApplication) {
@@ -322,6 +345,20 @@ final class GardenTests: XCTestCase {
         attach(app, "journey")
     }
 
+    @MainActor func testReminderTimes() {
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "370"
+        app.launchArguments = ["-AppleLocale", "en_US@hours=h23"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Settings"].waitForExistence(timeout: 6))
+        app.buttons["Settings"].tap()
+        for (title, time, period) in [("Check in", "7:00", "PM"), ("Encouragement", "10:00", "AM")] {
+            let label = NSPredicate(format: "label BEGINSWITH %@ AND label ENDSWITH %@", title + " · " + time, period)
+            XCTAssertTrue(app.switches.matching(label).firstMatch.waitForExistence(timeout: 4))
+        }
+        attach(app, "Reminder times")
+    }
+
     @MainActor func testDiscreetModeHidesDetailsAndCollection() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -451,7 +488,7 @@ final class GardenTests: XCTestCase {
     private var framesFile: String { NSTemporaryDirectory() + "garden-frames.json" }
 
     /// Launch with 24 years of growth, 3,000 check-ins, 300 practices and 120 keepsakes including 40 photos.
-    @MainActor private func timedGarden() -> XCUIApplication {
+    @MainActor private func timedGarden(holiday: String? = nil) -> XCUIApplication {
         continueAfterFailure = true
         let app = XCUIApplication()
         app.launchEnvironment = [
@@ -459,6 +496,7 @@ final class GardenTests: XCTestCase {
             // Save to a real file, so changes cost what they do on a phone.
             "GARDEN_TEST_ID": UUID().uuidString,
         ]
+        if let holiday { app.launchEnvironment["GARDEN_TEST_HOLIDAY"] = holiday }
         app.launch()
         XCTAssertTrue(app.buttons["water"].waitForExistence(timeout: 10))
         return app
@@ -518,13 +556,15 @@ final class GardenTests: XCTestCase {
     }
 
     @MainActor func testGardenStaysLightToDraw() throws {
-        _ = timedGarden()
-        // The shadow pass draws all of this a second time, on every frame.
-        let report = try frames("garden", "Fullest garden")
-        XCTAssertGreaterThan(report.models, 0)
-        XCTAssertGreaterThan(report.touched, 0)
-        XCTAssertLessThan(report.models, 150)
-        XCTAssertLessThan(report.triangles, 500_000)
+        for holiday in ["ordinary", "christmas", "thanksgiving"] {
+            _ = timedGarden(holiday: holiday)
+            // The shadow pass draws all of this a second time, on every frame.
+            let report = try frames("garden", "Fullest garden (\(holiday))")
+            XCTAssertGreaterThan(report.models, 0)
+            XCTAssertGreaterThan(report.touched, 0)
+            XCTAssertLessThan(report.models, 150)
+            XCTAssertLessThan(report.triangles, 500_000)
+        }
     }
 
     @MainActor func testTabsScrollAt120() throws {

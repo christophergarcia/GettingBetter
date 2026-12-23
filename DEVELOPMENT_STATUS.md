@@ -53,3 +53,11 @@ The optimized model and catalog checks passed. Median main-thread save time was 
 All eight Release performance tests passed together on rerun. Of 3,722 measured frames, three exceeded the budget on the first scroll of a list, one in the keepsake editor and two in Tools. Those were expected failures. The worst frame took 10.2 ms. No frames were late. Garden scrolling peaked at 4.0 ms across 359 frames.
 
 The local-only iPhone build updated in place from 1.2 (14) and launched successfully. The free developer profile’s app limit blocked installation of the separate Garden Test app, so physical frame rates remain unverified.
+
+## Release checks for 1.3 (16) • December 22, 2026
+
+The optimized model tests and both language catalogs passed, including 12-hour formatting at midnight and noon. Median main-thread save time was 0.021 ms for 3,000 check-ins and 40 photos. All 29 Release UI tests passed on the iPhone 17 simulator, including the eight performance tests. The Duo also passed the holiday visitor, reminder time, long-journal scrolling and no-keepsakes tests.
+
+The full garden stayed within budget with the rabbit, snowman and turkey. Christmas snowfall added six models and brought the scene to 100 models and 470,360 triangles. Garden scrolling peaked at 3.9 ms. Across 4,202 frames, the keepsake editor and Tools exceeded 8.3 ms on three first-scroll frames, with a peak of 8.8 ms. These were expected failures. No frames were late.
+
+The local-only iPhone app updated from 1.2.1 (15) in place and launched successfully. The free developer profile’s app limit blocked the separate Garden Test app, so the simulator measurements do not establish a physical frame rate.
