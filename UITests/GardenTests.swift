@@ -253,6 +253,13 @@ final class GardenTests: XCTestCase {
     }
 
     @MainActor private func measureScrolling(_ app: XCUIApplication) {
+        if ProcessInfo.processInfo.environment["GARDEN_SKIP_TIMING"] == "1" {
+            for _ in 0..<2 {
+                app.swipeUp(velocity: .fast)
+                app.swipeDown(velocity: .fast)
+            }
+            return
+        }
         let options = XCTMeasureOptions()
         options.iterationCount = 3
         measure(metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric, XCTCPUMetric(application: app)],

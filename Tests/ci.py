@@ -1,4 +1,4 @@
-"""Run one disjoint share of the Release UI suite on a GitHub-hosted Mac."""
+"""Run one share of the functional UI and accessibility tests, locally or on CI."""
 
 import json
 import os
@@ -10,10 +10,14 @@ import sys
 def select_tests(plan, shard, count):
     if plan["errors"] or not 1 <= shard <= count:
         raise ValueError(f"Invalid test plan or shard {shard}/{count}: {plan['errors']}")
-    tests = sorted(
+    all_tests = sorted(
         test["identifier"].removesuffix("()")
         for value in plan["values"] for test in value["enabledTests"]
     )
+    # Leave the benchmark and frame/scene workloads for the full release run.
+    tests = [name for name in all_tests if not name.endswith(
+        ("/testPerformanceBudgets", "/testGardenStaysLightToDraw", "At120")
+    )]
     if len(tests) < count or len(set(tests)) != len(tests):
         raise ValueError("Expected at least one distinct test per shard")
     return tests[shard - 1::count]
@@ -25,11 +29,13 @@ def main(shard, count):
     results = temp / "GettingBetter.xcresult"
     os.environ["TEST_RUNNER_GARDEN_FUZZ_SEED"] = os.environ["GARDEN_FUZZ_SEED"]
     os.environ["TEST_RUNNER_GARDEN_SKIP_TIMING"] = "1"
-    # The app's first build phase also runs all model and fuzz checks on every Mac.
+    device = os.environ.get("GARDEN_SIMULATOR_ID")
+    target = f"id={device}" if device else "name=iPhone 17 Pro,OS=latest"
     build = [
         "xcodebuild", "-scheme", "GettingBetter", "-configuration", "Release",
-        "-destination", "platform=iOS Simulator,name=iPhone 17 Pro,OS=latest",
-        "-parallel-testing-enabled", "NO", "-derivedDataPath", str(temp / "SimulatorBuild"),
+        "-destination", f"platform=iOS Simulator,{target}",
+        "-parallel-testing-enabled", "NO",
+        "-derivedDataPath", os.environ.get("REVIEW_DERIVED_DATA", str(temp / "SimulatorBuild")),
     ]
     subprocess.run(["xcodebuild", "-version"], check=True)
     subprocess.run([*build, "build-for-testing"], check=True)

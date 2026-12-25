@@ -217,7 +217,7 @@ def run(browser, url, options, width, height, theme):
     peak = round(max(heap) / (1024 ** 2), 2)
     print(f"Ready {ready}/2500 ms, sampled heap {peak}/32 MiB, "
           f"scrolls {scrolls}/500 ms", flush=True)
-    if not options.live and (ready > 2500 or peak > 32 or max(scrolls) > 500):
+    if not (options.live or options.push) and (ready > 2500 or peak > 32 or max(scrolls) > 500):
         raise AssertionError("Local performance budget exceeded")
     for logo in page.locator("header img, footer img").all():
         logo.evaluate("img => img.decode()")
@@ -237,7 +237,9 @@ if __name__ == "__main__":
         sys.exit("Run without -O to enable all assertions")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=20261224)
-    parser.add_argument("--live", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--live", action="store_true")
+    mode.add_argument("--push", action="store_true", help="Check UI and accessibility without enforcing local performance limits")
     args = parser.parse_args()
     with preview(args.live) as address, sync_playwright() as api:
         chrome = api.chromium.launch(channel="chrome")

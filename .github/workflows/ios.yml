@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2]
     env:
       GARDEN_FUZZ_SEED: "20261224"
     steps:
@@ -22,10 +22,10 @@ jobs:
         with:
           persist-credentials: false
       - name: Check models, fuzz cases and translations
-        if: matrix.shard == 3
-        run: Tests/run.sh
+        if: matrix.shard == 2
+        run: Tests/run.sh --push
       - name: Build for device without signing
-        if: matrix.shard == 3
+        if: matrix.shard == 2
         run: xcodebuild -scheme GettingBetter -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
       - name: Run Release simulator tests
         timeout-minutes: 35
@@ -38,3 +38,18 @@ jobs:
           path: ${{ runner.temp }}/GettingBetter.xcresult
           if-no-files-found: ignore
           retention-days: 7
+
+  website:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Check product page interactions and accessibility in Chrome
+        run: |
+          python -m pip install playwright==1.66.1 axe-playwright-python==0.1.10
+          python Tests/check_web.py --push --seed 20261224

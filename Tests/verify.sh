@@ -1,9 +1,15 @@
 #!/bin/bash
-# One fresh Release test build. Xcode runs the independent checks before app sources.
+# Run the full host suite once, independently of the quick build phase.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode.app/Contents/Developer ]]; then
     export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
+fi
+mode=--release
+if [[ "${1:-}" == --push ]]; then mode=--push; shift; fi
+if [[ $# -gt 1 || "${1:-}" == -* ]]; then
+    echo "Usage: $0 [--push] [simulator-udid]" >&2
+    exit 2
 fi
 device=${1:-}
 if [[ -z "$device" ]]; then
@@ -19,6 +25,11 @@ echo "Test results in $results"
 # Full local reviews always enforce the device-specific timing budgets.
 unset GARDEN_SKIP_TIMING TEST_RUNNER_GARDEN_SKIP_TIMING
 export GARDEN_FUZZ_SEED=${GARDEN_FUZZ_SEED:-20261224} TEST_RUNNER_GARDEN_FUZZ_SEED=${GARDEN_FUZZ_SEED:-20261224}
+Tests/run.sh "$mode"
+if [[ "$mode" == --push ]]; then
+    RUNNER_TEMP="$results" GARDEN_SIMULATOR_ID="$device" python3 Tests/ci.py 1 1
+    exit 0
+fi
 xcodebuild -scheme "GettingBetter" -configuration Release -destination "platform=iOS Simulator,id=$device" \
     -parallel-testing-enabled NO -derivedDataPath "${REVIEW_DERIVED_DATA:-$results/Build}" -resultBundlePath "$results/app.xcresult" \
     ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES test

@@ -372,6 +372,7 @@ verifyCalendarAndRestart()
 }
 try MainActor.assumeIsolated { try verifyPersistenceRecovery() }
 
+#if GARDEN_BENCHMARK
 @MainActor func verifySavesLeaveTheMainThreadFree() throws {
     let name = UUID().uuidString
     let dir = FileManager.default.temporaryDirectory.appending(path: name)
@@ -404,6 +405,7 @@ try MainActor.assumeIsolated { try verifyPersistenceRecovery() }
     print("Saves with 40 photos and 3,000 check-ins held the main thread for \(times[4])")
 }
 try MainActor.assumeIsolated { try verifySavesLeaveTheMainThreadFree() }
+#endif
 
 @MainActor func verifyBugFixes() throws {
     // 1. Archive counter clamping matches Archive.validate()'s UInt32 limit.
@@ -602,4 +604,6 @@ func verifyClock() {
 }
 verifyClock()
 
+#if GARDEN_FUZZ
 MainActor.assumeIsolated { runFuzzTests() }
+#endif

@@ -32,9 +32,20 @@ Getting Better offers self-guided support. It cannot diagnose, provide treatment
 
 ## Build and review
 
+### Test schedule
+
+| When | What runs | Local command |
+| --- | --- | --- |
+| Each app build, including rebuilds | Model, persistence and translation checks | `Tests/run.sh --quick` |
+| Local commit | No additional suite | |
+| Push or pull request | 100,040 seeded cases, app UI and accessibility, browser interactions and audits | `Tests/verify.sh --push && python Tests/check_web.py --push` |
+| Before shipping | All checks plus optimized save, startup, memory, scroll, frame, scene and browser performance budgets | `Tests/verify.sh && python Tests/check_web.py` |
+
+[GitHub Actions](.github/workflows/ios.yml) also builds the unsigned device target on push. The standalone host command `Tests/run.sh --push` omits the save benchmark. Running `Tests/run.sh` without options includes it.
+
 ### Full review
 
-Run [`Tests/verify.sh`](Tests/verify.sh) from the project root with a single iPhone Simulator booted. With multiple devices, pass the desired Simulator UDID as the first argument. The command runs the prebuild tests, builds for Release testing, runs the UI, accessibility and performance tests, then checks the metrics in the new Xcode result bundle. Tested with Xcode 27 and Python 3.
+Run [`Tests/verify.sh`](Tests/verify.sh) from the project root with a single iPhone Simulator booted. With multiple devices, pass the desired Simulator UDID as the first argument. The command runs the full host tests, builds for Release testing, runs the UI, accessibility and performance tests, then checks the metrics in the new Xcode result bundle. Tested with Xcode 27 and Python 3.
 
 The review opens a 370-day overview at standard and accessibility text sizes, checks the Check In target, and runs the scrolling workload against a 3,000-day garden. The rendering tests use an 8.3 ms frame budget. A list may record up to two expected overruns when creating the first offscreen rows. A missed frame or a repeat-scroll overrun still fails the list test. The scene complexity check limits models and triangles and logs timing separately. Use `GARDEN_FUZZ_SEED` to replay both logic and UI journeys.
 

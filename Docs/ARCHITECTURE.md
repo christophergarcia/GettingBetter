@@ -28,11 +28,11 @@ Choose an installed simulator and run UI tests in English. For screenshots set t
 
 ## Replaying randomized tests
 
-Every GettingBetter target build runs Tests/run.sh before Sources, including incremental builds. Xcode compiles a standalone optimized macOS harness so this check cannot trigger a recursive app build. The same script runs without Xcode's build system. It includes the existing model and translation checks, 100,000 randomized logic cases and 40 sequences of 25 journal operations in temporary storage.
+Each build runs `Tests/run.sh --quick` before Sources. The independent macOS harness compiles just the regular model checks and validates both translation catalogs. The optimized push suite adds 100,000 randomized logic cases and 40 sequences of 25 journal operations in temporary storage.
 
 Each pass prints a seed. Replay a model failure with the reported seed, for example
 
-    GARDEN_FUZZ_SEED=20261224 Tests/run.sh
+    GARDEN_FUZZ_SEED=20261224 Tests/run.sh --push
 
 The model tests exercise milestone boundaries in six time zones, restarts, reminders, Insights, counters and archive round trips. A subset of reminder cases combines tracking modes and duplicate goals, then checks that the merged schedule keeps the earliest 60 distinct dates from the individual schedules. The journal sequences compare edits, deletions and reloads against an independent list of goals. Test directories and record IDs stay unique on replay.
 
@@ -65,15 +65,15 @@ Use the same simulator, runtime and build configuration on both revisions. Compa
 
 ### GitHub Actions
 
-The [iOS workflow](../.github/workflows/ios.yml) runs on pushes and pull requests. Three Macs build the Release test bundle, each with the full model, localization and 100,040-case fuzz checks. One also checks the unsigned device build. [Tests/ci.py](../Tests/ci.py) sorts the tests discovered by Xcode and gives each runner every third test. Each runner checks that its result bundle contains the expected number of passes. Failed simulator bundles are available for seven days.
+The [iOS workflow](../.github/workflows/ios.yml) runs on pushes and pull requests. [Tests/ci.py](../Tests/ci.py) splits the functional UI and accessibility tests across two Macs. Each runner checks its count against the compiled test list. New tests join automatically unless named as a benchmark. One Mac also runs 100,040 seeded cases and builds for an unsigned device. A separate job checks the product page in Chrome. Failed simulator bundles are available for seven days.
 
-The shared Macs run the same navigation, accessibility audits, scrolling and scene checks with seed `20261224`. Their 30-second launch and 25-second swipe-pair limits include XCTest and virtual machine overhead. Use `GARDEN_FUZZ_SEED=20261224 Tests/verify.sh` on a local iPhone 17 Simulator for the stricter 8-second and 9-second limits, memory, scroll duration and frame checks.
+For a local replay use `Tests/verify.sh --push` and `python Tests/check_web.py --push`. Both use seed 20261224 by default. The push suite retains repeated gestures and checks their results. Before shipping, run both commands without `--push` to add the optimized journal save workload, startup and memory budgets, scroll measurements, scene complexity, frame times and browser performance checks. The local release command clears timing overrides.
 
 ### 120 frames a second
 
 120 fps leaves 8.3 ms for each frame. The tests ending in `At120` fail if the main thread needs longer while a screen scrolls or an animation plays, and `testGardenStaysLightToDraw` limits how much the garden draws. `testSpacesAt120` rotates and zooms the full retreat, checks its model and triangle limits, and measures first and repeated scrolling in Wilderness and Minimal. These checks run with the rest of the UI suite. Run them in Release, one at a time, with the Mac otherwise idle.
 
-`FrameBudget` moves the screen from inside the app, because XCUITest reads the whole screen on the main thread around each gesture and that costs more than the work being measured. It is only compiled for Simulator and for the iPhone test below. CI sets `TEST_RUNNER_GARDEN_SKIP_TIMING=1` to record frame times without enforcing an 8.3 ms frame limit on a shared machine. The app must still produce frames and stay within the scene complexity limits. The local verification script clears this setting.
+`FrameBudget` moves the screen from inside the app, because XCUITest reads the whole screen on the main thread around each gesture and that costs more than the work being measured. It is only compiled for Simulator and for the iPhone test below. Push checks exclude dedicated benchmarks. Set `TEST_RUNNER_GARDEN_SKIP_TIMING=1` for functional gestures without timing in individual test runs on a shared Mac.
 
 The first scroll of a List can take one or two frames of about 10 ms while SwiftUI creates its rows, even with plain text rows. The tests record that as an expected failure and hold every later scroll to 8.3 ms.
 

@@ -206,7 +206,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 164507AABABCC49681883602 /* Build configuration list for PBXNativeTarget "GettingBetter" */;
 			buildPhases = (
-				2F410BC99DB947BA8909D29C /* Test models and run seeded fuzz cases */,
+				2F410BC99DB947BA8909D29C /* Quick model and translation checks */,
 				9321D7087B103EEBE626391F /* Sources */,
 				EF509478986639DC9CE1C4CD /* Frameworks */,
 				FDB6FECA8E86E5622E1E8F6A /* Resources */,
@@ -272,15 +272,15 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		2F410BC99DB947BA8909D29C /* Test models and run seeded fuzz cases */ = {
+		2F410BC99DB947BA8909D29C /* Quick model and translation checks */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
 			files = ();
-			name = "Test models and run seeded fuzz cases";
+			name = "Quick model and translation checks";
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/bash;
-			shellScript = "exec \"$SRCROOT/Tests/run.sh\"\n";
+			shellScript = "exec \"$SRCROOT/Tests/run.sh\" --quick\n";
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
