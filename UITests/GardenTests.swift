@@ -495,7 +495,9 @@ final class GardenTests: XCTestCase {
         let fire = app.buttons["tendFire"]
         XCTAssertTrue(fire.waitForExistence(timeout: 6))
         fire.tap()
-        XCTAssertTrue(app.staticTexts["Fire tended"].waitForExistence(timeout: 2))
+        // The confirmation lasts two seconds. Sample it before XCTest's first delayed poll.
+        let confirmation = app.staticTexts["Fire tended"]
+        XCTAssertTrue(confirmation.exists || confirmation.waitForExistence(timeout: 2))
         XCTAssertFalse(app.buttons["water"].exists)
         app.buttons["Relax"].tap()
         XCTAssertTrue(app.buttons["Ambient sound"].waitForExistence(timeout: 5))
