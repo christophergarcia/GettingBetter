@@ -16,6 +16,8 @@ print(phones[0]["udid"])')
 fi
 results=$(mktemp -d "${TMPDIR:-/tmp}/GettingBetter-review.XXXXXXXX")
 echo "Test results in $results"
+# Full local reviews always enforce the device-specific timing budgets.
+unset GARDEN_SKIP_TIMING TEST_RUNNER_GARDEN_SKIP_TIMING
 export GARDEN_FUZZ_SEED=${GARDEN_FUZZ_SEED:-20261224} TEST_RUNNER_GARDEN_FUZZ_SEED=${GARDEN_FUZZ_SEED:-20261224}
 xcodebuild -scheme "GettingBetter" -configuration Release -destination "platform=iOS Simulator,id=$device" \
     -parallel-testing-enabled NO -derivedDataPath "${REVIEW_DERIVED_DATA:-$results/Build}" -resultBundlePath "$results/app.xcresult" \

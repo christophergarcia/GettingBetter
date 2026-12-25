@@ -10,7 +10,7 @@ Local branch main. Original MIT license, com.cmgarcia.gettingbetter, iOS 18 mini
 - [x] 6. Twelve exercises and one-tap support. Simulator walkthrough saved each exercise. US and Kern contacts reviewed in [Evidence](Docs/EVIDENCE.md).
 - [x] 7. Celebration replay, card preview, PNG export, native sharing and local reminders. Inspected card preview with synthetic history.
 - [x] 8. App lock, switcher cover, protected export source, deletion, private CloudKit option, accessibility and localization. Tested local round trip, deletion, sync revision decisions and 324 bilingual keys. Inspected Spanish Duo primary display and large-text dark mode on iPhone 16e.
-- [x] 9. README, website, CI workflow, [release drafts](Docs/RELEASE.md), contributor and development guides. Inspected mobile and desktop website layouts and simulator screenshots. CI has not run remotely.
+- [x] 9. README, website, [CI workflow](.github/workflows/ios.yml), [release drafts](Docs/RELEASE.md), contributor and development guides. Inspected mobile and desktop website layouts and simulator screenshots.
 
 ## Verification and remaining release gates
 

@@ -63,11 +63,17 @@ Run `testGardenSizeWithoutKeepsakes` on the iPhone Duo primary display on iOS 27
 
 Use the same simulator, runtime and build configuration on both revisions. Compare CPU per swipe pair in the test reports and check that the gestures cover a similar distance. The scroll signpost measures elapsed time. Use Instruments on a physical device for actual animation hitches and display cadence.
 
+### GitHub Actions
+
+The [iOS workflow](../.github/workflows/ios.yml) runs on pushes and pull requests. Three Macs build the Release test bundle, each with the full model, localization and 100,040-case fuzz checks. One also checks the unsigned device build. [Tests/ci.py](../Tests/ci.py) sorts the tests discovered by Xcode and gives each runner every third test. Each runner checks that its result bundle contains the expected number of passes. Failed simulator bundles are available for seven days.
+
+The shared Macs run the same navigation, accessibility audits, scrolling and scene checks with seed `20261224`. Their 30-second launch and 25-second swipe-pair limits include XCTest and virtual machine overhead. Use `GARDEN_FUZZ_SEED=20261224 Tests/verify.sh` on a local iPhone 17 Simulator for the stricter 8-second and 9-second limits, memory, scroll duration and frame checks.
+
 ### 120 frames a second
 
 120 fps leaves 8.3 ms for each frame. The tests ending in `At120` fail if the main thread needs longer while a screen scrolls or an animation plays, and `testGardenStaysLightToDraw` limits how much the garden draws. `testSpacesAt120` rotates and zooms the full retreat, checks its model and triangle limits, and measures first and repeated scrolling in Wilderness and Minimal. These checks run with the rest of the UI suite. Run them in Release, one at a time, with the Mac otherwise idle.
 
-`FrameBudget` moves the screen from inside the app, because XCUITest reads the whole screen on the main thread around each gesture and that costs more than the work being measured. It is only compiled for Simulator and for the iPhone test below. Set `TEST_RUNNER_GARDEN_SKIP_TIMING=1` on shared machines, as CI does. The screens still move, but the timing limits aren't checked.
+`FrameBudget` moves the screen from inside the app, because XCUITest reads the whole screen on the main thread around each gesture and that costs more than the work being measured. It is only compiled for Simulator and for the iPhone test below. CI sets `TEST_RUNNER_GARDEN_SKIP_TIMING=1` to record frame times without enforcing an 8.3 ms frame limit on a shared machine. The app must still produce frames and stay within the scene complexity limits. The local verification script clears this setting.
 
 The first scroll of a List can take one or two frames of about 10 ms while SwiftUI creates its rows, even with plain text rows. The tests record that as an expected failure and hold every later scroll to 8.3 ms.
 

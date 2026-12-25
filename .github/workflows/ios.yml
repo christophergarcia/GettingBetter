@@ -2,20 +2,39 @@ name: iOS
 on: [push, pull_request]
 permissions:
   contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   verify:
-    runs-on: macos-latest
-    timeout-minutes: 25
+    runs-on: macos-26
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    env:
+      GARDEN_FUZZ_SEED: "20261224"
     steps:
-      - uses: actions/checkout@v4
-      - name: Archive, growth and localization checks
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check models, fuzz cases and translations
+        if: matrix.shard == 3
         run: Tests/run.sh
       - name: Build for device without signing
+        if: matrix.shard == 3
         run: xcodebuild -scheme GettingBetter -configuration Release -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
-      - name: Exercise the app on an available iPhone
-        env:
-          # Shared virtual machines can't time frames. Performance timing runs locally before each release.
-          TEST_RUNNER_GARDEN_SKIP_TIMING: "1"
-        run: |
-          id=$(xcrun simctl list devices available -j | python3 -c 'import sys,json; print(next(d["udid"] for group in json.load(sys.stdin)["devices"].values() for d in group if d["name"].startswith("iPhone") and "Duo" not in d["name"]))')
-          xcodebuild -scheme GettingBetter -configuration Release -destination "platform=iOS Simulator,id=$id" -parallel-testing-enabled NO test
+      - name: Run Release simulator tests
+        timeout-minutes: 35
+        run: python3 Tests/ci.py ${{ matrix.shard }} ${{ strategy.job-total }}
+      - name: Save failed simulator results
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: simulator-${{ matrix.shard }}
+          path: ${{ runner.temp }}/GettingBetter.xcresult
+          if-no-files-found: ignore
+          retention-days: 7

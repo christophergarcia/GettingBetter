@@ -1,6 +1,8 @@
 import SwiftUI
 
 struct GardenView: View {
+    private enum OverviewSection { case progress, actions }
+
     @Environment(\.holiday) private var holiday
     @Environment(Journal.self) private var journal
     @Environment(\.dynamicTypeSize) private var type
@@ -56,9 +58,15 @@ struct GardenView: View {
                                     actions
                                 }
                             } else {
-                                if type.isAccessibilitySize { actions }
-                                progress(context.date, land)
-                                if !type.isAccessibilitySize { actions }
+                                // Keep the same controls when Dynamic Type moves them above progress.
+                                let sections: [OverviewSection] = type.isAccessibilitySize
+                                    ? [.actions, .progress] : [.progress, .actions]
+                                ForEach(sections, id: \.self) { section in
+                                    switch section {
+                                    case .progress: progress(context.date, land)
+                                    case .actions: actions
+                                    }
+                                }
                             }
                             if !journal.data.discreet {
                                 let goalID = journal.active?.id

@@ -16,12 +16,31 @@ final class GardenTests: XCTestCase {
     }
 
     @MainActor
+    private func checkOverviewActions(_ app: XCUIApplication, largeText: Bool = false) {
+        let support = app.buttons["support"]
+        let checkIn = app.buttons["checkIn"]
+        XCTAssertTrue(checkIn.waitForExistence(timeout: 8))
+        for (button, title) in [(support, "I’m struggling now"), (checkIn, "Check in")] {
+            XCTAssertEqual(button.label, title)
+            XCTAssertTrue(button.isEnabled)
+            XCTAssertTrue(button.isHittable)
+            XCTAssertGreaterThanOrEqual(button.frame.height + 0.0001, 44)
+            XCTAssertGreaterThanOrEqual(button.frame.width + 0.0001, 44)
+        }
+        XCTAssertLessThanOrEqual(support.frame.maxY, checkIn.frame.minY)
+        let milestone = app.buttons["celebrate"]
+        if largeText {
+            XCTAssertLessThanOrEqual(checkIn.frame.maxY, milestone.frame.minY)
+        } else {
+            XCTAssertLessThanOrEqual(milestone.frame.maxY, support.frame.minY)
+        }
+    }
+
+    @MainActor
     func testAccessibility() throws {
         let app = reviewApp()
         app.launch()
-        XCTAssertTrue(app.buttons["checkIn"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.buttons["checkIn"].isEnabled)
-        XCTAssertGreaterThanOrEqual(app.buttons["checkIn"].frame.height + 0.0001, 44)
+        checkOverviewActions(app)
         continueAfterFailure = true
         try app.performAccessibilityAudit()
     }
@@ -30,23 +49,25 @@ final class GardenTests: XCTestCase {
     func testAccessibilityLargeText() throws {
         let app = reviewApp(largeText: true)
         app.launch()
-        XCTAssertTrue(app.buttons["checkIn"].waitForExistence(timeout: 8))
-        XCTAssertTrue(app.buttons["checkIn"].isEnabled)
-        XCTAssertGreaterThanOrEqual(app.buttons["checkIn"].frame.height + 0.0001, 44)
+        checkOverviewActions(app, largeText: true)
         continueAfterFailure = true
         try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription, .hitRegion])
     }
 
     @MainActor
     func testPerformanceBudgets() {
+        // Shared runners include variable VM and XCTest overhead. Still bound every interaction.
+        let shared = ProcessInfo.processInfo.environment["GARDEN_SKIP_TIMING"] == "1"
+        let startupLimit: TimeInterval = shared ? 30 : 8
+        let swipeLimit: TimeInterval = shared ? 25 : 9
         let app = reviewApp()
         app.launchEnvironment = ["GARDEN_TEST_DAYS": "3000", "GARDEN_TEST_SCROLL": "1"]
         let start = ProcessInfo.processInfo.systemUptime
         app.launch()
-        XCTAssertTrue(app.buttons["water"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["water"].waitForExistence(timeout: startupLimit))
         let launch = ProcessInfo.processInfo.systemUptime - start
-        print("Launch to content including XCTest overhead: \(launch) s")
-        XCTAssertLessThan(launch, 8)
+        print("Launch to content including XCTest overhead: \(launch) s, limit \(startupLimit) s")
+        XCTAssertLessThan(launch, startupLimit)
         let list = app
         let options = XCTMeasureOptions()
         options.iterationCount = 2
@@ -58,8 +79,8 @@ final class GardenTests: XCTestCase {
             list.swipeUp(velocity: .fast)
             list.swipeDown(velocity: .fast)
             let elapsed = ProcessInfo.processInfo.systemUptime - began
-            print("Scroll round \(round) including XCTest waits: \(elapsed) s")
-            XCTAssertLessThan(elapsed, 9)
+            print("Scroll round \(round) including XCTest waits: \(elapsed) s, limit \(swipeLimit) s")
+            XCTAssertLessThan(elapsed, swipeLimit)
             round += 1
         }
         XCTAssertTrue(app.buttons["water"].exists)
