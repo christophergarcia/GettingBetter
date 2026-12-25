@@ -35,6 +35,23 @@
         }
       }
     },
+    "A date without a time starts at midnight. Earlier progress counts right away.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A date without a time starts at midnight. Earlier progress counts right away."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una fecha sin hora empieza a medianoche. Tu progreso anterior se cuenta desde el principio."
+          }
+        }
+      }
+    },
     "A moment I appreciated": {
       "extractionState": "manual",
       "localizations": {
@@ -65,6 +82,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "¿Un momento para ti?"
+          }
+        }
+      }
+    },
+    "A place of your own, built one step at a time.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A place of your own, built one step at a time."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un lugar propio que has construido paso a paso."
           }
         }
       }
@@ -324,6 +358,40 @@
         }
       }
     },
+    "All journeys": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All journeys"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todos los caminos"
+          }
+        }
+      }
+    },
+    "Alpine lake": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alpine lake"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lago alpino"
+          }
+        }
+      }
+    },
     "Ambient sound": {
       "extractionState": "manual",
       "localizations": {
@@ -426,6 +494,23 @@
         }
       }
     },
+    "Appearance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apariencia"
+          }
+        }
+      }
+    },
     "Authentication unavailable or canceled.": {
       "extractionState": "manual",
       "localizations": {
@@ -524,6 +609,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estanque de aves"
+          }
+        }
+      }
+    },
+    "Black bear": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Black bear"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oso negro"
           }
         }
       }
@@ -664,6 +766,23 @@
         }
       }
     },
+    "Cairn": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cairn"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Montículo de piedras"
+          }
+        }
+      }
+    },
     "Call": {
       "extractionState": "manual",
       "localizations": {
@@ -698,6 +817,23 @@
         }
       }
     },
+    "Campfire": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Campfire"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fogata"
+          }
+        }
+      }
+    },
     "Cancel": {
       "extractionState": "manual",
       "localizations": {
@@ -711,6 +847,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cancelar"
+          }
+        }
+      }
+    },
+    "Canoe": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canoe"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Canoa"
           }
         }
       }
@@ -800,6 +953,23 @@
         }
       }
     },
+    "Check-ins": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check-ins"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registros"
+          }
+        }
+      }
+    },
     "Checked December 19, 2026. Calls, texts and websites require service. Outside the US, use local services.": {
       "extractionState": "manual",
       "localizations": {
@@ -881,6 +1051,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elegir foto"
+          }
+        }
+      }
+    },
+    "Choose your space": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose your space"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elige tu espacio"
           }
         }
       }
@@ -1412,6 +1599,23 @@
         }
       }
     },
+    "Deer": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deer"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Venado"
+          }
+        }
+      }
+    },
     "Delete": {
       "extractionState": "manual",
       "localizations": {
@@ -1578,6 +1782,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alimentación desordenada"
+          }
+        }
+      }
+    },
+    "Eagle": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eagle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Águila"
           }
         }
       }
@@ -1956,6 +2177,23 @@
         }
       }
     },
+    "Fire tended": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fire tended"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avivaste el fuego"
+          }
+        }
+      }
+    },
     "Fireflies": {
       "extractionState": "manual",
       "localizations": {
@@ -1969,6 +2207,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Luciérnagas"
+          }
+        }
+      }
+    },
+    "Firewood": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Firewood"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leña"
+          }
+        }
+      }
+    },
+    "First step": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First step"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primer paso"
+          }
+        }
+      }
+    },
+    "Fishing dock": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fishing dock"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muelle de pesca"
+          }
+        }
+      }
+    },
+    "Five years": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Five years"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cinco años"
           }
         }
       }
@@ -2037,6 +2343,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Frustración"
+          }
+        }
+      }
+    },
+    "Furthest milestone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Furthest milestone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mayor logro alcanzado"
           }
         }
       }
@@ -2160,6 +2483,23 @@
         }
       }
     },
+    "Grow flowers and meet seasonal visitors.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grow flowers and meet seasonal visitors."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cultiva flores y conoce a los visitantes de cada temporada."
+          }
+        }
+      }
+    },
     "Growing at my pace": {
       "extractionState": "manual",
       "localizations": {
@@ -2275,6 +2615,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ocultar detalles en el jardín"
+          }
+        }
+      }
+    },
+    "Hide details on the home screen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide details on the home screen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocultar detalles en la pantalla de inicio"
           }
         }
       }
@@ -2619,6 +2976,23 @@
         }
       }
     },
+    "Lakeside cabin": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lakeside cabin"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cabaña junto al lago"
+          }
+        }
+      }
+    },
     "Lantern": {
       "extractionState": "manual",
       "localizations": {
@@ -2806,6 +3180,23 @@
         }
       }
     },
+    "Lookout tower": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lookout tower"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torre de observación"
+          }
+        }
+      }
+    },
     "Make room for something pleasant if it feels right. It’s fine to pass.": {
       "extractionState": "manual",
       "localizations": {
@@ -2891,6 +3282,23 @@
         }
       }
     },
+    "Minimal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimalista"
+          }
+        }
+      }
+    },
     "Mood": {
       "extractionState": "manual",
       "localizations": {
@@ -2921,6 +3329,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Estado de ánimo a lo largo del tiempo"
+          }
+        }
+      }
+    },
+    "Mountain retreat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mountain retreat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refugio de montaña"
           }
         }
       }
@@ -2989,6 +3414,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mi jardín"
+          }
+        }
+      }
+    },
+    "My retreat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My retreat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi refugio"
           }
         }
       }
@@ -3074,6 +3516,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicotina y vapeo"
+          }
+        }
+      }
+    },
+    "Northern lights": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Northern lights"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aurora boreal"
           }
         }
       }
@@ -3248,6 +3707,91 @@
         }
       }
     },
+    "One day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un día"
+          }
+        }
+      }
+    },
+    "One hour": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One hour"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una hora"
+          }
+        }
+      }
+    },
+    "One month": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One month"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un mes"
+          }
+        }
+      }
+    },
+    "One week": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One week"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una semana"
+          }
+        }
+      }
+    },
+    "One year": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One year"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un año"
+          }
+        }
+      }
+    },
     "One year.": {
       "extractionState": "manual",
       "localizations": {
@@ -3261,6 +3805,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Un año."
+          }
+        }
+      }
+    },
+    "Only artwork and milestone words appear. A personal account may reveal your identity.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only artwork and milestone words appear. A personal account may reveal your identity."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se muestran la ilustración y las palabras del logro. Una cuenta personal podría revelar tu identidad."
           }
         }
       }
@@ -3329,6 +3890,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Otras influencias o desencadenantes"
+          }
+        }
+      }
+    },
+    "Overview": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Overview"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resumen"
           }
         }
       }
@@ -3452,6 +4030,40 @@
         }
       }
     },
+    "Pine forest": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pine forest"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinar"
+          }
+        }
+      }
+    },
+    "Pine sapling": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pine sapling"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pino joven"
+          }
+        }
+      }
+    },
     "Play a favorite song": {
       "extractionState": "manual",
       "localizations": {
@@ -3482,6 +4094,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Agradable"
+          }
+        }
+      }
+    },
+    "Porch lantern": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Porch lantern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farol del porche"
           }
         }
       }
@@ -3792,6 +4421,23 @@
         }
       }
     },
+    "Remembrances stay apart from milestones and sharing.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remembrances stay apart from milestones and sharing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los homenajes se mantienen separados de los logros y no se comparten."
+          }
+        }
+      }
+    },
     "Reminders use general wording. Your device may show the app name.": {
       "extractionState": "manual",
       "localizations": {
@@ -3860,6 +4506,40 @@
         }
       }
     },
+    "Retreat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retreat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refugio"
+          }
+        }
+      }
+    },
+    "Retreat object": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Retreat object"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Objeto del refugio"
+          }
+        }
+      }
+    },
     "Revisit one year": {
       "extractionState": "manual",
       "localizations": {
@@ -3873,6 +4553,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revive el primer año"
+          }
+        }
+      }
+    },
+    "Ridgeline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ridgeline"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cresta de la montaña"
           }
         }
       }
@@ -4030,6 +4727,23 @@
         }
       }
     },
+    "See your time and milestones at a glance.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See your time and milestones at a glance."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consulta tu tiempo y tus logros de un vistazo."
+          }
+        }
+      }
+    },
     "Seed": {
       "extractionState": "manual",
       "localizations": {
@@ -4179,6 +4893,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mostrar en el jardín"
+          }
+        }
+      }
+    },
+    "Show on home screen": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show on home screen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar en la pantalla de inicio"
+          }
+        }
+      }
+    },
+    "Six months": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Six months"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seis meses"
           }
         }
       }
@@ -4608,6 +5356,23 @@
         }
       }
     },
+    "Summit beacon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summit beacon"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luz en la cima"
+          }
+        }
+      }
+    },
     "Sun Halo": {
       "extractionState": "manual",
       "localizations": {
@@ -4638,6 +5403,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sombrero de sol"
+          }
+        }
+      }
+    },
+    "Switch anytime in Settings. Your progress stays with you.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch anytime in Settings. Your progress stays with you."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambia de espacio en Ajustes cuando quieras. Tu progreso se conserva."
           }
         }
       }
@@ -4723,6 +5505,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tómate un momento."
+          }
+        }
+      }
+    },
+    "Take a pause": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take a pause"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Haz una pausa"
+          }
+        }
+      }
+    },
+    "Ten years": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ten years"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diez años"
+          }
+        }
+      }
+    },
+    "Tend a fire and build a lakeside retreat.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tend a fire and build a lakeside retreat."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aviva la fogata y crea un refugio junto al lago."
+          }
+        }
+      }
+    },
+    "Tend fire": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tend fire"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avivar el fuego"
           }
         }
       }
@@ -4829,6 +5679,57 @@
         }
       }
     },
+    "Three days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three days"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tres días"
+          }
+        }
+      }
+    },
+    "Three months": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three months"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tres meses"
+          }
+        }
+      }
+    },
+    "Three years": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Three years"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tres años"
+          }
+        }
+      }
+    },
     "Tired": {
       "extractionState": "manual",
       "localizations": {
@@ -4876,6 +5777,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Seguimiento"
+          }
+        }
+      }
+    },
+    "Trail markers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trail markers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Señales del sendero"
           }
         }
       }
@@ -4995,6 +5913,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Desactivar sincronización con iCloud"
+          }
+        }
+      }
+    },
+    "Twenty years": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twenty years"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veinte años"
+          }
+        }
+      }
+    },
+    "Two weeks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two weeks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos semanas"
+          }
+        }
+      }
+    },
+    "Two years": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Two years"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dos años"
           }
         }
       }
@@ -5373,6 +6342,23 @@
         }
       }
     },
+    "Wilderness": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wilderness"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Naturaleza"
+          }
+        }
+      }
+    },
     "Wildflower meadow": {
       "extractionState": "manual",
       "localizations": {
@@ -5539,6 +6525,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tu progreso y tu jardín siguen contigo. Puedes volver a empezar cuando quieras."
+          }
+        }
+      }
+    },
+    "Your earlier progress stays with you. You can begin again whenever you choose.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your earlier progress stays with you. You can begin again whenever you choose."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservas todo tu progreso anterior. Puedes volver a empezar cuando quieras."
           }
         }
       }

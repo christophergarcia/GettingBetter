@@ -3,26 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Getting Better — A garden for your recovery</title>
-<meta name="description" content="A free, open-source recovery companion for iPhone. Grow a cottage garden with seasonal visitors, check in and keep a private journal.">
+<title>Getting Better — A space for your recovery</title>
+<meta name="description" content="A free, open-source recovery companion for iPhone. Choose a garden, a mountain retreat or a simple overview. Check in and keep a private journal.">
+<link rel="canonical" href="https://cmgarcia.com/gettingbetter/">
+<meta property="og:title" content="Getting Better — A space for your recovery">
+<meta property="og:description" content="Keep your journal and milestones close in a cottage garden, at a lakeside camp or on a simple progress screen.">
+<meta property="og:image" content="https://cmgarcia.com/gettingbetter/assets/spaces.png">
+<meta property="og:image:alt" content="A snowy mountain retreat in Getting Better on iPhone">
+<meta property="og:url" content="https://cmgarcia.com/gettingbetter/">
 <link rel="icon" type="image/png" href="assets/icon-256.png">
 <style>
 :root{color-scheme:light;--ink:#153d35;--green:#0b594e;--paper:#fff8e9;--mist:#dcefe6;--flower:#993953}
 *{box-sizing:border-box}
-body{margin:0;color:var(--ink);background:var(--paper);font:1.12rem/1.6 ui-rounded,"Avenir Next",system-ui,sans-serif}
+body{margin:0;overflow-wrap:anywhere;color:var(--ink);background:var(--paper);font:1.12rem/1.6 ui-rounded,"Avenir Next",system-ui,sans-serif}
 header,footer,.row{margin:auto;max-width:1120px;padding:1.6rem 6%;display:flex;align-items:center;justify-content:space-between;gap:1rem}
-nav{display:flex;gap:1.6rem;flex-wrap:wrap}
+nav{display:flex;align-items:center;gap:1.6rem;flex-wrap:wrap}
 a{font-weight:700;color:var(--green);text-underline-offset:5px}
+nav a,footer a{display:inline-flex;min-height:44px;align-items:center}
 header strong{display:flex;align-items:center;gap:.7rem}
 header img{border-radius:12px}
 .row{padding-block:4rem;gap:7%;justify-content:space-evenly}
-.row div{max-width:29rem;flex:1}
-figure{width:35%;max-width:310px;margin:0}
+@media(min-width:691px){.check figure,.privacy figure{order:1}.help figure{order:-1}}
+.row div{min-width:0;max-width:29rem;flex:1}
+figure{text-align:center;width:35%;max-width:310px;margin:0}
 .row img,.row video{width:100%;height:auto;display:block;border:6px solid #1d3732;border-radius:13%/6%;box-shadow:0 25px 42px #153d3529;background:var(--paper)}
+figure button{margin-top:1.65rem;font:inherit;font-weight:650;font-size:1rem;line-height:1.25;min-height:44px;padding:.6rem 1rem;max-width:100%;background:var(--paper);color:var(--green);border:1px solid currentColor;border-radius:2rem;cursor:pointer}
+figure button:hover{background:var(--mist)}
+:focus-visible{outline:3px solid var(--flower);outline-offset:4px}
 .row picture{display:contents}
 .row .shot-static{display:none}
 h1,h2{font-family:Georgia,serif;letter-spacing:-.04em;line-height:1.02;margin:.5em 0;font-weight:500}
-h1{font-size:clamp(3.4rem,6vw,5.6rem)}
+h1{font-size:clamp(2.9rem,5.2vw,4.5rem);text-wrap:balance}
 h2{font-size:clamp(2.6rem,4.5vw,4rem)}
 small{color:var(--flower);font-size:.93rem;font-weight:700}
 .tint{background:var(--mist)}
@@ -37,7 +48,7 @@ footer p{width:100%;max-width:68ch}
 .hero .cta{align-self:flex-start;margin:0 0 1rem}
 .hero figure{order:1;align-self:center;margin:1rem 0 1.6rem}
 .hero .detail{order:2}}
-@media(prefers-reduced-motion:reduce){.row video{display:none}.row .shot-static{display:block}}
+@media(prefers-reduced-motion:reduce){.row video,.row figure button{display:none}.row .shot-static{display:block}}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#ebfff7;--green:#a8eada;--paper:#102823;--mist:#19372f;--flower:#ffb5be}.cta{color:#103229}}
 </style>
 </head>
@@ -46,15 +57,13 @@ footer p{width:100%;max-width:68ch}
 <nav><a href="#tour">Tour</a><a href="#privacy">Privacy</a><a href="https://github.com/christophergarcia/GettingBetter">GitHub</a></nav></header>
 <main>
 <section class="row hero">
-<div><small>Free &amp; open source for iPhone</small><h1>A garden for your recovery.</h1>
-<p>Start with a seed or bring years of progress. Watch a pond appear and a tree bloom outside your cottage. Everything you’ve grown stays with you through setbacks.</p>
-<p class="detail">Tap the rabbit for a hop, a twirl, an ear wiggle or a little heart. A turkey visits during U.S. Thanksgiving week. At Christmas, snow drifts past the cottage and a snowman takes the rabbit’s place. Try tapping them, too.</p>
-<p class="detail">Your iPhone’s calendar sets the holiday weeks. The garden gets a new hat and colors for each one, including New Year’s and Halloween.</p>
-<p class="detail">Tap the tree, bluebird, cottage or pond to see what happens. Swipe to turn, pinch to zoom or tap Water. The garden keeps its size as you scroll past “Check in” to find a small dedication.</p>
-<a href="#tour" class="cta">Explore the garden</a><p>iOS 18 and later · English and Spanish</p></div>
+<div><small>Free &amp; open source for iPhone</small><h1>A space for your recovery.</h1>
+<p>Start today or bring years of progress. Grow a cottage garden, tend a campfire beside a mountain lake or keep a simple view of your milestones. Your progress stays with you through setbacks.</p>
+<p class="detail">In Garden, turn the island, water your plants and tap the rabbit to see what it does. A turkey visits during U.S. Thanksgiving week. At Christmas, a snowman takes its place. Tap the scenery to shake snow from the trees.</p>
+<a href="#tour" class="cta">Explore the spaces</a><p>iOS 18 and later · English and Spanish</p></div>
 
 <figure>
-<video autoplay loop muted playsinline preload="metadata" poster="assets/garden.png" width="590" height="1282" aria-label="Tapping the snowman under falling snow, the Thanksgiving turkey and the rabbit, then exploring, turning and watering the garden and scrolling to the dedication">
+<video loop muted playsinline preload="metadata" poster="assets/garden.png" width="590" height="1282" aria-label="Tapping the snowman under falling snow, the Thanksgiving turkey and the rabbit, then exploring, turning and watering the garden and scrolling to the dedication">
   <source src="assets/garden-dark.mp4" media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" type="video/mp4">
   <source src="assets/garden.mp4" media="(prefers-reduced-motion: no-preference)" type="video/mp4">
 </video>
@@ -64,9 +73,24 @@ footer p{width:100%;max-width:68ch}
 </picture>
 </figure></section>
 <section class="tint" id="tour"><div class="row">
-
 <figure>
-<video autoplay loop muted playsinline preload="metadata" poster="assets/check.png" width="590" height="1282" aria-label="Choosing a mood, rating an urge, picking feelings and an influence, saving a check-in and viewing AM and PM reminders in Settings">
+<video loop muted playsinline preload="metadata" poster="assets/spaces.png" width="590" height="1282" aria-label="Choosing Wilderness in Settings, tending the fire, then switching to Minimal to see the same journey">
+  <source src="assets/spaces-dark.mp4" media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" type="video/mp4">
+  <source src="assets/spaces.mp4" media="(prefers-reduced-motion: no-preference)" type="video/mp4">
+</video>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/spaces-dark.png">
+  <img class="shot-static" loading="lazy" src="assets/spaces.png" alt="Snowy peaks and pines beside the lake in Wilderness, with a button to tend the fire" width="590" height="1282">
+</picture>
+</figure>
+<div><small>One journal, three views</small><h2>Choose your space.</h2>
+<p>In <strong>Wilderness</strong>, watch your retreat grow as you reach milestones. Look for a fishing dock, a canoe and a lookout tower.</p>
+<p>Prefer a quieter screen? <strong>Minimal</strong> shows your milestones and journal totals without a 3D scene. Choose streak-free tracking to leave the timer out, too.</p>
+<p>Pick a space when you first open the app or go to <strong>Settings → Choose your space</strong>. The choice stays on this device. Your journeys, check-ins and keepsakes stay the same.</p></div>
+</div></section>
+<section class="check"><div class="row">
+<figure>
+<video loop muted playsinline preload="metadata" poster="assets/check.png" width="590" height="1282" aria-label="Choosing a mood, rating an urge, picking feelings and an influence, saving a check-in and viewing AM and PM reminders in Settings">
   <source src="assets/check-dark.mp4" media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" type="video/mp4">
   <source src="assets/check.mp4" media="(prefers-reduced-motion: no-preference)" type="video/mp4">
 </video>
@@ -79,12 +103,12 @@ footer p{width:100%;max-width:68ch}
 <p>Track several journeys together. Choose consecutive time, cumulative time or a life without streaks.</p>
 <p>Times use AM and PM in your journal and reminders. In Settings, you can turn on a 7:00 PM check-in reminder or a 10:00 AM message of encouragement.</p>
 <p>Your journal saves in the background, and keepsake photos load as you scroll.</p></div></div></section>
-<section class="row">
-<div><small>When things feel hard</small><h2>Take a moment.</h2><p>Tap “I’m struggling now” in the garden to open support. Reach someone you trust, try sensory grounding or look back at what matters to you. US professional resources are available immediately, with an optional directory for Kern County.</p>
-<p>Open Tools for twelve exercises, including guided breathing, or simply listen to the garden. There’s nothing to earn or lose.</p></div>
+<section class="tint"><div class="row help">
+<div><small>When things feel hard</small><h2>Take a moment.</h2><p>Tap “I’m struggling now” on any home screen to open support. Reach someone you trust, try sensory grounding or look back at what matters to you. US professional resources are available immediately, with an optional directory for Kern County.</p>
+<p>Open Tools for twelve exercises, including guided breathing. For a quiet break, choose Relax. In Minimal, a single still point gives you somewhere to rest your gaze.</p></div>
 
 <figure>
-<video autoplay loop muted playsinline preload="metadata" poster="assets/support.png" width="590" height="1282" aria-label="Opening the support screen and starting a sensory grounding exercise">
+<video loop muted playsinline preload="metadata" poster="assets/support.png" width="590" height="1282" aria-label="Opening the support screen and starting a sensory grounding exercise">
   <source src="assets/support-dark.mp4" media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" type="video/mp4">
   <source src="assets/support.mp4" media="(prefers-reduced-motion: no-preference)" type="video/mp4">
 </video>
@@ -92,10 +116,10 @@ footer p{width:100%;max-width:68ch}
   <source media="(prefers-color-scheme: dark)" srcset="assets/support-dark.png">
   <img class="shot-static" loading="lazy" src="assets/support.png" alt="The support screen with US crisis contacts and four optional exercises" width="590" height="1282">
 </picture>
-</figure></section>
-<section class="tint" id="privacy"><div class="row">
+</figure></div></section>
+<section id="privacy"><div class="row privacy">
 <figure>
-<video autoplay loop muted playsinline preload="metadata" poster="assets/tools.png" width="590" height="1282" aria-label="Browsing twelve exercises and starting guided breathing">
+<video loop muted playsinline preload="metadata" poster="assets/tools.png" width="590" height="1282" aria-label="Browsing twelve exercises and starting guided breathing">
   <source src="assets/tools-dark.mp4" media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" type="video/mp4">
   <source src="assets/tools.mp4" media="(prefers-reduced-motion: no-preference)" type="video/mp4">
 </video>
@@ -114,15 +138,52 @@ footer p{width:100%;max-width:68ch}
 <script>
 const dark = matchMedia('(prefers-color-scheme: dark)');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-function updateTour(event) {
-  for (const video of document.querySelectorAll('.row video')) {
-    const still = video.nextElementSibling;
+const player = new IntersectionObserver(entries => {
+  for (const entry of entries) {
+    const video = entry.target;
+    if (entry.isIntersecting && !reduced.matches && !video.dataset.stopped) {
+      video.play().catch(() => {});
+    } else {
+      video.pause();
+    }
+  }
+});
+for (const video of document.querySelectorAll('.row video')) {
+  const still = video.nextElementSibling;
+  const control = document.createElement('button');
+  control.type = 'button';
+  const title = still.querySelector('img').src.split('/').pop().replace('.png', '');
+  video.id = 'demo-' + title;
+  control.setAttribute('aria-controls', video.id);
+  const topic = {check: 'check-in', spaces: 'choosing a space'}[title] || title;
+  const label = () => {
+    const action = video.paused ? 'Play' : 'Pause';
+    control.textContent = action + ' demo';
+    control.setAttribute('aria-label', action + ' demo for ' + topic);
+  };
+  video.addEventListener('play', label);
+  video.addEventListener('pause', label);
+  control.addEventListener('click', () => {
+    if (video.paused) {
+      delete video.dataset.stopped;
+      video.play().catch(label);
+    } else {
+      video.dataset.stopped = 'true';
+      video.pause();
+    }
+  });
+  function updateTour(event) {
+    player.unobserve(video);
     video.poster = dark.matches ? still.querySelector('source').srcset : still.querySelector('img').src;
     if (event) video.load();
+    if (reduced.matches) video.pause();
+    else player.observe(video);
+    label();
   }
+  video.parentElement.append(control);
+  updateTour();
+  dark.addEventListener('change', updateTour);
+  reduced.addEventListener('change', updateTour);
 }
-updateTour();
-dark.addEventListener('change', updateTour);
-reduced.addEventListener('change', updateTour);
 </script>
 </body></html>

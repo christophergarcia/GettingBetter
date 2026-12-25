@@ -48,7 +48,7 @@ struct Support: View {
     private var header: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 12) {
-                Image(systemName: "heart.fill")
+                Image(systemName: journal.space.supportIcon)
                     .font(.headline)
                     .foregroundStyle(Color.berry)
                     .frame(width: 38, height: 38)
@@ -65,7 +65,7 @@ struct Support: View {
 
     private var encouragement: some View {
         HStack(spacing: 12) {
-            Image(systemName: "leaf.fill")
+            Image(systemName: journal.space.icon)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(Color.fern)
                 .frame(width: 36, height: 36)
@@ -138,14 +138,14 @@ struct Support: View {
 
     private func reasonsSection(_ pauseKeepsakes: [Keepsake]) -> some View {
         LazyVStack(alignment: .leading, spacing: 10) {
-            sectionHeader("What matters to me", icon: "sparkles")
+            sectionHeader("What matters to me", icon: journal.space == .garden ? "sparkles" : "bookmark")
             ForEach(pauseKeepsakes) { KeepsakeDetail(item: $0).panel() }
             if !journal.data.reasonsWhy.isEmpty {
                 let reasons = journal.data.reasonsWhy
                 LazyVStack(alignment: .leading, spacing: 10) {
                     ForEach(reasons.indices, id: \.self) { index in
                         HStack(alignment: .top, spacing: 10) {
-                            Image(systemName: "leaf.fill")
+                            Image(systemName: journal.space.icon)
                                 .font(.caption)
                                 .foregroundStyle(Color.fern)
                                 .padding(.top, 4)

@@ -3,6 +3,7 @@ import RealityKit
 import SwiftUI
 
 struct Landscape: Equatable {
+    var space = HomeSpace.garden
     var stage = 0
     var years = 0
     var season = (Calendar.current.component(.month, from: Date()) % 12) / 3
@@ -12,12 +13,13 @@ struct Landscape: Equatable {
     var plots: [String] = []
     var ornaments: [String] = []
     var enrichment = 0
+    var snowy: Bool { space == .wilderness ? season == 0 : holiday == .christmas }
 
     func displayed(for holiday: Holiday, discreet: Bool) -> Self {
-        var result = discreet ? Landscape(season: season, night: night, drizzle: drizzle) : self
+        var result = discreet ? Landscape(space: space, season: season, night: night, drizzle: drizzle) : self
         result.holiday = holiday
         // Christmas snow replaces the scheduled rain in both the scene and Relax audio.
-        if holiday == .christmas { result.drizzle = false }
+        if result.snowy { result.drizzle = false }
         return result
     }
 }
@@ -226,6 +228,33 @@ private final class Solid {
         return extent < 0.1 ? bead : extent < 0.3 ? smallSphere : extent < 1.3 ? sphere : largeSphere
     }
 
+    static let curtain = Solid()
+    static let peak = Solid(sides: 7)
+    static let board = Solid(bevel: 1)
+    static let stone = Solid(rings: 5, segments: 8)
+
+    private init() {
+        for p: Point3 in [[-0.5,-0.5,0], [0.5,-0.5,0], [-0.5,0.5,0], [0.5,0.5,0]] {
+            points.append((p, [0,0,1]))
+        }
+        indices = [0,1,2,1,3,2]
+    }
+
+    /// Separate vertices per face give the peaks and evergreens crisp ridgelines.
+    private init(sides: Int) {
+        func rim(_ i: Int) -> Point3 {
+            let a = Float(i) * 2 * .pi / Float(sides)
+            return [0.5 * cos(a), -0.5, 0.5 * sin(a)]
+        }
+        for i in 0..<sides {
+            let a = rim(i), b = rim(i + 1), tip: Point3 = [0, 0.5, 0]
+            let n = simd_normalize(simd_cross(tip - a, b - a))
+            for p in [a, tip, b] { points.append((p, n)) }
+            for p in [a, b, [0, -0.5, 0]] { points.append((p, [0, -1, 0])) }
+        }
+        indices = points.indices.map(UInt32.init)
+    }
+
     private init(rings: Int, segments: Int) {
         for ring in 0...rings {
             let polar = Float(ring) / Float(rings) * .pi
@@ -375,8 +404,16 @@ private struct Placement {
     }
     private var reactions: [Entity: (Diorama) -> Reaction] = [:]
     private var playing: [Entity: (start: Float, reaction: Reaction)] = [:]
+    private var snowBursts: [Entity] = []
+    #if targetEnvironment(simulator) || GARDEN_DEVICE_TEST
+    var looseSnowCount: Int {
+        snowBursts.reduce(0) { count, burst in
+            count + (burst.isEnabled ? burst.children.count(where: { $0.isEnabled }) : 0)
+        }
+    }
+    #endif
     private var drops: [Entity] = []
-    private var accentFlowers: [Entity] = []
+    private var accents: [Entity] = []
     private var showerStart: Float?
     private var objects: [String: Entity] = [:]
     private(set) var land: Landscape?
@@ -452,9 +489,10 @@ private struct Placement {
     }
     /// Play the reaction of whatever is here and return its name.
     func touch(_ point: CGPoint) -> String? {
-        guard let hit = entity(at: point) else { return nil }
-        react(to: hit)
-        return hit.name
+        guard let hit = hitTest(point, query: .nearest).first else { return nil }
+        react(to: hit.entity)
+        if tick != nil, !snowBursts.isEmpty { shakeOffSnow(at: hit.position) }
+        return hit.entity.name
     }
 
     private func react(to hit: Entity) {
@@ -532,6 +570,10 @@ private struct Placement {
     }
     func shower() {
         guard tick != nil else { return }
+        if land?.space == .wilderness {
+            if let fire = objects["Campfire"] { react(to: fire) }
+            return
+        }
         showerStart = time
         if let plant = objects["Seed"] { react(to: plant) }
     }
@@ -552,10 +594,10 @@ private struct Placement {
     /// Add a part that never moves relative to its parent. `build` merges these.
     private func part(
         _ parent: Entity, _ color: Int, _ p: Point3, _ size: Point3,
-        box: Bool = false, tilt: Float = 0, unlit: Bool = false
+        box: Bool = false, tilt: Float = 0, unlit: Bool = false, shape: Solid? = nil
     ) {
         let placement = Placement(
-            solid: .fitting(size, box: box), color: color, position: p, size: size,
+            solid: shape ?? .fitting(size, box: box), color: color, position: p, size: size,
             turn: simd_quatf(angle: tilt, axis: [0, 0, 1]))
         batches[Batch(parent: parent, unlit: unlit), default: []].append(placement)
         if palette[color] == nil { palette[color] = palette.count }
@@ -607,13 +649,17 @@ private struct Placement {
     }
 
     func build(_ l: Landscape) {
-        // Watering and check-ins only change the number of small flowers.
+        // Tending and check-ins only change the number of flowers or lights.
         // Keep the scene, its gestures and any in-progress reactions intact.
+        if land?.space != l.space {
+            yaw = -0.18
+            zoom = 1
+        }
         var previous = land
         previous?.enrichment = l.enrichment
         land = l
         if previous == l {
-            for (i, flower) in accentFlowers.enumerated() { flower.isEnabled = i < l.enrichment }
+            for (i, flower) in accents.enumerated() { flower.isEnabled = i < l.enrichment }
             return
         }
         stopReactions()
@@ -622,10 +668,25 @@ private struct Placement {
         weather.children.removeAll()
         motions.removeAll()
         objects.removeAll()
+        snowBursts.removeAll()
         drops.removeAll()
-        accentFlowers.removeAll()
+        accents.removeAll()
         showerStart = nil
-        let snowy = l.holiday == .christmas
+        palette.removeAll(keepingCapacity: true)
+        if l.space == .wilderness {
+            retreat(l)
+        } else {
+            garden(l)
+        }
+        if l.snowy && l.holiday == .christmas { prepareSnowBursts() }
+        mergeParts()
+        // Place animated objects separately even if Reduce Motion keeps the display link off.
+        motions.forEach { $0(time) }
+        compose()
+    }
+
+    private func garden(_ l: Landscape) {
+        let snowy = l.snowy
         light.light.color = snowy ? UIColor(rgb: 0xEFF6FF) : UIColor(red: 1, green: 0.90, blue: 0.78, alpha: 1)
         light.light.intensity = l.night ? 480 : 1650
         environment.lighting.intensityExponent = l.night ? -1.35 : -0.18
@@ -671,10 +732,6 @@ private struct Placement {
             motions.append { t in dot.position.y = 0.78 + 0.32 * sin(t + a) }
         }
         grow(l, bed: bed)
-        mergeParts()
-        // Place animated objects separately even if Reduce Motion keeps the display link off.
-        motions.forEach { $0(time) }
-        compose()
     }
 
     private func flower(_ e: Entity, _ p: Point3, _ c: Int, full: Bool = false) {
@@ -1135,9 +1192,13 @@ private struct Placement {
             let a = Float(i) * 0.48
             let flower = piece(island, colors[i % 4], [2.84 * cos(a), 0.13, 2.65 * sin(a)], [0.18, 0.19, 0.16])
             flower.isEnabled = i < l.enrichment
-            accentFlowers.append(flower)
+            accents.append(flower)
         }
-        if l.holiday == .christmas {
+        precipitation(l)
+    }
+
+    private func precipitation(_ l: Landscape) {
+        if l.snowy {
             snowfall()
         } else if l.drizzle {
             for i in 0..<21 {
@@ -1146,6 +1207,53 @@ private struct Placement {
                 motions.append { t in rain.position.y = 3.4 - (a + t * 2).truncatingRemainder(dividingBy: 3.4) }
             }
         }
+    }
+
+    // Three quick taps can overlap. Reuse the oldest burst on the next tap.
+    private func prepareSnowBursts() {
+        for _ in 0..<3 {
+            let burst = Entity()
+            burst.isEnabled = false
+            for _ in 0..<8 { _ = piece(burst, 0xF5FBFF, .zero, .init(repeating: 0.08)) }
+            island.addChild(burst)
+            snowBursts.append(burst)
+        }
+    }
+
+    private func shakeOffSnow(at point: Point3) {
+        let burst = snowBursts.removeFirst()
+        snowBursts.append(burst)
+        // Start just clear of the tapped surface. Once loose, the snow turns with
+        // the island but doesn't follow a bouncing animal or a swaying branch.
+        let origin = point + simd_normalize(camera.position - point) * 0.22 + [0, 0.09, 0]
+        burst.setPosition(origin, relativeTo: world)
+        burst.orientation = island.orientation.inverse
+        let drop = min(1.6, max(0.12, origin.y - 0.1))
+        let flakes = burst.children.enumerated().map { i, flake in
+            let side: Float = i.isMultiple(of: 2) ? -1 : 1
+            let speed = side * (Float.random(in: 0.92...1.12) - 0.24 * Float(i / 2))
+            let lift = Float.random(in: 0.82...1.68)
+            let diameter = Float.random(in: 0.065...0.12)
+            // End each arc at the ground, or dissolve earlier on tall objects.
+            let lifetime = (lift + sqrt(lift * lift + 12 * drop)) / 6
+            return (flake, speed, lift, diameter, lifetime)
+        }
+        let duration: Float = 1.2
+        let reaction = Reaction(duration: duration) { p in
+            burst.isEnabled = p < 1
+            guard p < 1 else { return }
+            for (i, item) in flakes.enumerated() {
+                let (flake, speed, lift, diameter, lifetime) = item
+                let t = p * duration - Float(i) * 0.014
+                flake.isEnabled = t >= 0 && t < lifetime
+                guard flake.isEnabled else { continue }
+                let drift = 0.05 * sin(8 * t + Float(i))
+                flake.position = [speed * (0.21 + t) + drift, (lift - 3 * t) * t, 0.46 * t]
+                flake.scale = .init(repeating: diameter * min(1, (lifetime - t) * 5))
+            }
+        }
+        reaction.update(0)
+        playing[burst] = (time, reaction)
     }
 
     private func snowfall() {
@@ -1260,5 +1368,319 @@ extension UIColor {
         self.init(
             red: CGFloat(rgb >> 16) / 255, green: CGFloat((rgb >> 8) & 255) / 255,
             blue: CGFloat(rgb & 255) / 255, alpha: 1)
+    }
+}
+
+// MARK: - Wilderness
+
+private extension Diorama {
+    func retreat(_ land: Landscape) {
+        let snow = land.snowy
+        let sky = land.drizzle ? 0x829DA5 : (snow ? 0xA3C0D4 : 0xA6C9D2)
+        environment.background = .color(UIColor(rgb: land.night ? 0x162C40 : sky))
+        light.light.color = UIColor(rgb: land.night ? 0xBCD9FF : 0xFFEBCE)
+        light.light.intensity = land.night ? 680 : 1580
+        environment.lighting.intensityExponent = land.night ? -1.12 : -0.25
+
+        if !land.drizzle {
+            part(weather, land.night ? 0xFFEBC4 : 0xFFE4A6, [2.46, 2.52, -2.08],
+                 .init(repeating: 0.75), unlit: true)
+        }
+        if land.night {
+            for i in 0..<26 {
+                let a = Float(i) * 2.4
+                part(weather, 0xC3DBE8, [4.5 * cos(a), 1.4 + 1.48 * sin(a * 3.2), -3],
+                     .init(repeating: 0.033), unlit: true, shape: .stone)
+            }
+        }
+        // Lake, glacial rock and a wooded peninsula. The water stays below the dock.
+        part(island, 0x384453, [0, -0.53, 0], [6.38, 1.14, 5.89])
+        part(island, 0x52616B, [0, -0.39, 0], [6.62, 0.81, 6.07])
+        let lake = group("Alpine lake", [1.81, -0.03, 0.59], [2.12, 0.16, 3.1])
+        part(lake, 0x358791, [-0.8, -0.14, -0.22], [4.46, 0.49, 4.82])
+        part(island, 0x87755B, [-0.81, -0.18, -0.14], [4.9, 0.69, 5.85])
+        let shore = [0xD4E4EE, 0x809765, 0x718359, 0xAE7B49][land.season]
+        part(island, shore, [-0.83, -0.085, -0.12], [4.86, 0.63, 5.76])
+        for i in 0..<34 {
+            let a = Float(i) * 2 * .pi / 34
+            let size = 0.3 + 0.23 * abs(sin(a * 6.37))
+            let p: Point3 = [3.05 * cos(a), -0.175 + 0.043 * sin(a * 9), 2.79 * sin(a)]
+            part(island, i % 2 == 0 ? 0x657580 : 0x778084, p, [size * 1.38, size, size * 1.18], shape: .stone)
+            if snow { part(island, 0xF0F7FF, p + [0, size * 0.36, 0], [size * 1.26, 0.15, size * 1.1], shape: .stone) }
+        }
+        for i in 0..<9 {
+            let p: Point3 = [1.55 + 0.51 * sin(Float(i) * 4), 0.09, Float(i) * 0.26 - 0.33]
+            part(island, 0x83C0C5, p, [0.16 + 0.09 * Float(i % 3), 0.015, 0.05], shape: .stone)
+        }
+        let peaks = group("Ridgeline", [0, 0, -1.79], [3.6, 2.3, 1.09])
+        for (x, z, h, w) in [(-1.35, 0.19, 2.24, 2.6), (-0.38, 0, 2.69, 3.2),
+                             (1.76, 0.71, 1.88, 2.6), (0.87, 0.08, 3.03, 2.89)] as [(Float, Float, Float, Float)] {
+            let depth = w * 0.72
+            part(peaks, x > 0 ? 0x667889 : 0x7D8E98, [x, h/2 - 0.09, z], [w, h, depth], shape: .peak)
+            let cap: Float = snow ? 0.46 : 0.25
+            part(peaks, 0xEBF4FF, [x, h * (1 - cap/2) - 0.08, z],
+                 [w * cap * 1.035, h * cap, depth * cap * 1.035], shape: .peak)
+        }
+
+        for (x, z, h) in [(-2.43,-0.62,1.8), (-1.93,-0.96,2.36), (-2.63,0.15,1.4),
+                          (0.37,-1.09,1.54), (1.33,-0.98,1.17), (2.29,-0.77,1.48),
+                          (2.64,-0.23,0.93)] as [(Float,Float,Float)] {
+            pine("Pine forest", [x, 0.03, z], height: h, snow: snow)
+        }
+        if land.stage >= 1 {
+            for i in 0..<5 {
+                part(island, 0x968674, [-0.67 - Float(i) * 0.17, 0.19, 0.66 + Float(i) * 0.33],
+                     [0.29, 0.09, 0.22], shape: .stone)
+            }
+        }
+        if land.stage >= 2 { pine("Pine sapling", [-2.37, 0.11, 1.01], height: 0.92, snow: snow) }
+        if land.stage >= 11 {
+            for i in 0..<4 {
+                pine("Pine forest", [-1.9 + Float(i) * 1.17, 0, -1.72], height: 1.46, snow: snow)
+            }
+        }
+        for (i, id) in land.plots.prefix(6).enumerated() {
+            let a = 0.58 + Float(i) * 0.39
+            pine(id, [2.51 * cos(a), 0.04, 2.37 * sin(a)], height: 0.67, snow: snow)
+        }
+        cabin(land, snow: snow)
+        campfire()
+        waterfront(land.stage)
+        animals(land.stage)
+        if land.stage >= 12 { lookout() }
+        if land.stage >= 13 && land.night {
+            // One merged ribbon of light behind the peaks, fading into the night sky.
+            let shades = [0x19384B, 0x205B62, 0x348771, 0x3D967F, 0x348576, 0x29706C,
+                          0x225D62, 0x1E4F5B, 0x1C4253, 0x19394C, 0x173245, 0x162E42]
+            for i in -90...90 {
+                let x = Float(i) * 0.058
+                let y = 1.58 + 0.23 * sin(x * 2) + 0.12 * cos(x * 3)
+                let h = 0.083 + 0.024 * sin(x * 1.3) + 0.009 * cos(x * 21)
+                for (j, color) in shades.enumerated() {
+                    part(weather, color, [x, y + Float(j) * h, -3.4],
+                         [0.059, h * 1.02, 1], unlit: true, shape: .curtain)
+                }
+            }
+        }
+        if land.stage >= 14 {
+            part(island, 0xFFCE71, [0.87, 3.04, -1.71], [0.095, 0.32, 0.095], unlit: true)
+        }
+        for (i, id) in land.ornaments.prefix(10).enumerated() {
+            if id.hasPrefix("Memorial") {
+                pine(id, [0.59, 0.16, -0.25], height: 1.3, snow: snow)
+                continue
+            }
+            let a = 0.48 + Float(i) * 0.25
+            let marker = group(id, [2.89 * cos(a), 0, 2.65 * sin(a)], [0.42, 0.43, 0.38])
+            if id.hasPrefix("Rose") {
+                for j in 0..<3 {
+                    let width = 0.35 - Float(j) * 0.065
+                    part(marker, [0x59606B, 0x9D9384, 0xE3CFB2][j], [0, 0.07 + 0.12 * Float(j), 0],
+                         [width, 0.16, width], shape: .stone)
+                }
+            } else {
+                part(marker, 0x69472F, [0, 0.24, 0], [0.06, 0.47, 0.06], shape: .board)
+                part(marker, 0xFFD988, [0, 0.44, 0], [0.15, 0.19, 0.15], unlit: true, shape: .board)
+                part(marker, 0x354457, [0, 0.58, 0], [0.32, 0.16, 0.32], shape: .peak)
+            }
+        }
+        // The same capped enrichment counter adds warm lights around the shore.
+        for i in 0..<12 {
+            let a = Float(i) * 0.24 + 0.22
+            let light = piece(island, 0xFFCB6E, [2.94 * cos(a), 0.14, 2.75 * sin(a)], .init(repeating: 0.086))
+            light.model?.materials = [UnlitMaterial(color: .init(rgb: 0xFFCB6E))]
+            light.isEnabled = i < land.enrichment
+            accents.append(light)
+        }
+        precipitation(land)
+    }
+
+    func pine(_ name: String, _ position: Point3, height h: Float, snow: Bool) {
+        let tree = group(name, position, [h * 0.39, h, h * 0.39])
+        part(tree, 0x664733, [0, h * 0.2, 0], [h * 0.08, h * 0.4, h * 0.08], shape: .board)
+        for i in 0..<3 {
+            let w = h * (0.56 - 0.09 * Float(i))
+            let y = h * (0.42 + 0.175 * Float(i))
+            part(tree, [0x163E37, 0x21554A, 0x347161][i], [0, y, 0], [w, h * 0.47, w], shape: .peak)
+            if snow {
+                part(tree, 0xD7EBF5, [0, y + h * 0.061, 0], [w * 0.83, h * 0.38, w * 0.83], shape: .peak)
+            }
+        }
+        motions.append { t in
+            tree.orientation = simd_quatf(angle: 0.019 * sin(t * 1.5 + position.x), axis: [0,0,1])
+        }
+    }
+
+    func cabin(_ land: Landscape, snow: Bool) {
+        let house = group("Lakeside cabin", [-0.66, 0.19, -0.29], [1.86, 1.78, 1.45])
+        let wood = 0x9C5A34, frame = 0x503225
+        let glass = land.night ? 0xFFCA70 : 0x9AC4C7
+        part(house, frame, [0, 0.03, 0.11], [2.03, 0.16, 1.74], shape: .board)
+        for i in 0..<14 {
+            let width: Float = i < 8 ? 1.85 : 1.8 - 0.24 * Float(i - 7)
+            part(house, i.isMultiple(of: 2) ? wood : 0xB67142, [0, 0.16 + Float(i) * 0.122, 0],
+                 [width, 0.128, 1.34], shape: .board)
+        }
+        for sign: Float in [-1, 1] {
+            let tilt = -sign * 0.82
+            part(house, 0x263947, [0.53 * sign, 1.38, 0], [1.62, 0.14, 1.78], tilt: tilt, shape: .board)
+            part(house, frame, [0.53 * sign, 1.38, 0.9], [1.62, 0.121, 0.09], tilt: tilt, shape: .board)
+            if snow {
+                part(house, 0xECF6FF, [0.53 * sign, 1.48, 0], [1.62, 0.1, 1.78], tilt: tilt, shape: .board)
+            }
+            let x = sign * 0.56
+            part(house, frame, [x, 0.61, 0.696], [0.46, 0.49, 0.066], shape: .board)
+            for col: Float in [-1, 1] {
+                for row: Float in [-1, 1] {
+                    part(house, glass, [x + 0.094 * col, 0.61 + 0.1 * row, 0.736],
+                         [0.159, 0.175, 0.03], unlit: true, shape: .board)
+                }
+            }
+            part(house, glass, [0.928 * sign, 0.61, 0], [0.032, 0.4, 0.53], unlit: true, shape: .board)
+        }
+        part(house, frame, [0, 0.49, 0.71], [0.43, 0.8, 0.08], shape: .board)
+        part(house, glass, [0, 1.28, 0.68], [0.38, 0.31, 0.03], unlit: true, shape: .board)
+        part(house, 0xFFB74D, [0.12, 0.44, 0.77], .init(repeating: 0.062), unlit: true)
+        if land.stage >= 3 {
+            for i in 0..<5 {
+                part(house, i % 2 == 0 ? 0x875536 : 0xCD9458, [1.11, 0.16 + 0.117 * Float(i), 0.2],
+                     [0.37, 0.125, 0.61], shape: .board)
+            }
+        }
+        if land.stage >= 4 {
+            part(house, 0xFFF098, [-0.3, 0.88, 0.8], [0.117, 0.19, 0.12], unlit: true, shape: .board)
+        }
+        if land.stage >= 9 {
+            part(house, 0x555560, [-0.55, 1.77, -0.25], [0.26, 0.97, 0.29], shape: .board)
+            part(house, 0x333743, [-0.55, 2.26, -0.25], [0.33, 0.09, 0.35], shape: .board)
+            for x: Float in [-0.86, 0.86] {
+                part(house, frame, [x, 0.6, 0.9], [0.08, 1.02, 0.08], shape: .board)
+            }
+            part(house, 0x714021, [0, 0.095, 1.04], [1.97, 0.1, 0.34], shape: .board)
+        }
+    }
+
+    func campfire() {
+        let fire = group("Campfire", [-0.47, 0.19, 1.61], [0.92, 0.89, 0.86])
+        for i in 0..<10 {
+            let a = Float(i) * 0.628
+            part(fire, i % 2 == 0 ? 0x5E5C59 : 0x81786C, [0.41 * cos(a), 0.033, 0.38 * sin(a)],
+                 [0.26, 0.22, 0.26], shape: .stone)
+        }
+        for side: Float in [-1, 1] {
+            part(fire, 0x62391F, [0, 0.115, side * 0.11], [0.66, 0.14, 0.16], tilt: side * 0.32, shape: .board)
+        }
+        let flame = Entity()
+        fire.addChild(flame)
+        for i in 0..<5 {
+            let a = Float(i) * 1.257
+            part(flame, 0xFF7023, [0.116 * cos(a), 0.36, 0.095 * sin(a)],
+                 [0.3, 0.54 + 0.19 * sin(a), 0.27], tilt: 0.27 * cos(a), unlit: true, shape: .peak)
+        }
+        part(flame, 0xFFE68A, [0, 0.34, 0.21], [0.32, 0.4, 0.19], unlit: true, shape: .peak)
+        motions.append { t in
+            flame.scale.y = 1 + 0.08 * sin(t * 8) + 0.04 * sin(t * 13)
+            flame.orientation = simd_quatf(angle: t * 0.8, axis: [0,1,0])
+        }
+        for i in 0..<4 {
+            let puff = piece(fire, 0xACB7BB, .zero, .init(repeating: 0.1))
+            motions.append { t in
+                let u = (t * 0.36 + Float(i) / 4).truncatingRemainder(dividingBy: 1)
+                puff.position = [0.47 * u + 0.058 * sin(t * 2 + u * 7), 0.73 + u * 0.96, 0]
+                puff.scale = .init(repeating: 0.12 * sin(.pi * u))
+            }
+        }
+        reactions[fire] = { _ in
+            Reaction(duration: 1.35) { p in
+                let lift = max(0, sin(.pi * p))
+                fire.scale = [1 + 0.09 * lift, 1 + 0.69 * lift, 1 + 0.09 * lift]
+            }
+        }
+    }
+
+    func waterfront(_ stage: Int) {
+        guard stage >= 6 else { return }
+        let dock = group("Fishing dock", [1.45, 0.08, 0.49], [1.56, 0.33, 0.72])
+        for i in 0..<9 {
+            part(dock, i % 2 == 0 ? 0xAE7546 : 0xCF9159, [Float(i - 4) * 0.173, 0.14, 0],
+                 [0.16, 0.085, 0.66], shape: .board)
+        }
+        for x: Float in [-0.42, 0.64] {
+            for z: Float in [-0.31, 0.31] {
+                part(dock, 0x645240, [x, 0.12, z], [0.1, 0.5, 0.1], shape: .board)
+            }
+        }
+        if stage >= 8 {
+            let boat = group("Canoe", [1.81, 0.12, 1.1], [1.29, 0.19, 0.39])
+            part(boat, 0xBF4F25, [0, 0.027, 0], [1.34, 0.24, 0.44])
+            part(boat, 0x442F26, [0, 0.122, 0], [1.12, 0.08, 0.33])
+            for x: Float in [-0.27, 0.27] {
+                part(boat, 0xDFA661, [x, 0.17, 0], [0.12, 0.029, 0.32], shape: .board)
+            }
+            motions.append { t in boat.position.y = 0.12 + 0.027 * sin(t * 1.9) }
+        }
+    }
+
+    func animals(_ stage: Int) {
+        guard stage >= 5 else { return }
+        let deer = group("Deer", [-1.84, 0.15, 1.19], [0.8, 1.25, 0.36])
+        part(deer, 0xB5733E, [0, 0.49, 0], [0.67, 0.35, 0.29])
+        part(deer, 0xBB8148, [0.28, 0.72, 0], [0.21, 0.54, 0.23], tilt: -0.42)
+        part(deer, 0xC18A53, [0.42, 0.95, 0], [0.34, 0.24, 0.25])
+        part(deer, 0x241C1B, [0.59, 0.94, 0], .init(repeating: 0.081))
+        part(deer, 0xFFF1CE, [-0.32, 0.55, 0], [0.12, 0.14, 0.135])
+        for s: Float in [-1, 1] {
+            for x: Float in [-0.22, 0.21] {
+                part(deer, 0x73412C, [x, 0.25, s * 0.082], [0.066, 0.47, 0.063], shape: .board)
+            }
+            part(deer, 0x221D18, [0.45, 0.98, s * 0.109], .init(repeating: 0.053))
+            part(deer, 0xAA6536, [0.3, 1.03, s * 0.111], [0.092, 0.19, 0.07], tilt: 0.7)
+            part(deer, 0x694428, [0.35, 1.18, s * 0.086], [0.041, 0.32, 0.04], tilt: 0.35, shape: .board)
+            part(deer, 0x694428, [0.394, 1.23, s * 0.086], [0.037, 0.19, 0.04], tilt: -0.54, shape: .board)
+        }
+        reactions[deer] = { _ in
+            Reaction(duration: 0.97) { p in
+                deer.orientation = simd_quatf(angle: -0.73 * sin(p * .pi), axis: [0,1,0])
+            }
+        }
+        if stage >= 7 {
+            let eagle = group("Eagle", .zero, [0.87, 0.21, 0.34], parent: weather)
+            part(eagle, 0x372D2A, [0, 0.07, 0], [0.16, 0.16, 0.46])
+            part(eagle, 0xFAFAE9, [0, 0.109, 0.17], .init(repeating: 0.16))
+            part(eagle, 0xEDAE3B, [0, 0.096, 0.266], [0.089, 0.063, 0.11])
+            for s: Float in [-1, 1] {
+                part(eagle, 0x382C29, [s * 0.28, 0.122, 0], [0.56, 0.085, 0.22], tilt: s * 0.24)
+            }
+            motions.append { t in
+                let a = t * 0.32
+                eagle.position = [2.48 * cos(a), 2.58 + 0.17 * sin(a * 3), 1.16 * sin(a)]
+                eagle.orientation = simd_quatf(angle: -a, axis: [0,1,0])
+            }
+        }
+        if stage >= 10 {
+            let bear = group("Black bear", [0.95, 0.11, -0.47], [0.93, 0.7, 0.53])
+            let fur = 0x392D2A
+            part(bear, fur, [0, 0.4, 0], [0.75, 0.55, 0.46])
+            part(bear, fur, [0.33, 0.53, 0], [0.42, 0.41, 0.4])
+            part(bear, 0xB58965, [0.51, 0.46, 0], [0.21, 0.15, 0.21])
+            for side: Float in [-1, 1] {
+                part(bear, fur, [0.26, 0.7, 0.13 * side], .init(repeating: 0.16))
+                for x: Float in [-0.22, 0.21] {
+                    part(bear, fur, [x, 0.18, side * 0.13], [0.186, 0.38, 0.19])
+                }
+            }
+        }
+    }
+
+    func lookout() {
+        let tower = group("Lookout tower", [2.03, 0.04, -0.77], [0.63, 1.89, 0.63])
+        for x: Float in [-0.2, 0.2] {
+            for z: Float in [-0.2, 0.2] {
+                part(tower, 0x63341D, [x, 0.68, z], [0.086, 1.42, 0.09], shape: .board)
+            }
+        }
+        part(tower, 0x784C31, [0, 1.37, 0], [0.72, 0.17, 0.72], shape: .board)
+        part(tower, 0xFFD38D, [0, 1.55, 0], [0.45, 0.24, 0.45], unlit: true, shape: .board)
+        part(tower, 0x354359, [0, 1.85, 0], [1, 0.44, 1], shape: .peak)
     }
 }

@@ -20,6 +20,7 @@ import os
         var models = 0
         var triangles = 0
         var touched = 0
+        var peakLooseSnow = 0
         /// How often the screen moved and the garden drew, per second.
         var fps = 0.0
         var drawn = 0.0
@@ -137,6 +138,9 @@ import os
                 let point = CGPoint(
                     x: garden.bounds.midX + cos(angle) * reach, y: garden.bounds.midY + sin(angle) * reach)
                 if garden.touch(point) != nil { self.report.touched += 1 }
+            }
+            if frame % 20 == 18 {
+                self.report.peakLooseSnow = max(self.report.peakLooseSnow, garden.looseSnowCount)
             }
             return frame < length
         }

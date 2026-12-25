@@ -5,6 +5,14 @@ import SwiftUI
 extension Landscape {
     @MainActor init(_ journal: Journal, now: Date) {
         self.init()
+        space = journal.space
+        #if targetEnvironment(simulator)
+        if journal.preview || journal.vault.defaults !== UserDefaults.standard {
+            let values = ProcessInfo.processInfo.environment
+            if let s = values["GARDEN_TEST_SEASON"].flatMap(Int.init), (0...3).contains(s) { season = s }
+            if let hour = values["GARDEN_TEST_HOUR"].flatMap(Int.init) { night = !(7...18).contains(hour) }
+        }
+        #endif
         let data = journal.data
         let active = journal.active
         if let goal = active {
@@ -12,6 +20,7 @@ extension Landscape {
             years = goal.years(at: now)
             plots = data.goals.lazy.filter { $0.id != goal.id }.prefix(6).map { $0.id.uuidString }
         }
+        guard space != .minimal else { return }
         // Only build identifiers that fit on the island. Changes to a distant
         // keepsake should not invalidate and rebuild every 3D entity.
         let items = data.keepsakes.lazy.filter { $0.goal == nil || $0.goal == active?.id }
@@ -104,10 +113,11 @@ private struct KeepsakePhotoView: View {
 }
 
 struct KeepsakeDetail: View {
+    @Environment(\.homeSpace) private var space
     var item: Keepsake
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Label(item.name, systemImage: item.memorial ? "tree.fill" : "heart.fill").font(.headline)
+            Label(item.name, systemImage: item.memorial ? "tree.fill" : (space == .garden ? "heart.fill" : "bookmark")).font(.headline)
             if !item.note.isEmpty { Text(item.note) }
             if let photo = item.photo {
                 KeepsakePhotoView(id: item.id, data: photo, label: item.name)
@@ -131,8 +141,11 @@ struct KeepsakeEditor: View {
                     TextField(L("Name"), text: $item.name).accessibilityIdentifier("keepsakeName")
                     Toggle(L("In remembrance"), isOn: $item.memorial)
                     if !item.memorial {
-                        Picker(L("Garden object"), selection: $item.object) {
-                            ForEach(["Rose", "Lantern"], id: \.self) { Text(L($0)).tag($0) }
+                        if journal.space != .minimal {
+                            Picker(L(journal.space == .garden ? "Garden object" : "Retreat object"), selection: $item.object) {
+                                Text(L(journal.space == .garden ? "Rose" : "Cairn")).tag("Rose")
+                                Text(L("Lantern")).tag("Lantern")
+                            }
                         }
                         Menu(L("Ideas")) {
                             ForEach(
@@ -145,10 +158,13 @@ struct KeepsakeEditor: View {
                             }
                         }
                     } else {
-                        Text(L("A remembrance tree stays apart from milestones and sharing."))
+                        Text(
+                            L(journal.space == .minimal
+                                ? "Remembrances stay apart from milestones and sharing."
+                                : "A remembrance tree stays apart from milestones and sharing."))
                     }
-                    Picker(L("Garden"), selection: $item.goal) {
-                        Text(L("All gardens")).tag(UUID?.none)
+                    Picker(L(journal.space == .garden ? "Garden" : "Journey"), selection: $item.goal) {
+                        Text(L(journal.space == .garden ? "All gardens" : "All journeys")).tag(UUID?.none)
                         ForEach(journal.data.goals) { goal in Text(goal.title).tag(Optional(goal.id)) }
                     }
                     Toggle(L("Show during a pause"), isOn: $item.showInPause)

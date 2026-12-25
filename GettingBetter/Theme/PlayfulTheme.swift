@@ -77,6 +77,79 @@ enum Holiday: String {
     }
 }
 
+enum HomeSpace: String, CaseIterable {
+    case garden, wilderness, minimal
+
+    var name: String {
+        switch self {
+        case .garden: "Garden"
+        case .wilderness: "Wilderness"
+        case .minimal: "Minimal"
+        }
+    }
+
+    var tab: String {
+        switch self {
+        case .garden: "Garden"
+        case .wilderness: "Retreat"
+        case .minimal: "Overview"
+        }
+    }
+
+    var home: String {
+        switch self {
+        case .garden: "My garden"
+        case .wilderness: "My retreat"
+        case .minimal: "Overview"
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .garden: "leaf.fill"
+        case .wilderness: "mountain.2"
+        case .minimal: "rectangle.grid.1x2"
+        }
+    }
+
+    var collection: String { self == .minimal ? "Milestones" : "Collection" }
+    var supportIcon: String { self == .garden ? "heart.fill" : "lifepreserver" }
+
+    // All three views use the existing preserved stages, including after a restart.
+    static let trail = [
+        "Campfire", "Trail markers", "Pine sapling", "Firewood", "Porch lantern", "Deer",
+        "Fishing dock", "Eagle", "Canoe", "Lakeside cabin", "Black bear", "Pine forest",
+        "Lookout tower", "Northern lights", "Summit beacon",
+    ]
+    static let milestones = [
+        "First step", "One hour", "One day", "Three days", "One week", "Two weeks", "One month",
+        "Three months", "Six months", "One year", "Two years", "Three years", "Five years",
+        "Ten years", "Twenty years",
+    ]
+
+    func labels(streakFree: Bool) -> [String] {
+        switch self {
+        case .garden: Growth.labels
+        case .wilderness: Self.trail
+        case .minimal: streakFree ? ["Growing at my pace"] : Self.milestones
+        }
+    }
+
+    func palette(holiday: Holiday, dark: Bool) -> Holiday.Palette? {
+        switch self {
+        case .garden: holiday.palette(dark: dark)
+        case .wilderness:
+            dark
+                ? .init(fern: 0xA5D7C1, berry: 0xF3B377, paper: 0x101E21, card: 0x1C3032)
+                : .init(fern: 0x1B5146, berry: 0x934520, paper: 0xF0F2EB, card: 0xFFFFFB)
+        case .minimal:
+            dark
+                ? .init(fern: 0xB6CDF8, berry: 0xDEE4F0, paper: 0x101318, card: 0x1D2129)
+                : .init(fern: 0x34598B, berry: 0x263245, paper: 0xF2F4F7, card: 0xFFFFFF)
+        }
+    }
+}
+
 struct AppClock: Equatable {
     let locale: Locale
     let time: Date.FormatStyle
@@ -100,11 +173,13 @@ struct AppClock: Equatable {
 
 #if canImport(UIKit)
     extension EnvironmentValues {
+        @Entry var homeSpace = HomeSpace.garden
         @Entry var holiday = Holiday.ordinary
         var appClock: AppClock { AppClock(locale: locale) }
     }
 
     struct HolidayTheme: ViewModifier {
+        let space: HomeSpace
         @Environment(\.calendar) private var calendar
         @Environment(\.colorScheme) private var scheme
         @Environment(\.scenePhase) private var phase
@@ -123,9 +198,11 @@ struct AppClock: Equatable {
 
         func body(content: Content) -> some View {
             let current = holiday
-            let palette = current.palette(dark: scheme == .dark)
+            let palette = space.palette(holiday: current, dark: scheme == .dark)
             content
                 .tint(palette.map { Color(hex: $0.fern) } ?? .fern)
+                .fontDesign(space == .garden ? .rounded : .default)
+                .environment(\.homeSpace, space)
                 .environment(\.holiday, current)
                 .onReceive(
                     NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)
@@ -145,7 +222,7 @@ struct AppClock: Equatable {
 
         func resolve(in environment: EnvironmentValues) -> Color.Resolved {
             let isDark = environment.colorScheme == .dark
-            if let palette = environment.holiday.palette(dark: isDark) {
+            if let palette = environment.homeSpace.palette(holiday: environment.holiday, dark: isDark) {
                 return Color(hex: palette[keyPath: key]).resolve(in: environment)
             }
             return (isDark ? dark : light).resolve(in: environment)
@@ -187,7 +264,7 @@ struct AppClock: Equatable {
     private struct Dedication: View {
         let state: DedicationState
         let settled: (DedicationState.Position) -> Void
-        @Environment(\.colorScheme) private var scheme
+        @ScaledMetric(relativeTo: .caption2) private var lineHeight: CGFloat = 14
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         @Environment(Journal.self) private var journal
 
@@ -195,15 +272,17 @@ struct AppClock: Equatable {
             let position = state.position
             let quiet = reduceMotion || journal.data.quiet
             let showFooter = position == .footer
-            Text(verbatim: "♥︎ for mom and nick")
-                .font(.caption2)
-                .foregroundStyle(Color(white: scheme == .dark ? 0.82 : 0.72))
-                .padding(.vertical, 8)
-                .frame(maxWidth: .infinity)
-                .background(Color.paper)
-                .accessibilityLabel(Text(verbatim: "for mom and nick"), isEnabled: showFooter)
-                .accessibilityHidden(!showFooter)
-                .opacity(showFooter ? 1 : 0)
+            // Reserve a line without exposing invisible text to the accessibility inspector.
+            Color.clear
+                .frame(height: lineHeight + 16)
+                .overlay {
+                    if showFooter {
+                        Text(verbatim: "♥︎ for mom and nick")
+                            .font(.caption2).foregroundStyle(Color.fern)
+                            .accessibilityLabel(Text(verbatim: "for mom and nick"))
+                            .transition(.opacity)
+                    }
+                }
                 .animation(quiet ? nil : .easeInOut(duration: 0.25), value: showFooter)
                 .allowsHitTesting(false)
                 .task(id: position) {

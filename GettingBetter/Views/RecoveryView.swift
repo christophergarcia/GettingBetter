@@ -78,7 +78,10 @@ struct GoalEditor: View {
                     Toggle(L("Include time"), isOn: $goal.includesTime)
                     TextField(L("Private note"), text: $goal.note, axis: .vertical)
                 } footer: {
-                    Text(L("A date without a time starts at midnight. A past date grows your garden right away."))
+                    Text(
+                        L(journal.space == .garden
+                            ? "A date without a time starts at midnight. A past date grows your garden right away."
+                            : "A date without a time starts at midnight. Earlier progress counts right away."))
                 }
                 if existing != nil {
                     Button(L("Delete journey"), role: .destructive) { deleting = true }
@@ -160,7 +163,7 @@ struct GoalDetails: View {
                             L("Longest run in days"),
                             value: max(goal.longestRunDays, goal.currentDays()).formatted())
                     }
-                    Button(L("Show in garden")) {
+                    Button(L(journal.space == .garden ? "Show in garden" : "Show on home screen")) {
                         journal.selected = id
                         journal.destination = .garden
                     }
@@ -187,7 +190,9 @@ struct GoalDetails: View {
                     DisclosureGroup(L("After a setback")) {
                         Text(
                             L(
-                                "Your earlier progress and garden stay with you. You can begin again whenever you choose."
+                                journal.space == .garden
+                                    ? "Your earlier progress and garden stay with you. You can begin again whenever you choose."
+                                    : "Your earlier progress stays with you. You can begin again whenever you choose."
                             ))
                         TextField(L("What came up?"), text: $trigger)
                         TextField(L("Something kind to tell yourself"), text: $kindness)

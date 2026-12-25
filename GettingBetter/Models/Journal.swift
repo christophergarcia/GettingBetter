@@ -36,12 +36,30 @@ func L(_ key: String) -> String {
     @ObservationIgnored private var changedWhileWriting = false
     enum Destination: Hashable { case garden, journey, tools, plan }
     var destination = Destination.garden
+    // Appearance belongs to this device. Switching never rewrites or syncs the journal.
+    var space: HomeSpace = .garden {
+        didSet {
+            if !preview && space != oldValue { vault.defaults.set(space.rawValue, forKey: "homeSpace") }
+        }
+    }
     var selected: UUID?
     private(set) var preview = false
     var active: RecoveryGoal? {
         data.goals.first { $0.id == selected } ?? data.goals.first
     }
     init(vault: Vault = .local) {
+        defer {
+            if !preview, let stored = self.vault.defaults.string(forKey: "homeSpace") {
+                space = HomeSpace(rawValue: stored) ?? .garden
+            }
+            #if targetEnvironment(simulator)
+            if preview || self.vault.defaults !== UserDefaults.standard,
+                let raw = Self.testing["GARDEN_TEST_SPACE"], let style = HomeSpace(rawValue: raw)
+            {
+                space = style
+            }
+            #endif
+        }
         #if targetEnvironment(simulator) || GARDEN_DEVICE_TEST
         // Use a per-test file with production disk writes, including optimized builds.
         // The same test can relaunch the app without ever opening a user's journal.

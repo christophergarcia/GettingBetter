@@ -61,3 +61,13 @@ The optimized model tests and both language catalogs passed, including 12-hour f
 The full garden stayed within budget with the rabbit, snowman and turkey. Christmas snowfall added six models and brought the scene to 100 models and 470,360 triangles. Garden scrolling peaked at 3.9 ms. Across 4,202 frames, the keepsake editor and Tools exceeded 8.3 ms on three first-scroll frames, with a peak of 8.8 ms. These were expected failures. No frames were late.
 
 The local-only iPhone app updated from 1.2.1 (15) in place and launched successfully. The free developer profile’s app limit blocked the separate Garden Test app, so the simulator measurements do not establish a physical frame rate.
+
+## Release checks for 1.4 (17) • December 24, 2026
+
+The standalone model and bilingual catalog checks passed, including 100,040 randomized cases with seed 20261224. Across nine saves with 3,000 check-ins and 40 photos, median main-thread save time was 0.020 ms. The 1.3 release measured 0.021 ms.
+
+All 37 Release tests passed on an iPhone 17 simulator running iOS 27.2, including the standard and enlarged-text accessibility audits, switching spaces across relaunch, seeded navigation and all nine frame and scene tests. Including XCTest overhead, usable content took 6.20 seconds against an 8-second limit. The first and two repeated fast swipe pairs took 5.33, 5.36 and 5.36 seconds against a 9-second limit. Peak memory was 84.9 MB against 160 MB. The longest scroll and deceleration measurement was 2.584 seconds against 3.4 seconds.
+
+Across 5,897 measured frames, the only overruns of the 8.3 ms budget were expected on the first scroll of the keepsake editor (8.8 ms) and Tools (9.4 ms). Neither overran on repeat. No frames were late. Garden scrolling peaked at 4.6 ms, compared with 3.9 ms in the 1.3 run. Wilderness and Minimal peaked at 4.5 and 5.4 ms respectively. With 24 loose snowflakes, the Christmas garden reached 124 models and 473,720 triangles, below the limits of 150 and 500,000.
+
+The local-only build updated 1.3 (16) in place on the iPhone and launched. The three-app development limit blocked the separate Garden Test installation, so physical frame rate remains unmeasured. Manual VoiceOver and broader device checks remain open.

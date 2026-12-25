@@ -37,6 +37,7 @@
 		9C692143BF4197401A562D18 /* GardenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 057A4A8AE7AFEA89F08BE506 /* GardenTests.swift */; };
 		9CE561B7D880880E9328701F /* RecoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3029CFCDB32E7BCDF964EC82 /* RecoveryView.swift */; };
 		F8F8DB38786BF63ECD25B8BC /* GardenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CA275FC475A2B79429D886D /* GardenView.swift */; };
+		89EA540A638F48A683A738DE /* SpacePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 690A77AECB62445F98BCE4D7 /* SpacePicker.swift */; };
 		FEBD835DE3F9EF470A46D712 /* BreathTechnique.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1407D02B281922BEF60A7A94 /* BreathTechnique.swift */; };
 /* End PBXBuildFile section */
 
@@ -78,6 +79,7 @@
 		627D9DB344F5339B3D59F0C8 /* CalmHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalmHubView.swift; path = GettingBetter/Views/CalmHubView.swift; sourceTree = SOURCE_ROOT; };
 		748B61E9CC47C7898B351B45 /* SoundManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SoundManager.swift; path = GettingBetter/Audio/SoundManager.swift; sourceTree = SOURCE_ROOT; };
 		8CA275FC475A2B79429D886D /* GardenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GardenView.swift; path = GettingBetter/Views/GardenView.swift; sourceTree = SOURCE_ROOT; };
+		690A77AECB62445F98BCE4D7 /* SpacePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SpacePicker.swift; path = GettingBetter/Views/SpacePicker.swift; sourceTree = SOURCE_ROOT; };
 		8EE107B95FAC11FC8AA6DFB1 /* GardenUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GardenUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A5C2F7482428C53744DB6711 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = System/Library/Frameworks/Foundation.framework; sourceTree = SDKROOT; };
 		BADD59A0777F62B2FC4011E2 /* RecoveryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecoveryModels.swift; path = GettingBetter/Models/RecoveryModels.swift; sourceTree = SOURCE_ROOT; };
@@ -147,6 +149,7 @@
 				627D9DB344F5339B3D59F0C8 /* CalmHubView.swift */,
 				094AB97D3D1008258464A33D /* PlanView.swift */,
 				8CA275FC475A2B79429D886D /* GardenView.swift */,
+				690A77AECB62445F98BCE4D7 /* SpacePicker.swift */,
 				58F02208A1E6A99468703A4E /* Assets.xcassets */,
 				D644AFBB5A54E9F05256CDF1 /* Info.plist */,
 			);
@@ -203,6 +206,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 164507AABABCC49681883602 /* Build configuration list for PBXNativeTarget "GettingBetter" */;
 			buildPhases = (
+				2F410BC99DB947BA8909D29C /* Test models and run seeded fuzz cases */,
 				9321D7087B103EEBE626391F /* Sources */,
 				EF509478986639DC9CE1C4CD /* Frameworks */,
 				FDB6FECA8E86E5622E1E8F6A /* Resources */,
@@ -267,6 +271,20 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		2F410BC99DB947BA8909D29C /* Test models and run seeded fuzz cases */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			name = "Test models and run seeded fuzz cases";
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/bash;
+			shellScript = "exec \"$SRCROOT/Tests/run.sh\"\n";
+			showEnvVarsInLog = 0;
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		9321D7087B103EEBE626391F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -297,6 +315,7 @@
 				527C91F4B574A163E0B3B85F /* CalmHubView.swift in Sources */,
 				1EA6B49E67816083AECBA5E2 /* PlanView.swift in Sources */,
 				F8F8DB38786BF63ECD25B8BC /* GardenView.swift in Sources */,
+				89EA540A638F48A683A738DE /* SpacePicker.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -356,7 +375,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
                 CODE_SIGN_ENTITLEMENTS = GettingBetter/GettingBetter.entitlements;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GettingBetter/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -364,7 +383,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
@@ -396,7 +415,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
                 CODE_SIGN_ENTITLEMENTS = GettingBetter/GettingBetter.entitlements;
-				CURRENT_PROJECT_VERSION = 16;
+				CURRENT_PROJECT_VERSION = 17;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GettingBetter/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -404,7 +423,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.3;
+				MARKETING_VERSION = 1.4;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";

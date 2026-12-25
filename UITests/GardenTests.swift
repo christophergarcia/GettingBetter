@@ -1,9 +1,136 @@
+import GameplayKit
 import XCTest
 
 final class GardenTests: XCTestCase {
+
+    @MainActor
+    private func reviewApp(largeText: Bool = false) -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchEnvironment = ["GARDEN_TEST_DAYS": "370", "GARDEN_TEST_SPACE": "minimal"]
+        if largeText {
+            app.launchArguments += ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        }
+        return app
+    }
+
+    @MainActor
+    func testAccessibility() throws {
+        let app = reviewApp()
+        app.launch()
+        XCTAssertTrue(app.buttons["checkIn"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["checkIn"].isEnabled)
+        XCTAssertGreaterThanOrEqual(app.buttons["checkIn"].frame.height + 0.0001, 44)
+        continueAfterFailure = true
+        try app.performAccessibilityAudit()
+    }
+
+    @MainActor
+    func testAccessibilityLargeText() throws {
+        let app = reviewApp(largeText: true)
+        app.launch()
+        XCTAssertTrue(app.buttons["checkIn"].waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["checkIn"].isEnabled)
+        XCTAssertGreaterThanOrEqual(app.buttons["checkIn"].frame.height + 0.0001, 44)
+        continueAfterFailure = true
+        try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription, .hitRegion])
+    }
+
+    @MainActor
+    func testPerformanceBudgets() {
+        let app = reviewApp()
+        app.launchEnvironment = ["GARDEN_TEST_DAYS": "3000", "GARDEN_TEST_SCROLL": "1"]
+        let start = ProcessInfo.processInfo.systemUptime
+        app.launch()
+        XCTAssertTrue(app.buttons["water"].waitForExistence(timeout: 8))
+        let launch = ProcessInfo.processInfo.systemUptime - start
+        print("Launch to content including XCTest overhead: \(launch) s")
+        XCTAssertLessThan(launch, 8)
+        let list = app
+        let options = XCTMeasureOptions()
+        options.iterationCount = 2
+        // XCTest discards a warm-up. Also bound the very first interaction.
+        var round = 0
+        measure(metrics: [XCTMemoryMetric(application: app),
+                          XCTOSSignpostMetric.scrollingAndDecelerationMetric], options: options) {
+            let began = ProcessInfo.processInfo.systemUptime
+            list.swipeUp(velocity: .fast)
+            list.swipeDown(velocity: .fast)
+            let elapsed = ProcessInfo.processInfo.systemUptime - began
+            print("Scroll round \(round) including XCTest waits: \(elapsed) s")
+            XCTAssertLessThan(elapsed, 9)
+            round += 1
+        }
+        XCTAssertTrue(app.buttons["water"].exists)
+    }
+
     // Compact displays can put the tab buttons in a side toolbar.
     @MainActor private func tab(_ name: String, in app: XCUIApplication) -> XCUIElement {
         app.tabBars.buttons[name].exists ? app.tabBars.buttons[name] : app.buttons[name]
+    }
+
+    @MainActor func testSeededJourneys() throws {
+        continueAfterFailure = false
+        let raw = ProcessInfo.processInfo.environment["GARDEN_FUZZ_SEED"] ?? String(UInt64.random(in: .min ... .max))
+        let seed = try XCTUnwrap(UInt64(raw))
+        let random = GKMersenneTwisterRandomSource(seed: seed)
+        print("UI fuzz seed \(seed). Replay with TEST_RUNNER_GARDEN_FUZZ_SEED=\(seed)")
+        let app = XCUIApplication()
+        // A fresh in-memory journal per space. Only interact with known, local controls.
+        for (space, home) in [("garden", "Garden"), ("wilderness", "Retreat"), ("minimal", "Overview")] {
+            app.launchEnvironment = ["GARDEN_TEST_DAYS": "370", "GARDEN_TEST_SPACE": space]
+            app.launch()
+            let open = app.buttons["checkIn"]
+            XCTAssertTrue(open.waitForExistence(timeout: 8))
+            let start = Date()
+            var actions = ["save", "cancel", "save", "scroll", "relax"]
+            while !actions.isEmpty {
+                let action = actions.remove(at: random.nextInt(upperBound: actions.count))
+                print("UI fuzz \(seed) \(space) \(action)")
+                switch action {
+                case "scroll":
+                    let name = ["Journey", "Tools", "My Plan"][random.nextInt(upperBound: 3)]
+                    tab(name, in: app).tap()
+                    let speed: XCUIGestureVelocity = random.nextBool() ? .fast : .default
+                    app.swipeUp(velocity: speed)
+                    app.swipeDown(velocity: .fast)
+                    tab(home, in: app).tap()
+                case "relax":
+                    app.buttons["Relax"].tap()
+                    XCTAssertTrue(app.buttons["Ambient sound"].waitForExistence(timeout: 5))
+                    app.buttons["Close"].tap()
+                default:
+                    if !open.isHittable { app.swipeUp() }
+                    open.tap()
+                    let mood = app.buttons["mood-\(1 + random.nextInt(upperBound: 5))"]
+                    XCTAssertTrue(mood.waitForExistence(timeout: 4))
+                    let save = app.buttons["saveCheck"]
+                    XCTAssertFalse(save.isEnabled)
+                    mood.tap()
+                    XCTAssertTrue(mood.isSelected && save.isEnabled)
+                    if random.nextBool() {
+                        mood.tap()
+                        XCTAssertFalse(mood.isSelected || save.isEnabled)
+                        mood.tap()
+                    }
+                    if action == "save" { save.tap() } else { app.buttons["Cancel"].tap() }
+                }
+                XCTAssertTrue(open.waitForExistence(timeout: 5))
+                XCTAssertEqual(app.state, .runningForeground)
+            }
+            tab("Journey", in: app).tap()
+            app.buttons["Insights"].tap()
+            app.swipeUp()
+            let entries = app.descendants(matching: .any)["entries"]
+            XCTAssertTrue(entries.waitForExistence(timeout: 5))
+            // The calendar reports only today's entries if the test crosses midnight.
+            if Calendar.current.isDateInToday(start) {
+                XCTAssertTrue(entries.label.contains("2") || entries.value as? String == "2"
+                              || entries.staticTexts["2"].exists, "Expected just the two saved check-ins")
+            }
+            app.terminate()
+        }
     }
 
     @MainActor func testDedicationOnlyAtBottom() {
@@ -323,6 +450,88 @@ final class GardenTests: XCTestCase {
         app.swipeUp()
         XCTAssertTrue(app.buttons["Example rose"].exists || app.staticTexts["Example rose"].exists)
     }
+    @MainActor func testChooseSpaceOnWelcome() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "-1"
+        app.launch()
+        let garden = app.buttons["space-garden"]
+        XCTAssertTrue(garden.waitForExistence(timeout: 6))
+        XCTAssertTrue(garden.isSelected)
+        attach(app, "Choose your space")
+        app.buttons["space-wilderness"].tap()
+        XCTAssertTrue(app.buttons["space-wilderness"].isSelected)
+        let explore = app.buttons["explore"]
+        if !explore.isHittable { app.swipeUp() }
+        explore.tap()
+        let fire = app.buttons["tendFire"]
+        XCTAssertTrue(fire.waitForExistence(timeout: 6))
+        fire.tap()
+        XCTAssertTrue(app.staticTexts["Fire tended"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.buttons["water"].exists)
+        app.buttons["Relax"].tap()
+        XCTAssertTrue(app.buttons["Ambient sound"].waitForExistence(timeout: 5))
+        app.buttons["Close"].tap()
+    }
+
+    @MainActor func testMinimalPrivacyAndRelax() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment = ["GARDEN_TEST_DAYS": "370", "GARDEN_TEST_SPACE": "minimal"]
+        app.launch()
+        XCTAssertTrue(app.buttons["celebrate"].waitForExistence(timeout: 6))
+        app.buttons["Relax"].tap()
+        XCTAssertTrue(app.buttons["Ambient sound"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["water"].exists)
+        app.buttons["Close"].tap()
+        app.buttons["Settings"].tap()
+        let toggle = app.switches["Hide details on the home screen"]
+        if !toggle.isHittable { app.swipeUp() }
+        toggle.coordinate(withNormalizedOffset: .init(dx: 0.9, dy: 0.5)).tap()
+        app.navigationBars.buttons.firstMatch.tap()
+        XCTAssertTrue(app.staticTexts["Take a pause"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["Finding my way"].exists)
+        XCTAssertFalse(app.buttons["Milestones"].exists)
+        XCTAssertFalse(app.staticTexts["All journeys"].exists)
+        XCTAssertTrue(app.buttons["support"].isHittable)
+    }
+
+    @MainActor func testSwitchSpacesAndRelaunch() {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchEnvironment = ["GARDEN_TEST_ID": UUID().uuidString, "GARDEN_TEST_DAYS": "370"]
+        app.launch()
+        XCTAssertTrue(app.buttons["water"].waitForExistence(timeout: 8))
+        func choose(_ name: String) {
+            app.buttons["Settings"].tap()
+            app.buttons["chooseSpace"].tap()
+            app.buttons["space-" + name].tap()
+            XCTAssertTrue(app.buttons["space-" + name].isSelected)
+            app.navigationBars.buttons.firstMatch.tap()
+            app.navigationBars.buttons.firstMatch.tap()
+            XCTAssertTrue(app.buttons["Finding my way"].waitForExistence(timeout: 6))
+        }
+        choose("wilderness")
+        XCTAssertTrue(app.buttons["tendFire"].waitForExistence(timeout: 5))
+        app.buttons["Collection"].tap()
+        XCTAssertTrue(app.staticTexts["Fishing dock"].waitForExistence(timeout: 5))
+        app.navigationBars.buttons.firstMatch.tap()
+        choose("minimal")
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["All journeys"].waitForExistence(timeout: 6))
+        XCTAssertFalse(app.buttons["water"].exists)
+        XCTAssertFalse(app.buttons["tendFire"].exists)
+        app.buttons["celebrate"].tap()
+        XCTAssertTrue(app.staticTexts["One year."].waitForExistence(timeout: 5))
+        app.buttons["Close"].tap()
+        app.buttons["checkIn"].tap()
+        XCTAssertTrue(app.buttons["mood-4"].waitForExistence(timeout: 4))
+        app.buttons["Cancel"].tap()
+        choose("garden")
+        XCTAssertTrue(app.buttons["water"].waitForExistence(timeout: 6))
+    }
+
     @MainActor func testTour() {
         let app = XCUIApplication()
         app.launchEnvironment["GARDEN_TEST_DAYS"] = "370"
@@ -483,12 +692,13 @@ final class GardenTests: XCTestCase {
 
     private struct FrameReport: Decodable {
         let frames: Int, worst: Double, worstFrame: Int, over: Int, late: Int, models: Int, triangles: Int, touched: Int
+        let peakLooseSnow: Int
     }
 
     private var framesFile: String { NSTemporaryDirectory() + "garden-frames.json" }
 
     /// Launch with 24 years of growth, 3,000 check-ins, 300 practices and 120 keepsakes including 40 photos.
-    @MainActor private func timedGarden(holiday: String? = nil) -> XCUIApplication {
+    @MainActor private func timedGarden(holiday: String? = nil, space: String = "garden") -> XCUIApplication {
         continueAfterFailure = true
         let app = XCUIApplication()
         app.launchEnvironment = [
@@ -497,8 +707,11 @@ final class GardenTests: XCTestCase {
             "GARDEN_TEST_ID": UUID().uuidString,
         ]
         if let holiday { app.launchEnvironment["GARDEN_TEST_HOLIDAY"] = holiday }
+        if holiday == "christmas" { app.launchEnvironment["GARDEN_TEST_SEASON"] = "0" }
+        app.launchEnvironment["GARDEN_TEST_SPACE"] = space
         app.launch()
-        XCTAssertTrue(app.buttons["water"].waitForExistence(timeout: 10))
+        let control = space == "garden" ? "water" : space == "wilderness" ? "tendFire" : "celebrate"
+        XCTAssertTrue(app.buttons[control].waitForExistence(timeout: 10))
         return app
     }
 
@@ -515,7 +728,8 @@ final class GardenTests: XCTestCase {
         }
         let report = try JSONDecoder().decode(FrameReport.self, from: Data(contentsOf: URL(filePath: framesFile)))
         print("FRAMES \(screen): \(report.frames) frames, worst \(String(format: "%.1f", report.worst)) ms at \(report.worstFrame), "
-            + "\(report.over) over budget, \(report.late) late, \(report.models) models, \(report.triangles) triangles, \(report.touched) touched")
+            + "\(report.over) over budget, \(report.late) late, \(report.models) models, \(report.triangles) triangles, "
+            + "\(report.touched) touched, \(report.peakLooseSnow) loose snowflakes")
         return report
     }
 
@@ -562,8 +776,35 @@ final class GardenTests: XCTestCase {
             let report = try frames("garden", "Fullest garden (\(holiday))")
             XCTAssertGreaterThan(report.models, 0)
             XCTAssertGreaterThan(report.touched, 0)
+            XCTAssertEqual(report.peakLooseSnow > 0, holiday == "christmas")
+            XCTAssertLessThanOrEqual(report.peakLooseSnow, 24)
             XCTAssertLessThan(report.models, 150)
             XCTAssertLessThan(report.triangles, 500_000)
+        }
+    }
+
+    @MainActor func testSpacesAt120() throws {
+        for space in ["wilderness", "minimal"] {
+            let app = timedGarden(holiday: "christmas", space: space)
+            if space == "wilderness" {
+                let report = try frames("garden", "Wilderness turning")
+                XCTAssertGreaterThan(report.models, 0)
+                XCTAssertGreaterThan(report.touched, 0)
+                XCTAssertGreaterThan(report.peakLooseSnow, 0)
+                XCTAssertLessThanOrEqual(report.peakLooseSnow, 24)
+                XCTAssertLessThan(report.models, 150)
+                XCTAssertLessThan(report.triangles, 500_000)
+                if ProcessInfo.processInfo.environment["GARDEN_SKIP_TIMING"] == nil {
+                    XCTAssertEqual(report.over, 0)
+                    XCTAssertEqual(report.late, 0)
+                }
+            }
+            try assertSmooth("scroll", space + ", first scroll")
+            try assertSmooth("scroll", space + ", repeated scroll")
+            tab("Journey", in: app).tap()
+            tab(space == "wilderness" ? "Retreat" : "Overview", in: app).tap()
+            XCTAssertTrue(app.buttons["celebrate"].waitForExistence(timeout: 5))
+            app.terminate()
         }
     }
 

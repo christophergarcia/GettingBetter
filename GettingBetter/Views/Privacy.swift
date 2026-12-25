@@ -173,6 +173,7 @@ struct Privacy: View {
                 cloud.clear()
                 #endif
                 try journal.adopt(Archive())
+                journal.space = .garden
                 for name in ["daily", "kind", "milestones", "protect"] {
                     UserDefaults.standard.removeObject(forKey: name)
                 }

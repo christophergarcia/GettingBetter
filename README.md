@@ -1,16 +1,27 @@
 # Getting Better
 
-A free, open-source recovery companion for iPhone. Start with a seed or enter a date from your past. Over time a cottage garden comes to life with wildflowers, birds, a pond and a flowering tree. The garden keeps what you’ve grown through setbacks and time away.
+A free, open-source recovery companion for iPhone. Choose a cottage garden, a mountain retreat or a simple progress overview. Start today or enter a date from your past. Your milestones stay with you through setbacks and time away.
 
 <p align="center">
 <img src="Screenshots/garden.png" width="30%" alt="Snowman and blossom tree beside a snowy cottage with a bluebird on its roof">
-<img src="Screenshots/check.png" width="30%" alt="Skippable check-in with mood and influences">
-<img src="Screenshots/support.png" width="30%" alt="Immediate support with crisis resources and grounding">
+<img src="Screenshots/wilderness.png" width="30%" alt="A snowy lakeside retreat with a cabin, a canoe and a campfire">
+<img src="Screenshots/minimal.png" width="30%" alt="Minimal overview with one year of progress and check-in and exercise totals">
 </p>
 
-## Explore the four tabs
+## Choose your space
+
+Choose a home screen when you first open the app or go to **Settings → Choose your space**. Existing installations start in Garden. Switching spaces on this device keeps the same journeys, check-ins and keepsakes.
 
 - **Garden** — Turn the island, zoom in, water your plants or take a quiet break. Tap a tree to shake loose leaves or petals, or tap the rabbit for one of four reactions. A turkey takes the rabbit’s place during U.S. Thanksgiving week. During Christmas week, a snowman visits and snow falls around the cottage. Tap the visitors to discover a wing flap or a wave. The bluebird, pond and cottage respond to taps too. Open the collection without gestures. Tap the milestone below your journey to revisit a celebration or preview an anonymous card.
+- **Wilderness** — Turn the mountain landscape, tend the campfire and watch for wildlife. Your milestones add details like a fishing dock, a canoe and a lookout tower. Winter brings snow to the peaks and pines.
+- **Minimal** — See your time, milestones and journal totals without a 3D scene. Streak-free goals keep time out of view. Relax offers a stationary point of focus with optional ambient sound.
+
+During Christmas week, tap an object in Garden or Wilderness to shake loose a little snow. Reduce Motion and Reduce stimulation turn this effect off.
+
+[Check-in example](Screenshots/check.png) · [Support screen](Screenshots/support.png) · [Try the tour](https://cmgarcia.com/gettingbetter/#tour)
+
+## Other tabs
+
 - **Journey** — Choose consecutive time, cumulative time or a streak-free approach for each goal. Remember a personal victory. Explore the check-in calendar, chart and comparisons.
 - **Tools** — Try twelve optional practices, including breathing, grounding, urge surfing and a letter to your future self.
 - **My Plan** — Keep reasons, private memories, a remembrance tree, coping responses and trusted contacts close by.
@@ -20,6 +31,24 @@ Built in SwiftUI and RealityKit for iOS 18 or later. Available in English and Sp
 Getting Better offers self-guided support. It cannot diagnose, provide treatment or respond to an emergency. In an emergency contact local emergency services. The in-app directory covers the US and an optional Kern County, California section.
 
 ## Build and review
+
+### Full review
+
+Run [`Tests/verify.sh`](Tests/verify.sh) from the project root with a single iPhone Simulator booted. With multiple devices, pass the desired Simulator UDID as the first argument. The command runs the prebuild tests, builds for Release testing, runs the UI, accessibility and performance tests, then checks the metrics in the new Xcode result bundle. Tested with Xcode 27 and Python 3.
+
+The review opens a 370-day overview at standard and accessibility text sizes, checks the Check In target, and runs the scrolling workload against a 3,000-day garden. The rendering tests use an 8.3 ms frame budget. A list may record up to two expected overruns when creating the first offscreen rows. A missed frame or a repeat-scroll overrun still fails the list test. The scene complexity check limits models and triangles and logs timing separately. Use `GARDEN_FUZZ_SEED` to replay both logic and UI journeys.
+
+The Simulator limits are 8 seconds to usable content and 9 seconds for the first and each repeated fast swipe pair, including XCTest waits. The check also requires at least two recorded measurements of each metric. Peak physical memory must stay at or below 160 MB and scroll plus deceleration at or below 3.4 seconds. These regression limits depend on the fixture and device. Screen-reader review and physical-device profiling remain separate.
+
+For the app and product page together, follow the [Chrome test setup](Tests/check_web.py) in a Python 3.12 virtual environment, then run the following on a Mac with one iPhone Simulator booted.
+
+```sh
+GARDEN_FUZZ_SEED=20261224 Tests/verify.sh && python Tests/check_web.py --seed 20261224
+```
+
+The browser checks use the local page at its production path. They cover phone and desktop layouts, both color schemes, video controls, reduced motion, keyboard navigation, accessibility audits and 200% text. Limits are 2.5 seconds to the heading and controls, 32 MiB of sampled JavaScript heap and 500 ms to respond to the first and repeated fast scrolls.
+
+### Individual checks
 
 Open GettingBetter.xcodeproj, choose the shared GettingBetter scheme and run on an iPhone simulator. Run `Tests/run.sh` for the model and catalog checks, then use Product → Test for simulator workflows. No external packages are needed. Release review is still open.
 

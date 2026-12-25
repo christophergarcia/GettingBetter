@@ -53,9 +53,11 @@ struct Insights {
         guard days.count >= 5 else { return nil }
         return HALTFlag.allCases.first { flag in
             guard let group = groups[flag], group.count >= 5, count - group.count >= 5 else { return false }
-            let withFlag = Double(group.total) / Double(group.count)
+            // Deduct one point per rating before division. Adding 1 to an already
+            // rounded mean can put an exact one-point difference below the cutoff.
+            let adjustedWithFlag = Double(group.total - group.count) / Double(group.count)
             let withoutFlag = Double(total - group.total) / Double(count - group.count)
-            return withFlag >= withoutFlag + 1
+            return adjustedWithFlag >= withoutFlag
         }
     }
 }

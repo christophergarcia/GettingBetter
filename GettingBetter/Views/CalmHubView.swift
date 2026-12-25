@@ -8,7 +8,7 @@ struct Tools: View {
             Button {
                 relax = true
             } label: {
-                Label(L("Relax in the garden"), systemImage: "leaf.fill")
+                Label(L(journal.space == .garden ? "Relax in the garden" : "Relax"), systemImage: journal.space.icon)
             }
             Section {
                 ForEach(Exercise.allCases) { item in

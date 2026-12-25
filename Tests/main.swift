@@ -88,6 +88,24 @@ let observations = (0..<10).map { i -> DailyCheckIn in
 precondition(Insights(entries: Array(observations.prefix(9))).association == nil)
 precondition(Insights(entries: observations).comparison?.recent == 4)
 precondition(Insights(entries: observations).association == .tired)
+
+// Seed 20261224. With six entries per group, 11/6 qualifies against 5/6 exactly.
+func verifyAssociationBoundary() {
+    func association(lastRating: Int) -> HALTFlag? {
+        let levels = [0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, lastRating]
+        let entries = levels.enumerated().map { index, level in
+            DailyCheckIn(
+                id: UUID(), date: Date(timeIntervalSince1970: Double(index * 86_400)), mood: nil,
+                urgeLevel: level, haltFlags: index >= 6 ? [.bored] : [], gratitudeNote: "")
+        }
+        return Insights(entries: entries).association
+    }
+    precondition(association(lastRating: 0) == nil)
+    precondition(association(lastRating: 1) == .bored)
+    precondition(association(lastRating: 2) == .bored)
+}
+verifyAssociationBoundary()
+
 func verifyDayLookup() {
     var calendar = Calendar(identifier: .gregorian)
     calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
@@ -165,6 +183,20 @@ print("12 tool definitions and reference formats passed")
     precondition(reopened.data == journal.data && reopened.data.checkIns.count == 2)
     precondition(reopened.data.goals[0].stage(at: Date()) == first.stage(at: Date()))
     precondition(reopened.data.goals[1].stage(at: Date()) == 1 && second.accumulated >= 3800)
+    precondition(journal.space == .garden)
+    let original = journal.data
+    for space in [HomeSpace.wilderness, .minimal, .garden] {
+        precondition(space.labels(streakFree: false).count == Growth.steps.count + 1)
+        journal.space = space
+        journal.flush()
+        let next = Journal(vault: vault)
+        precondition(next.space == space && journal.selected == first.id)
+        precondition(next.data == original && journal.data == original)
+    }
+    precondition(HomeSpace.minimal.labels(streakFree: true) == ["Growing at my pace"])
+    defaults.set("unrecognized", forKey: "homeSpace")
+    precondition(Journal(vault: vault).space == .garden)
+    print("Switching spaces preserves the journal and selection, with device-local persistence")
     let replacement = Archive()
     // Erasing right after a change must not let the unfinished save bring the old journal back.
     reopened.data.waterCount += 1
@@ -539,8 +571,11 @@ func verifyHolidayContrast() {
     }
     for dark in [false, true] {
         precondition(Holiday.ordinary.palette(dark: dark) == nil)
-        for holiday in [Holiday.christmas, .newYear, .halloween, .thanksgiving] {
-            let colors = holiday.palette(dark: dark)!
+        let holidays = [Holiday.christmas, .newYear, .halloween, .thanksgiving]
+        let palettes = holidays.compactMap { $0.palette(dark: dark) }
+            + [HomeSpace.wilderness, .minimal].map { $0.palette(holiday: .ordinary, dark: dark)! }
+        precondition(palettes.count == holidays.count + 2)
+        for colors in palettes {
             for ink in [colors.fern, colors.berry] {
                 for surface in [colors.paper, colors.card] {
                     let a = luminance(ink)
@@ -550,7 +585,7 @@ func verifyHolidayContrast() {
             }
         }
     }
-    print("Holiday accent contrast passed in light and dark appearances")
+    print("Space and holiday accent contrast passed in light and dark appearances")
 }
 verifyHolidayContrast()
 
@@ -566,3 +601,5 @@ func verifyClock() {
     print("12-hour time, including midnight and noon, passed in English and Spanish")
 }
 verifyClock()
+
+MainActor.assumeIsolated { runFuzzTests() }
