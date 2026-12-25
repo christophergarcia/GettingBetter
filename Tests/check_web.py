@@ -16,6 +16,7 @@ Chrome emulation and axe do not replace hardware and screen reader checks.
 
 import argparse
 import random
+import re
 import sys
 from contextlib import contextmanager
 from functools import partial
@@ -68,6 +69,21 @@ def audit(page):
     })
     if report.violations_count:
         raise AssertionError(report.generate_report())
+
+
+def check_copy(page):
+    # The introduction and link previews should identify the journal without the demos.
+    journal = re.compile(r"journal", re.IGNORECASE)
+    expect(page.get_by_role("heading", level=1, name=journal)).to_be_visible()
+    expect(page).to_have_title(journal)
+    expect(page.locator('meta[property="og:title"]')).to_have_attribute("content", page.title())
+    for selector in ('meta[name="description"]', 'meta[property="og:description"]'):
+        expect(page.locator(selector)).to_have_attribute("content", journal)
+    expect(page.get_by_role("link", name="How it works")).to_have_attribute("href", "#tour")
+    privacy = page.locator("#privacy")
+    expect(privacy.get_by_role("heading", name="Privacy")).to_be_visible()
+    expect(privacy).to_contain_text("iCloud")
+    expect(privacy).to_contain_text("unencrypted")
 
 
 def check_layout(page, scale):
@@ -209,6 +225,7 @@ def run(browser, url, options, width, height, theme):
     heap = [cdp.send("Runtime.getHeapUsage")["usedSize"]]
     scrolls = scroll_latency(page)
     check_layout(page, "100%")
+    check_copy(page)
     page.keyboard.press("Tab")
     expect(page.locator("a:focus, button:focus")).to_have_count(1)
     anchors(page, rng)
