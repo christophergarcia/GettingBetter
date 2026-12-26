@@ -18,6 +18,8 @@ This app supports reflection. It does not provide diagnosis, treatment or emerge
 
 ### What’s new
 
+Your home screen keeps Check in and immediate support together. Every mood has a label, and a checkmark shows which emotions you selected. In Tools, you can choose an exercise for right now or come back to reflect and plan. Open Journey to see your check-in count or revisit past practice sessions.
+
 Tap the turkey during U.S. Thanksgiving week or visit the snowman as snow falls during Christmas week. Times now use AM and PM throughout the app, including reminders and check-in history.
 
 The garden now stays the same size as you scroll up and down, even when you have no keepsakes.
@@ -40,6 +42,8 @@ Esta app apoya la reflexión. No ofrece diagnóstico, tratamiento ni atención d
 
 ### Novedades
 
+La pantalla de inicio reúne las opciones para registrar cómo te sientes y pedir apoyo. Cada estado de ánimo tiene un nombre y una marca indica qué emociones elegiste. En Recursos, puedes elegir un ejercicio para el momento o volver más tarde para reflexionar y hacer planes. En Camino, puedes ver cuántos registros llevas y consultar tus sesiones anteriores.
+
 Toca el pavo durante la semana de Acción de Gracias en Estados Unidos o visita al muñeco de nieve mientras nieva en la semana de Navidad. Ahora las horas se muestran en formato de 12 horas con a. m. y p. m., incluso en los recordatorios y el historial de registros.
 
 El jardín ahora mantiene su tamaño al desplazarte hacia arriba y hacia abajo, incluso si no tienes recuerdos.
@@ -55,7 +59,7 @@ Simulator captures use synthetic histories. Use these as drafts and confirm dime
 3. [Reach support](../Screenshots/support.png)
 4. [Choose a practice](../Screenshots/tools.png)
 5. [Christmas at the anniversary grove in Spanish](../Screenshots/anniversary-es.png)
-6. [Thanksgiving on the Duo in Spanish](../Screenshots/garden-es.png)
+6. [Thanksgiving in the garden in Spanish](../Screenshots/garden-es.png)
 
 ## Before distribution
 

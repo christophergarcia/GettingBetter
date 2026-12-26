@@ -18,11 +18,11 @@ Choose a home screen when you first open the app or go to **Settings → Choose 
 
 During Christmas week, tap an object in Garden or Wilderness to shake loose a little snow. Reduce Motion and Reduce stimulation turn this effect off.
 
-[Check-in example](Screenshots/check.png) · [Support screen](Screenshots/support.png) · [Try the tour](https://cmgarcia.com/gettingbetter/#tour)
+[Check-in example](Screenshots/check.png) · [Support screen](Screenshots/support.png) · [Tools](Screenshots/tools.png) · [Try the tour](https://cmgarcia.com/gettingbetter/#tour)
 
 ## Other tabs
 
-- **Journey** — Choose consecutive time, cumulative time or a streak-free approach for each goal. Remember a personal victory. Explore the check-in calendar, chart and comparisons.
+- **Journey** — Choose consecutive time, cumulative time or a streak-free approach for each goal. Remember a personal victory. Open Insights for the check-in calendar, chart and comparisons, or revisit past sessions in Practice history.
 - **Tools** — Try twelve optional practices, including breathing, grounding, urge surfing and a letter to your future self.
 - **My Plan** — Keep reasons, private memories, a remembrance tree, coping responses and trusted contacts close by.
 

@@ -83,3 +83,21 @@ On a 9,000-day timeline with 3,000 memories, the first and repeated drags peaked
 On the iPad mini (A17 Pro) Simulator running iPadOS 26.5 in dark mode with Increase Contrast, saving and reopening a memory, dragging the graph, scrolling and the large-text audit passed. The full audit reported four Dynamic Type warnings. A minimal SwiftUI control with one body text and zero, two or four native tabs reproduced zero, two and four warnings respectively. The audit remains enabled. Manual VoiceOver review remains open.
 
 The local-only iPhone app updated in place from 1.4 (17) and launched. The three-app development limit blocked the isolated Garden Test installation, so physical frame rate remains unmeasured.
+
+## Release checks for 1.5.1 (19) • December 26, 2026
+
+An additional Dark Mode walkthrough with Increase Contrast exposed an unreadable Water label against the bright sky. Water and Tend fire now use a solid background. The same audit passed after the fix. The new testDaytimeSceneControlsInDarkMode regression covers both scenes.
+
+All 42 Release tests passed on the iPhone 17 Simulator running iOS 27.2. The model and catalog checks covered 420 bilingual keys and 100,040 randomized cases with seed 20261224. Saving a journal with 40 photos and 3,000 check-ins took a median of 0.012 ms on the main thread against an 8.3 ms limit.
+
+Including XCTest waits, launch took 6.18 seconds against an 8-second limit. The first and repeated fast swipe pairs took 4.83, 5.08 and 4.56 seconds against 9 seconds. Peak memory was 85,822 kB against 160,000 kB. Scrolling and deceleration took at most 2.551 seconds against 3.4 seconds.
+
+A first Wilderness scroll initially exceeded the frame budget at 8.7 ms. The keepsake editor also recorded one expected overrun at 9.7 ms when creating its first rows. After closing another simulated scene, the isolated replay and full verification passed on the same code with the same limits. In the final run, none of the 6,753 measured frames were late or exceeded 8.3 ms. The slowest frame took 8.0 ms in the keepsake editor. First and repeated scrolls peaked at 6.0 and 4.3 ms in Wilderness, 6.8 and 4.3 ms in Garden and 6.4 and 2.8 ms in Tools. Drags across 3,000 memories peaked at 4.2 and 3.3 ms per frame. The Christmas garden had 124 models, 473,720 triangles and 24 loose snowflakes.
+
+The iPhone SE (3rd generation) Simulator on iOS 26.5 passed the standard and enlarged-text audits, check-in selections and two consecutive saves in Dark Mode with Increase Contrast. A manual visual check on the iPhone Duo Simulator covered the Spanish garden in Dark Mode. The Tools list has layout and touch audits plus separate contrast checks for its icon and banner colors. Whole-screen contrast readings for that list remain inconclusive when rows move behind system bars. Manual VoiceOver, Switch Control and broader device review remain open.
+
+The three-app development limit blocked the separate Garden Test installation, so physical frame rate remains unmeasured.
+
+Getting Better 1.5.1 (19) updated 1.5 (18) in place on the iPhone using the existing local-only configuration without iCloud sync. The installed version and launch of the corrected build were verified.
+
+The [product page](https://cmgarcia.com/gettingbetter/) now has ten new light and dark recordings with matching stills. Chrome 159 passed the local and live interaction and accessibility checks at 390 × 844 and 1366 × 900 in both appearances, including reduced motion and 200% text. Local startup peaked at 79 ms against 2,500 ms and sampled JavaScript heap at 4.81 MiB against 32 MiB. First and repeated scrolls took at most 70.4 ms against 500 ms. All 24 live HTTPS checks passed.

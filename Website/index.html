@@ -9,21 +9,21 @@
 <meta property="og:title" content="Getting Better — A recovery journal for iPhone">
 <meta property="og:description" content="Getting Better is a free recovery journal for iPhone. Track goals, check in when cravings come up and revisit memories on your recovery timeline.">
 <meta property="og:image" content="https://cmgarcia.com/gettingbetter/assets/spaces.png">
-<meta property="og:image:alt" content="A memory of a sunrise on the recovery timeline in Getting Better">
+<meta property="og:image:alt" content="A sunrise memory selected on the Moments graph in Getting Better’s Minimal view">
 <meta property="og:url" content="https://cmgarcia.com/gettingbetter/">
 <link rel="icon" type="image/png" href="assets/icon-256.png">
 <style>
-:root{color-scheme:light;--ink:#153d35;--green:#0b594e;--paper:#fff8e9;--mist:#dcefe6;--flower:#993953}
+:root{color-scheme:light;--ink:#153d35;--green:#116553;--paper:#f3f6f1;--mist:#dcefe6;--flower:#973959}
 *{box-sizing:border-box}
 body{margin:0;overflow-wrap:anywhere;color:var(--ink);background:var(--paper);font:1.12rem/1.6 ui-rounded,"Avenir Next",system-ui,sans-serif}
 header,footer,.row{margin:auto;max-width:1120px;padding:1.6rem 6%;display:flex;align-items:center;justify-content:space-between;gap:1rem}
 nav{display:flex;align-items:center;gap:1.6rem;flex-wrap:wrap}
 a{font-weight:700;color:var(--green);text-underline-offset:5px}
-nav a,footer a{display:inline-flex;min-height:44px;align-items:center}
+nav a,footer a,#privacy a{display:inline-flex;min-height:44px;align-items:center}
 header strong{display:flex;align-items:center;gap:.7rem}
 header img{border-radius:12px}
 .row{padding-block:4rem;gap:7%;justify-content:space-evenly}
-@media(min-width:691px){.check figure,.privacy figure{order:1}.help figure{order:-1}}
+@media(min-width:691px){.check figure,#tools figure{order:1}.help figure{order:-1}}
 .row div{min-width:0;max-width:29rem;flex:1}
 figure{text-align:center;width:35%;max-width:310px;margin:0}
 .row img,.row video{width:100%;height:auto;display:block;border:6px solid #1d3732;border-radius:13%/6%;box-shadow:0 25px 42px #153d3529;background:var(--paper)}
@@ -46,9 +46,13 @@ footer p{width:100%;max-width:68ch}
 .hero h1{margin:.35em 0}
 .hero p{margin:0 0 1rem}
 .hero .cta{align-self:flex-start;margin:0 0 1rem}
-.hero figure{order:1;align-self:center;margin:1rem 0 1.6rem}}
+.hero figure{order:1;align-self:center;margin:1rem 0 1.6rem}
+#tools>div{display:contents}
+#tools>div>h2,#tools>div>p,#privacy{width:100%;max-width:29rem;margin:0}
+#tools figure{order:1}
+#privacy{order:2}}
 @media(prefers-reduced-motion:reduce){.row video,.row figure button{display:none}.row .shot-static{display:block}}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#ebfff7;--green:#a8eada;--paper:#102823;--mist:#19372f;--flower:#ffb5be}.cta{color:#103229}}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--ink:#ebfff7;--green:#82ddc3;--paper:#101b1a;--mist:#1c2b29;--flower:#f8a6b7}.cta{color:#103229}}
 </style>
 </head>
 <body>
@@ -67,12 +71,12 @@ footer p{width:100%;max-width:68ch}
 </video>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/garden-dark.png">
-  <img class="shot-static" src="assets/garden.png" alt="Snow falls around a snowman in a red cap, a blossom tree and a pond. A bluebird perches on the snowy cottage roof." width="590" height="1282">
+  <img class="shot-static" src="assets/garden.png" alt="A snowy cottage garden with a snowman and a bluebird. The journey milestone, support and Check in buttons sit below the garden." width="590" height="1282">
 </picture>
 </figure></section>
 <section class="tint" id="tour"><div class="row">
 <figure>
-<video loop muted playsinline preload="metadata" poster="assets/spaces.png" width="590" height="1282" aria-label="Dragging along the recovery timeline to revisit memories and see what happened in the world on those dates">
+<video loop muted playsinline preload="metadata" poster="assets/spaces.png" width="590" height="1282" aria-label="Dragging along the recovery timeline to revisit a solar eclipse and a sunrise memory">
   <source src="assets/spaces-dark.mp4" media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" type="video/mp4">
   <source src="assets/spaces.mp4" media="(prefers-reduced-motion: no-preference)" type="video/mp4">
 </video>
@@ -82,54 +86,58 @@ footer p{width:100%;max-width:68ch}
 </picture>
 </figure>
 <div><h2>Looking back</h2>
-<p>In <strong>Settings</strong>, choose a garden, a lakeside camp or Minimal. If you count days, Minimal gives you a timeline from the start of your journey to today.</p>
-<p>Tap <strong>+</strong> in Moments to save a memory for any day along the way. Drag across the graph to revisit those memories, your milestones and good news from around the world on selected dates.</p>
+<p>In <strong>Settings</strong>, choose Garden, Wilderness or Minimal. If you count days, Minimal gives you a timeline from the start of your journey to today.</p>
+<p>Tap <strong>+</strong> in Moments to save a memory for any day along the way. Drag across the graph or use the arrows to revisit your memories, milestones and good news from around the world on selected dates.</p>
 <p>Counting days is optional. If you start over, you keep your memories, notes and milestones.</p></div>
 </div></section>
 <section class="check"><div class="row">
 <figure>
-<video loop muted playsinline preload="metadata" poster="assets/check.png" width="590" height="1282" aria-label="Choosing a mood, rating an urge, saving a check-in and viewing reminders">
+<video loop muted playsinline preload="metadata" poster="assets/check.png" width="590" height="1282" aria-label="Choosing a mood and emotions, rating an urge and saving a check-in. Journey shows one check-in under Insights.">
   <source src="assets/check-dark.mp4" media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" type="video/mp4">
   <source src="assets/check.mp4" media="(prefers-reduced-motion: no-preference)" type="video/mp4">
 </video>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/check-dark.png">
-  <img class="shot-static" loading="lazy" src="assets/check.png" alt="A check-in with Calm, Hopeful and Tired selected and an urge rating of two out of ten" width="590" height="1282">
+  <img class="shot-static" loading="lazy" src="assets/check.png" alt="Checkmarks show a Steady mood and two emotions, Calm and Hopeful. A slider below shows the urge rating." width="590" height="1282">
 </picture>
 </figure>
 <div><h2>Checking in</h2>
-<p>A check-in can be as short as “I wanted a cigarette after lunch. A walk helped.”</p>
-<p>You can also pick a mood or rate a craving from 0 to 10. The calendar shows your past entries.</p></div></div></section>
+<p>Tap <strong>Check in</strong> to pick a mood, name your emotions or rate a craving from 0 to 10. You can skip any question.</p>
+<p>You can also write a note like “I wanted a cigarette after lunch. A walk helped.”</p>
+<p>In <strong>Journey</strong>, open <strong>Insights</strong> to find past check-ins on the calendar.</p></div></div></section>
 <section class="tint"><div class="row help">
 <div><h2>Finding support</h2>
-<p>Tap <strong>“I’m struggling now”</strong> to try a breathing exercise, call someone you trust or find a U.S. helpline.</p></div>
+<p>Tap <strong>“I’m struggling now”</strong> to try a grounding exercise or find a U.S. helpline.</p>
+<p>Add trusted people and coping plans in <strong>My Plan</strong>. They’ll appear on the support screen so you can call a friend or revisit a plan.</p></div>
 
 <figure>
-<video loop muted playsinline preload="metadata" poster="assets/support.png" width="590" height="1282" aria-label="Opening the support screen and starting a sensory grounding exercise">
+<video loop muted playsinline preload="metadata" poster="assets/support.png" width="590" height="1282" aria-label="Opening Sensory grounding from the support screen and tapping Noticed to count one thing in view">
   <source src="assets/support-dark.mp4" media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" type="video/mp4">
   <source src="assets/support.mp4" media="(prefers-reduced-motion: no-preference)" type="video/mp4">
 </video>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/support-dark.png">
-  <img class="shot-static" loading="lazy" src="assets/support.png" alt="The support screen with US crisis contacts and four optional exercises" width="590" height="1282">
+  <img class="shot-static" loading="lazy" src="assets/support.png" alt="U.S. crisis contacts above four exercises for grounding, breathing, urge surfing and self-compassion" width="590" height="1282">
 </picture>
 </figure></div></section>
-<section id="privacy"><div class="row privacy">
+<section id="tools" class="row">
 <figure>
-<video loop muted playsinline preload="metadata" poster="assets/tools.png" width="590" height="1282" aria-label="Browsing twelve exercises and starting guided breathing">
+<video loop muted playsinline preload="metadata" poster="assets/tools.png" width="590" height="1282" aria-label="Browsing both groups in Tools and starting Guided breathing">
   <source src="assets/tools-dark.mp4" media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" type="video/mp4">
   <source src="assets/tools.mp4" media="(prefers-reduced-motion: no-preference)" type="video/mp4">
 </video>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/tools-dark.png">
-  <img class="shot-static" loading="lazy" src="assets/tools.png" alt="The Tools tab with guided breathing, grounding and other exercises" width="590" height="1282">
+  <img class="shot-static" loading="lazy" src="assets/tools.png" alt="Tools opens with Relax in the garden, followed by guided breathing, urge surfing and other exercises under In the moment." width="590" height="1282">
 </picture>
 </figure>
-<div><h2>Privacy</h2>
+<div><h2>Tools</h2>
+<p>Try guided breathing under <strong>In the moment</strong> or write to your future self under <strong>Reflection and planning</strong>. You can revisit past sessions in <strong>Practice history</strong> on the Journey tab.</p>
+<section id="privacy"><h2>Privacy</h2>
 <p>Your journal stays on your iPhone by default, and you can lock it. No sign-up, ads or tracking.</p>
 <p>Some versions offer iCloud sync. Turning it on copies your whole journal to iCloud, including photos and contacts. Turning it off doesn’t delete that copy.</p>
 <p>Exporting saves your entries and photos in an unencrypted file. Milestone cards leave both out, but sharing from a personal account can identify you.</p>
-<a href="https://github.com/christophergarcia/GettingBetter/blob/main/Docs/PRIVACY.md">Privacy details</a></div></div></section>
+<a href="https://github.com/christophergarcia/GettingBetter/blob/main/Docs/PRIVACY.md">Privacy details</a></section></div></section>
 </main>
 <footer><p>Getting Better can’t provide medical care or respond to emergencies. In an emergency, call local emergency services.</p><a href="https://github.com/christophergarcia/GettingBetter">Source code and MIT license</a></footer>
 <script>

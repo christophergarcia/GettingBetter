@@ -27,7 +27,11 @@ final class GardenTests: XCTestCase {
             XCTAssertGreaterThanOrEqual(button.frame.height + 0.0001, 44)
             XCTAssertGreaterThanOrEqual(button.frame.width + 0.0001, 44)
         }
-        XCTAssertLessThanOrEqual(support.frame.maxY, checkIn.frame.minY)
+        XCTAssertFalse(support.frame.intersects(checkIn.frame))
+        if support.frame.maxY > checkIn.frame.minY {
+            // Compact phones put both actions on one line above the tab bar.
+            XCTAssertLessThanOrEqual(support.frame.maxX, checkIn.frame.minX)
+        }
         let milestone = app.buttons["celebrate"]
         if largeText {
             XCTAssertLessThanOrEqual(checkIn.frame.maxY, milestone.frame.minY)
@@ -474,7 +478,12 @@ final class GardenTests: XCTestCase {
         app.textFields.firstMatch.typeText("Example")
         app.buttons["Save"].tap()
         XCTAssertTrue(app.buttons["celebrate"].waitForExistence(timeout: 5))
-        app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.295)).tap()
+        let garden = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Cottage garden'")).firstMatch
+        XCTAssertTrue(garden.waitForExistence(timeout: 5))
+        let span = min(garden.frame.height, garden.frame.width / 0.87)
+        garden.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+            .withOffset(.init(dx: 0, dy: -0.07 * span)).tap()
         XCTAssertTrue(app.staticTexts["Cottage"].waitForExistence(timeout: 4))
         app.tabBars.buttons["My Plan"].tap()
         app.buttons["Add a keepsake"].tap()
@@ -660,26 +669,134 @@ final class GardenTests: XCTestCase {
         XCTAssertTrue(app.buttons["water"].waitForExistence(timeout: 6))
     }
 
-    @MainActor func testTour() {
+    @MainActor func testCheckInChoices() throws {
+        for largeText in [false, true] {
+            let app = reviewApp(largeText: largeText)
+            app.launch()
+            app.buttons["checkIn"].tap()
+            let save = app.buttons["saveCheck"]
+            XCTAssertTrue(save.waitForExistence(timeout: 5))
+            XCTAssertFalse(save.isEnabled)
+            let moods = ["Rough", "Heavy", "Okay", "Steady", "Bright"]
+            var last: CGRect?
+            for (index, name) in moods.enumerated() {
+                let mood = app.buttons["mood-\(index + 1)"]
+                XCTAssertEqual(mood.label, name)
+                XCTAssertGreaterThanOrEqual(mood.frame.width, 44)
+                XCTAssertGreaterThanOrEqual(mood.frame.height, 44)
+                if let last { XCTAssertFalse(last.intersects(mood.frame)) }
+                last = mood.frame
+            }
+            let first = app.buttons["mood-1"]
+            let second = app.buttons["mood-2"]
+            first.tap()
+            XCTAssertTrue(first.isSelected && save.isEnabled)
+            second.tap()
+            XCTAssertFalse(first.isSelected)
+            XCTAssertTrue(second.isSelected)
+            second.tap()
+            XCTAssertFalse(second.isSelected || save.isEnabled)
+            try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription, .hitRegion]) { issue in
+                print("Check-in audit at largeText=\(largeText): \(issue), \(String(describing: issue.element))")
+                return false
+            }
+            let calm = app.buttons["Calm"]
+            if !calm.isHittable { app.swipeUp() }
+            XCTAssertGreaterThanOrEqual(calm.frame.height, 44)
+            calm.tap()
+            XCTAssertTrue(calm.isSelected && save.isEnabled)
+            calm.tap()
+            XCTAssertFalse(calm.isSelected || save.isEnabled)
+            if !largeText {
+                let intensity = app.sliders["Urge intensity"]
+                if !intensity.isHittable { app.swipeUp() }
+                XCTAssertEqual(intensity.value as? String, "Rate from 0 to 10")
+                intensity.adjust(toNormalizedSliderPosition: 0.8)
+                XCTAssertTrue(save.isEnabled)
+                XCTAssertNotEqual(intensity.value as? String, "Rate from 0 to 10")
+                app.buttons["Clear"].tap()
+                XCTAssertFalse(save.isEnabled)
+                XCTAssertEqual(intensity.value as? String, "Rate from 0 to 10")
+            }
+            app.buttons["Cancel"].tap()
+            XCTAssertTrue(app.buttons["checkIn"].waitForExistence(timeout: 4))
+            app.terminate()
+        }
+    }
+
+    @MainActor func testDaytimeSceneControlsInDarkMode() throws {
+        let device = XCUIDevice.shared
+        let original = device.appearance
+        defer { device.appearance = original }
+        device.appearance = .dark
+        for (space, control, name) in [("garden", "water", "Water"), ("wilderness", "tendFire", "Tend fire")] {
+            let app = XCUIApplication()
+            app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+            app.launchEnvironment = ["GARDEN_TEST_DAYS": "370", "GARDEN_TEST_SPACE": space,
+                                     "GARDEN_TEST_HOLIDAY": "christmas", "GARDEN_TEST_HOUR": "12"]
+            app.launch()
+            let button = app.buttons[control]
+            XCTAssertTrue(button.waitForExistence(timeout: 6))
+            XCTAssertTrue(button.isHittable)
+            XCTAssertEqual(button.label, name)
+            XCTAssertGreaterThanOrEqual(button.frame.height, 44)
+            try app.performAccessibilityAudit(for: [.contrast, .hitRegion, .textClipped])
+            app.terminate()
+        }
+    }
+
+    @MainActor func testTour() throws {
         let app = XCUIApplication()
-        app.launchEnvironment["GARDEN_TEST_DAYS"] = "370"
+        app.launchArguments = ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        app.launchEnvironment = ["GARDEN_TEST_DAYS": "370", "GARDEN_TEST_HOUR": "12",
+                                 "GARDEN_TEST_HOLIDAY": "christmas", "GARDEN_TEST_MOMENTS": "sample"]
         app.launch()
         let check = app.buttons["checkIn"]
         XCTAssertTrue(check.waitForExistence(timeout: 5))
+        attach(app, "garden")
+        let checks: XCUIAccessibilityAuditType = [.contrast, .textClipped, .sufficientElementDescription, .hitRegion]
+        try app.performAccessibilityAudit(for: checks)
         if !check.isHittable { app.swipeUp() }
         check.tap()
         app.buttons["mood-4"].tap()
+        app.buttons["Calm"].tap()
+        app.buttons["Hopeful"].tap()
+        XCTAssertTrue(app.buttons["Hopeful"].wait(for: \.isSelected, toEqual: true, timeout: 3))
+        XCTAssertTrue(app.buttons["Calm"].isSelected)
+        try app.performAccessibilityAudit(for: checks)
         attach(app, "check")
         app.buttons["saveCheck"].tap()
         app.buttons["support"].tap()
         XCTAssertTrue(app.buttons["resources"].waitForExistence(timeout: 5))
         attach(app, "support")
-        app.tabBars.buttons["Tools"].tap()
+        try app.performAccessibilityAudit(for: checks)
+        tab("Tools", in: app).tap()
         XCTAssertTrue(app.buttons["ground"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["ground"].label, "Sensory grounding")
+        XCTAssertGreaterThanOrEqual(app.buttons["ground"].frame.height, 44)
+        XCTAssertTrue(app.buttons["Relax in the garden"].isHittable)
         attach(app, "tools")
-        app.tabBars.buttons["Journey"].tap()
-        XCTAssertTrue(app.buttons["Insights"].waitForExistence(timeout: 5))
+        // The floating system bars obscure rows during scrolling. Audit both sections
+        // for layout here and check their tinted surfaces in verifyHolidayContrast.
+        let listChecks = checks.subtracting(.contrast)
+        try app.performAccessibilityAudit(for: listChecks)
+        app.swipeUp(velocity: .fast)
+        XCTAssertTrue(app.buttons["letter"].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.buttons["activity"].isHittable)
+        XCTAssertTrue(app.buttons["letter"].isHittable)
+        attach(app, "reflection")
+        try app.performAccessibilityAudit(for: listChecks)
+        tab("Journey", in: app).tap()
+        let insights = app.buttons["Insights"]
+        XCTAssertTrue(insights.waitForExistence(timeout: 5))
+        XCTAssertEqual(insights.value as? String, "Check-ins, 1")
         attach(app, "journey")
+        try app.performAccessibilityAudit(for: checks)
+        app.buttons["Practice history"].tap()
+        XCTAssertTrue(app.navigationBars["Practice history"].waitForExistence(timeout: 5))
+        tab("My Plan", in: app).tap()
+        XCTAssertTrue(app.buttons["Professional resources"].isHittable)
+        attach(app, "plan")
     }
 
     @MainActor func testReminderTimes() {
@@ -951,7 +1068,8 @@ final class GardenTests: XCTestCase {
 
     @MainActor func testTabsScrollAt120() throws {
         let app = timedGarden()
-        try assertSmooth("scroll", "Garden")
+        try assertSmooth("scroll", "Garden, first scroll")
+        try assertSmooth("scroll", "Garden, repeated scroll")
         tab("My Plan", in: app).tap()
         try assertListSmooth("My Plan")
         tab("Tools", in: app).tap()

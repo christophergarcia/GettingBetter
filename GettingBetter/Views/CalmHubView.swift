@@ -3,28 +3,116 @@ import SwiftUI
 struct Tools: View {
     @Environment(Journal.self) private var journal
     @State private var relax = false
+
     var body: some View {
         List {
             Button {
                 relax = true
             } label: {
-                Label(L(journal.space == .garden ? "Relax in the garden" : "Relax"), systemImage: journal.space.icon)
+                RelaxBanner(space: journal.space)
             }
-            Section {
-                ForEach(Exercise.allCases) { item in
-                    NavigationLink {
-                        PracticeView(exercise: item)
-                    } label: {
-                        Label(L(item.guide.title), systemImage: item.guide.icon).padding(.vertical, 6)
-                    }.accessibilityIdentifier(item.id)
+            .listRowInsets(EdgeInsets())
+            .listRowBackground(Color.clear)
+
+            ForEach(Exercise.Group.allCases, id: \.self) { group in
+                Section {
+                    ForEach(group.practices) { item in
+                        NavigationLink {
+                            PracticeView(exercise: item)
+                        } label: {
+                            HStack(spacing: 14) {
+                                PracticeIcon(exercise: item)
+                                Text(L(item.guide.title))
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(minHeight: 46)
+                        }
+                        .listRowInsets(EdgeInsets(top: 7, leading: 20, bottom: 7, trailing: 20))
+                        .accessibilityIdentifier(item.id)
+                    }
+                } header: {
+                    Text(L(group.rawValue))
+                        .font(.headline).foregroundStyle(Color.primary)
+                        .fixedSize(horizontal: false, vertical: true)
+                } footer: {
+                    if group == .reflection {
+                        Text(L("Optional self-help. These tools cannot diagnose, replace care or respond to an emergency."))
+                            .foregroundStyle(Color.primary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-            } footer: {
-                Text(L("Optional self-help. These tools cannot diagnose, replace care or respond to an emergency."))
             }
-            NavigationLink(L("Practice history")) { PracticeHistory() }
-        }.navigationTitle(L("Tools"))
-            .paperList()
-            .fullScreenCover(isPresented: $relax) { Relax() }
+
+            NavigationLink {
+                PracticeHistory()
+            } label: {
+                Label(L("Practice history"), systemImage: "clock.arrow.circlepath")
+            }
+        }
+        .navigationTitle(L("Tools"))
+        .toolbarTitleDisplayMode(.inlineLarge)
+        .contentMargins(.top, 8, for: .scrollContent)
+        .paperList()
+        .fullScreenCover(isPresented: $relax) { Relax() }
+    }
+}
+
+private struct RelaxBanner: View {
+    let space: HomeSpace
+    @Environment(\.dynamicTypeSize) private var type
+
+    var body: some View {
+        let title = L(space == .garden ? "Relax in the garden" : "Relax")
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: "arrow.up.left.and.arrow.down.right")
+                    .font(.headline)
+                Text(title)
+                    .font(.title3.bold())
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.vertical, 18)
+            .padding(.leading, 20)
+            .foregroundStyle(Color.fern)
+            Spacer(minLength: 0)
+            if !type.isAccessibilitySize {
+                SpaceArt(space: space)
+                    .frame(width: 134, height: 94)
+                    .clipShape(.rect(cornerRadius: 16))
+                    .padding(12)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(Color.fern.opacity(Holiday.Palette.bannerTint), in: .rect(cornerRadius: 24))
+        .contentShape(.rect)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+    }
+}
+
+/// A practice uses the same mark in Tools, Support and the exercise itself.
+struct PracticeIcon: View {
+    var exercise: Exercise
+    @Environment(\.colorScheme) private var scheme
+    @ScaledMetric(relativeTo: .body) private var size = 36.0
+
+    @Environment(\.homeSpace) private var space
+    @Environment(\.holiday) private var holiday
+
+    private var ink: Color {
+        let dark = scheme == .dark
+        let palette = space.palette(holiday: holiday, dark: dark)
+        return Color(hex: palette.practiceInk(exercise, dark: dark))
+    }
+
+    var body: some View {
+        Image(systemName: exercise.guide.icon)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(ink)
+            .frame(width: size, height: size)
+            .background(ink.opacity(Holiday.Palette.practiceTint), in: .circle)
+            .accessibilityHidden(true)
     }
 }
 

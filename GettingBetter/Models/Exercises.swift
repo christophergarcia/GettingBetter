@@ -3,6 +3,19 @@ import Foundation
 enum Exercise: String, Identifiable, CaseIterable {
     case breathe, urge, ground, halt, muscles, mindful, reframe, activity, gratitude, plan, kind, letter
     var id: String { rawValue }
+
+    enum Group: String, CaseIterable {
+        case immediate = "In the moment"
+        case reflection = "Reflection and planning"
+
+        var practices: [Exercise] {
+            switch self {
+            case .immediate: [.breathe, .urge, .ground, .halt, .muscles, .mindful]
+            case .reflection: [.reframe, .activity, .gratitude, .plan, .kind, .letter]
+            }
+        }
+    }
+
     struct Guide {
         let title: String
         let icon: String

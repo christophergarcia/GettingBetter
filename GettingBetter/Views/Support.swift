@@ -29,7 +29,7 @@ struct Support: View {
                         ForEach(journal.data.ifThenPlans) { plan in
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(plan.cue).font(.headline)
-                                Text(plan.action).foregroundStyle(.secondary)
+                                Text(plan.action).foregroundStyle(Color.primary.opacity(0.72))
                             }.panel()
                         }
                     }
@@ -54,11 +54,11 @@ struct Support: View {
                     .frame(width: 38, height: 38)
                     .background(Color.berry.opacity(0.13), in: .circle)
                     .accessibilityHidden(true)
-                Text(L("Take a moment.")).font(.title.bold())
+                Text(L("Take a moment.")).font(.title.bold()).accessibilityAddTraits(.isHeader)
             }
             Text(L("You can pause here, reach out or choose one small step."))
                 .font(.subheadline)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Color.primary.opacity(0.72))
                 .fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -77,7 +77,7 @@ struct Support: View {
                 }
                 Text(L("The effort you’ve made still counts."))
                     .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.primary.opacity(0.72))
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
@@ -118,11 +118,7 @@ struct Support: View {
             PracticeView(exercise: exercise)
         } label: {
             VStack(alignment: .leading, spacing: 10) {
-                Image(systemName: exercise.guide.icon)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(Color.fern)
-                    .frame(width: 36, height: 36)
-                    .background(Color.fern.opacity(0.12), in: .circle)
+                PracticeIcon(exercise: exercise)
                 Text(L(exercise.guide.title))
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.primary)
@@ -159,9 +155,10 @@ struct Support: View {
 
     private func sectionHeader(_ key: String, icon: String) -> some View {
         Label(L(key), systemImage: icon)
-            .font(.subheadline.weight(.semibold))
-            .foregroundStyle(.secondary)
+            .font(.headline)
+            .foregroundStyle(.primary)
             .padding(.horizontal, 4)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 

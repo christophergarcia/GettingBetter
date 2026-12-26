@@ -52,6 +52,18 @@ enum Holiday: String {
 
     struct Palette {
         let fern, berry, paper, card: UInt32
+        static let practiceTint = 0.11
+        static let bannerTint = 0.09
+
+        func practiceInk(_ exercise: Exercise, dark: Bool) -> UInt32 {
+            switch exercise {
+            case .breathe, .mindful, .plan: fern
+            case .urge, .reframe, .letter: dark ? 0x99CEFF : 0x245D94
+            case .ground, .muscles: dark ? 0xCFB8FF : 0x6E4D98
+            case .halt, .kind: berry
+            case .activity, .gratitude: dark ? 0xFFD495 : 0x8E5112
+            }
+        }
     }
 
     func palette(dark: Bool) -> Palette? {
@@ -59,16 +71,16 @@ enum Holiday: String {
         case .ordinary: return nil
         case .christmas:
             return dark
-                ? Palette(fern: 0x93D7A9, berry: 0xF29991, paper: 0x12251E, card: 0x20362E)
-                : Palette(fern: 0x226243, berry: 0xA23D40, paper: 0xFAF6EA, card: 0xFFFEF8)
+                ? Palette(fern: 0x93D7A9, berry: 0xF29991, paper: 0x0D1817, card: 0x1C2D2B)
+                : Palette(fern: 0x16634E, berry: 0x943952, paper: 0xF1F5F2, card: 0xFFFFFF)
         case .newYear:
             return dark
                 ? Palette(fern: 0xB5C6F2, berry: 0xE9C584, paper: 0x191E30, card: 0x272E45)
-                : Palette(fern: 0x455888, berry: 0x895A21, paper: 0xF2F4FC, card: 0xFDFDFF)
+                : Palette(fern: 0x455888, berry: 0x81511B, paper: 0xF2F4FC, card: 0xFDFDFF)
         case .halloween:
             return dark
                 ? Palette(fern: 0xD5B0E0, berry: 0xF5AD79, paper: 0x281D30, card: 0x392C42)
-                : Palette(fern: 0x694978, berry: 0xA34820, paper: 0xF8F0F5, card: 0xFFFCFA)
+                : Palette(fern: 0x694978, berry: 0x973F18, paper: 0xF8F0F5, card: 0xFFFCFA)
         case .thanksgiving:
             return dark
                 ? Palette(fern: 0xC8CE92, berry: 0xEAAC85, paper: 0x282219, card: 0x3A3124)
@@ -135,13 +147,16 @@ enum HomeSpace: String, CaseIterable {
         }
     }
 
-    func palette(holiday: Holiday, dark: Bool) -> Holiday.Palette? {
+    func palette(holiday: Holiday, dark: Bool) -> Holiday.Palette {
         switch self {
-        case .garden: holiday.palette(dark: dark)
+        case .garden:
+            holiday.palette(dark: dark) ?? (dark
+                ? .init(fern: 0x82DDC3, berry: 0xF8A6B7, paper: 0x101B1A, card: 0x1C2B29)
+                : .init(fern: 0x116553, berry: 0x973959, paper: 0xF3F6F1, card: 0xFFFFFF))
         case .wilderness:
             dark
                 ? .init(fern: 0xA5D7C1, berry: 0xF3B377, paper: 0x101E21, card: 0x1C3032)
-                : .init(fern: 0x1B5146, berry: 0x934520, paper: 0xF0F2EB, card: 0xFFFFFB)
+                : .init(fern: 0x1B5146, berry: 0x934520, paper: 0xF1F3EF, card: 0xFFFFFF)
         case .minimal:
             dark
                 ? .init(fern: 0xB6CDF8, berry: 0xDEE4F0, paper: 0x101318, card: 0x1D2129)
@@ -200,7 +215,7 @@ struct AppClock: Equatable {
             let current = holiday
             let palette = space.palette(holiday: current, dark: scheme == .dark)
             content
-                .tint(palette.map { Color(hex: $0.fern) } ?? .fern)
+                .tint(Color(hex: palette.fern))
                 .fontDesign(space == .garden ? .rounded : .default)
                 .environment(\.homeSpace, space)
                 .environment(\.holiday, current)
@@ -217,35 +232,18 @@ struct AppClock: Equatable {
 
     private struct GardenColor: ShapeStyle, Hashable {
         let key: KeyPath<Holiday.Palette, UInt32> & Sendable
-        let light: Color
-        let dark: Color
-
         func resolve(in environment: EnvironmentValues) -> Color.Resolved {
-            let isDark = environment.colorScheme == .dark
-            if let palette = environment.homeSpace.palette(holiday: environment.holiday, dark: isDark) {
-                return Color(hex: palette[keyPath: key]).resolve(in: environment)
-            }
-            return (isDark ? dark : light).resolve(in: environment)
+            let palette = environment.homeSpace.palette(
+                holiday: environment.holiday, dark: environment.colorScheme == .dark)
+            return Color(hex: palette[keyPath: key]).resolve(in: environment)
         }
     }
 
     extension Color {
-        static let fern = Color(
-            GardenColor(
-                key: \.fern, light: Color(red: 0.06, green: 0.36, blue: 0.30),
-                dark: Color(red: 0.45, green: 0.91, blue: 0.75)))
-        static let paper = Color(
-            GardenColor(
-                key: \.paper, light: Color(red: 1, green: 0.977, blue: 0.92),
-                dark: Color(red: 0.062, green: 0.12, blue: 0.13)))
-        static let berry = Color(
-            GardenColor(
-                key: \.berry, light: Color(red: 0.60, green: 0.24, blue: 0.33),
-                dark: Color(red: 0.94, green: 0.56, blue: 0.65)))
-        static let cardSurface = Color(
-            GardenColor(
-                key: \.card, light: Color(uiColor: .secondarySystemGroupedBackground),
-                dark: Color(uiColor: .secondarySystemGroupedBackground)))
+        static let fern = Color(GardenColor(key: \.fern))
+        static let paper = Color(GardenColor(key: \.paper))
+        static let berry = Color(GardenColor(key: \.berry))
+        static let cardSurface = Color(GardenColor(key: \.card))
     }
 #else
     extension Color {
@@ -366,19 +364,19 @@ extension View {
             RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(
                     Color.cardSurface.shadow(
-                        .drop(color: .black.opacity(0.045), radius: shadowRadius, x: 0, y: shadowY)))
+                        .drop(color: .black.opacity(0.035), radius: shadowRadius, x: 0, y: shadowY)))
         }
     }
 
     func panel() -> some View {
         self.padding(18).frame(maxWidth: .infinity, alignment: .leading)
-            .cardBackground(cornerRadius: 24, shadowRadius: 9, shadowY: 4)
+            .cardBackground(cornerRadius: 24, shadowRadius: 5, shadowY: 2)
     }
 
     #if canImport(UIKit)
         func gardenProminentButton() -> some View {
             // The holiday accents become pale in dark mode, so use the paper color for contrast.
-            foregroundStyle(Color(GardenColor(key: \.paper, light: .white, dark: .white)))
+            foregroundStyle(Color.paper)
                 .buttonStyle(.borderedProminent)
         }
 
@@ -407,15 +405,12 @@ extension View {
         func paperNavBar(onPhaseChange: ((ScrollPhase) -> Void)? = nil) -> some View {
             self.background(Color.paper.ignoresSafeArea())
                 .modifier(ScrollDedication(onPhaseChange: onPhaseChange))
-                .toolbarBackground(Color.paper, for: .navigationBar)
-                .toolbarBackground(.visible, for: .navigationBar)
         }
 
         func paperList() -> some View {
             self.scrollContentBackground(.hidden)
                 .background(Color.paper.ignoresSafeArea())
                 .modifier(ScrollDedication(isList: true))
-                .toolbarBackground(Color.paper, for: .navigationBar)
         }
     #endif
 }

@@ -61,26 +61,46 @@ private struct ChipFlow: Layout {
 struct Choices: View {
     var options: [String]
     @Binding var selected: [String]
+    @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @ScaledMetric(relativeTo: .subheadline) private var markWidth: CGFloat = 18
+
     var body: some View {
-        ChipFlow(spacing: 7) {
+        let layout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 8))
+            : AnyLayout(ChipFlow())
+        layout {
             ForEach(options, id: \.self) { name in
                 let active = selected.contains(name)
                 Button {
-                    withAnimation(.snappy(duration: 0.2)) {
-                        if active { selected.removeAll { $0 == name } } else { selected.append(name) }
-                    }
+                    if active { selected.removeAll { $0 == name } } else { selected.append(name) }
                 } label: {
+                    // Keep each choice in place as a checkmark appears or disappears.
                     Text(L(name))
-                        .font(.subheadline.weight(active ? .semibold : .medium))
-                        .foregroundStyle(active ? Color.paper : .primary)
-                        .padding(.horizontal, 13)
-                        .padding(.vertical, 9)
-                        .frame(minHeight: 38)
-                        .background(
-                            active ? Color.fern : Color.fern.opacity(0.08),
-                            in: .capsule)
+                        .font(.subheadline.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.leading, active ? markWidth : markWidth / 2)
+                        .padding(.trailing, active ? 0 : markWidth / 2)
+                        .overlay(alignment: .leading) {
+                            if active {
+                                Image(systemName: "checkmark").font(.caption.bold())
+                            }
+                        }
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: type.isAccessibilitySize ? .infinity : nil, minHeight: 44)
+                        .foregroundStyle(active ? (scheme == .dark ? Color.black : Color.white) : .primary)
+                        .background(active ? Color.fern : Color.fern.opacity(0.085), in: .rect(cornerRadius: 22))
+                        .overlay {
+                            if contrast == .increased {
+                                RoundedRectangle(cornerRadius: 22).strokeBorder(Color.fern)
+                            }
+                        }
+                        .contentShape(.rect)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(L(name))
                 .accessibilityAddTraits(active ? .isSelected : [])
             }
         }
@@ -91,62 +111,63 @@ struct Choices: View {
 struct Rating: View {
     var title: String
     @Binding var level: Int?
-    @State private var sliderValue: Double = 5
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(title).font(.headline)
-                Spacer()
-                if let level {
-                    Text(level.formatted())
-                        .font(.headline.monospacedDigit())
-                        .foregroundStyle(Color.fern)
-                        .transition(.opacity.combined(with: .scale(scale: 0.9)))
-                    Button(L("Clear")) {
-                        withAnimation(.snappy(duration: 0.2)) {
-                            self.level = nil
-                            sliderValue = 5
-                        }
-                    }
-                    .font(.subheadline.weight(.medium))
-                    .foregroundStyle(.secondary)
-                    .buttonStyle(.plain)
-                    .transition(.opacity)
-                } else {
-                    Text(L("Rate from 0 to 10"))
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 4) {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    heading
+                    Spacer(minLength: 8)
+                    status
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    heading
+                    status
                 }
             }
             Slider(
                 value: Binding(
-                    get: { level.map(Double.init) ?? sliderValue },
-                    set: { newValue in
-                        let rounded = Int(newValue.rounded())
-                        sliderValue = Double(rounded)
-                        if level != rounded {
-                            withAnimation(.snappy(duration: 0.18)) {
-                                level = rounded
-                            }
-                        }
-                    }),
+                    get: { Double(level ?? 5) },
+                    set: { level = Int($0.rounded()) }),
                 in: 0...10,
-                step: 1,
-                onEditingChanged: { editing in
-                    if editing && level == nil {
-                        withAnimation(.snappy(duration: 0.18)) {
-                            level = Int(sliderValue.rounded())
-                        }
-                    }
-                }
-            )
-            .tint(level == nil ? Color.secondary.opacity(0.28) : Color.fern)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
-            .background(Color.fern.opacity(0.045), in: .capsule)
-            .accessibilityLabel(title)
+                step: 1
+            ) {
+                Text(title)
+            } minimumValueLabel: {
+                Text(0.formatted())
+            } maximumValueLabel: {
+                Text(10.formatted())
+            } onEditingChanged: { editing in
+                if editing && level == nil { level = 5 }
+            }
+            .font(.footnote.monospacedDigit())
+            .tint(level == nil ? Color.secondary.opacity(0.35) : Color.fern)
+            .frame(minHeight: 44)
             .accessibilityValue(level.map { $0.formatted() } ?? L("Rate from 0 to 10"))
+        }
+    }
+
+    private var heading: some View {
+        Text(title).font(.headline).accessibilityAddTraits(.isHeader)
+    }
+
+    @ViewBuilder private var status: some View {
+        if let level {
+            HStack(spacing: 12) {
+                Text(level.formatted())
+                    .font(.title3.bold().monospacedDigit())
+                    .foregroundStyle(Color.fern)
+                    .accessibilityHidden(true)
+                Button { self.level = nil } label: {
+                    Text(L("Clear")).font(.subheadline.weight(.medium))
+                        .frame(minWidth: 44, minHeight: 44).contentShape(.rect)
+                }
+            }
+        } else {
+            Text(L("Rate from 0 to 10"))
+                .font(.footnote)
+                .foregroundStyle(Color.primary.opacity(0.72))
+                .frame(minHeight: 44)
         }
     }
 }
@@ -154,6 +175,7 @@ struct Rating: View {
 struct CheckInSheet: View {
     @Environment(Journal.self) private var journal
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var type
     @State private var mood: MoodRating?
     @State private var emotions: [String] = []
     @State private var flags: [String] = []
@@ -164,33 +186,51 @@ struct CheckInSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(L("How does this moment feel?")).font(.title2.bold())
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(L("How does this moment feel?"))
+                            .font(.title2.bold())
+                            .accessibilityAddTraits(.isHeader)
                         Text(L("Skip any question. Come back as often as you like."))
                             .font(.subheadline)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(Color.primary.opacity(0.72))
                     }
-                    moodCard
-                    Rating(title: L("Urge intensity"), level: $urge)
-                        .panel()
-                    VStack(alignment: .leading, spacing: 12) {
+                    .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 14) {
+                        if type.isAccessibilitySize {
+                            moodRows
+                        } else {
+                            ViewThatFits(in: .horizontal) {
+                                HStack(alignment: .top, spacing: 4) {
+                                    ForEach(MoodRating.allCases) { moodButton($0, inline: true) }
+                                }
+                                moodRows
+                            }
+                        }
+                        Divider()
+                        Text(L("Emotions")).font(.headline).accessibilityAddTraits(.isHeader)
                         Choices(
                             options: [
                                 "Sad", "Afraid", "Calm", "Hopeful", "Proud", "Grateful", "Frustrated", "Relieved",
                             ], selected: $emotions)
                     }
                     .panel()
+                    Rating(title: L("Urge intensity"), level: $urge)
+                        .panel()
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(L("What’s influencing you?")).font(.headline)
+                        Text(L("What’s influencing you?")).font(.headline).accessibilityAddTraits(.isHeader)
                         Choices(options: HALTFlag.allCases.map(\.rawValue), selected: $flags)
-                        Divider().padding(.vertical, 2)
                         roundedField(L("Other influences or triggers"), text: $influence, lines: 1...4)
                     }
                     .panel()
-                    roundedField(L("A small win or a note"), text: $note, lines: 3...8)
-                        .panel()
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(L("Private note")).font(.headline).accessibilityAddTraits(.isHeader)
+                        roundedField(L("A small win or a note"), text: $note, lines: 3...8)
+                    }
+                    .panel()
                 }
+                .frame(maxWidth: 600)
+                .frame(maxWidth: .infinity)
                 .padding(.horizontal, 18)
                 .padding(.top, 8)
                 .padding(.bottom, 28)
@@ -201,9 +241,12 @@ struct CheckInSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .fixedNavigationBar()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L("Cancel"), systemImage: "xmark") { dismiss() }
+                        .labelStyle(.iconOnly)
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(L("Save")) {
+                    Button(L("Save"), systemImage: "checkmark") {
                         let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
                         let trimmedInfluence = influence.trimmingCharacters(in: .whitespacesAndNewlines)
                         journal.data.checkIns.insert(
@@ -213,6 +256,8 @@ struct CheckInSheet: View {
                                 gratitudeNote: trimmedNote, emotions: emotions, influence: trimmedInfluence), at: 0)
                         dismiss()
                     }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderedProminent)
                     .accessibilityIdentifier("saveCheck")
                     .disabled(
                         mood == nil && emotions.isEmpty && flags.isEmpty && urge == nil
@@ -223,61 +268,58 @@ struct CheckInSheet: View {
         }
     }
 
-    private var moodCard: some View {
-        VStack(spacing: 12) {
-            HStack(spacing: 10) {
-                ForEach(MoodRating.allCases) { m in
-                    let isSelected = mood == m
-                    Button {
-                        withAnimation(.snappy(duration: 0.2)) {
-                            mood = isSelected ? nil : m
-                        }
-                    } label: {
-                        ZStack {
-                            Circle()
-                                .fill(m.color.opacity(isSelected ? 1 : 0.26))
-                                .frame(width: 48, height: 48)
-                            Image(systemName: isSelected ? "checkmark" : m.icon)
-                                .font(.body.weight(isSelected ? .bold : .medium))
-                                .foregroundStyle(isSelected ? .black : .black.opacity(0.68))
-                        }
-                        .overlay {
-                            if isSelected {
-                                Circle()
-                                    .strokeBorder(Color.fern, lineWidth: 2.5)
-                                    .frame(width: 56, height: 56)
-                            }
-                        }
-                        .scaleEffect(isSelected ? 1.05 : 1)
-                        .frame(maxWidth: .infinity, minHeight: 56)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L(m.label))
-                    .accessibilityIdentifier("mood-\(m.rawValue)")
-                    .accessibilityAddTraits(isSelected ? .isSelected : [])
-                }
-            }
-            ZStack {
-                HStack {
-                    Text(L("Unpleasant")).foregroundStyle(.secondary)
-                    Spacer()
-                    Text(L("Pleasant")).foregroundStyle(.secondary)
-                }
-                if let mood {
-                    Text(L(mood.label))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(Color.fern)
-                        .transition(.opacity)
-                }
-            }
-            .font(.caption)
+    private var moodRows: some View {
+        VStack(spacing: 10) {
+            ForEach(MoodRating.allCases) { moodButton($0, inline: false) }
         }
-        .panel()
+    }
+
+    private func moodButton(_ rating: MoodRating, inline: Bool) -> some View {
+        let selected = mood == rating
+        let layout = inline ? AnyLayout(VStackLayout(spacing: 8)) : AnyLayout(HStackLayout(spacing: 16))
+        return Button {
+            mood = selected ? nil : rating
+        } label: {
+            layout {
+                Image(systemName: rating.icon)
+                    .font(.title3.weight(.medium))
+                    .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                    .foregroundStyle(Color.primary.opacity(0.84))
+                    .frame(width: 48, height: 48)
+                    .background(rating.color.opacity(0.27), in: .circle)
+                    .overlay {
+                        if selected { Circle().strokeBorder(Color.fern, lineWidth: 2) }
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        if selected {
+                            Image(systemName: "checkmark.circle.fill")
+                                .font(.body.bold())
+                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                                .foregroundStyle(Color.fern)
+                                .padding(1)
+                                .background(Color.cardSurface, in: .circle)
+                                .offset(x: 3, y: 3)
+                        }
+                    }
+                Text(L(rating.label))
+                    .font(inline ? .footnote.weight(.semibold) : .body.weight(.medium))
+                    .foregroundStyle(selected ? Color.fern : .primary)
+                    .fixedSize(horizontal: inline, vertical: true)
+                if !inline { Spacer(minLength: 0) }
+            }
+            .frame(maxWidth: .infinity, minHeight: 48)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L(rating.label))
+        .accessibilityIdentifier("mood-\(rating.rawValue)")
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     private func roundedField(_ placeholder: String, text: Binding<String>, lines: ClosedRange<Int>) -> some View {
         TextField(placeholder, text: text, axis: .vertical)
             .lineLimit(lines)
+            .fixedSize(horizontal: false, vertical: true)
             .roundedInput()
     }
 }

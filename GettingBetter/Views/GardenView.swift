@@ -1,8 +1,6 @@
 import SwiftUI
 
 struct GardenView: View {
-    private enum OverviewSection { case progress, actions }
-
     @Environment(\.holiday) private var holiday
     @Environment(Journal.self) private var journal
     @Environment(\.dynamicTypeSize) private var type
@@ -32,39 +30,69 @@ struct GardenView: View {
             GeometryReader { proxy in
                 ScrollView {
                     let split = proxy.size.width >= 690 && !type.isAccessibilitySize && (onboarding || space != .minimal)
+                    let compact = proxy.size.height < 560
+                    let actionsFirst = type.isAccessibilitySize || (compact && type > .large)
+                    let deferActions = !actionsFirst && space != .minimal && !compact
                     let layout =
                         split
                         ? AnyLayout(HStackLayout(alignment: .top, spacing: 22))
-                        : AnyLayout(VStackLayout(spacing: 16))
+                        : AnyLayout(VStackLayout(spacing: compact ? 12 : 16))
                     layout {
                         if onboarding {
                             SpacePicker().frame(width: split ? proxy.size.width * 0.48 : nil)
-                        } else if space != .minimal {
+                        } else if split {
                             scene(land)
-                                .frame(
-                                    width: split ? proxy.size.width * 0.51 : nil,
-                                    height: split
-                                        ? max(336, proxy.size.height - 48)
-                                        : min(410, max(238, proxy.size.height * 0.51)))
+                                .frame(width: proxy.size.width * 0.51, height: max(336, proxy.size.height - 48))
                         } else {
-                            // Keep the plot mounted while the lazy photo list scrolls past it.
-                            VStack(spacing: 14) {
-                                overview(context.date, land)
-                                if journal.active != nil, !journal.data.discreet { totals }
+                            // Keep the scene and timeline mounted while the lazy photo list scrolls.
+                            VStack(spacing: compact ? 12 : 16) {
+                                if actionsFirst { actions }
+                                VStack(spacing: 0) {
+                                    if space != .minimal {
+                                        scene(land, joined: true)
+                                            .frame(height: min(410, max(228, proxy.size.height * 0.51)))
+                                    }
+                                    progress(context.date, land, joined: space != .minimal, compact: compact)
+                                }
+                                if !actionsFirst && !deferActions {
+                                    if compact {
+                                        HStack(spacing: 10) {
+                                            supportButton
+                                            checkInButton.fixedSize(horizontal: true, vertical: false)
+                                        }
+                                        .labelStyle(.titleOnly)
+                                        .controlSize(.regular)
+                                    } else {
+                                        actions
+                                    }
+                                }
+                                if space == .minimal, journal.active != nil, !journal.data.discreet {
+                                    if compact {
+                                        totals.font(.footnote).padding(.vertical, 4)
+                                    } else {
+                                        totals.font(.subheadline).panel()
+                                    }
+                                }
                             }
                         }
-                        LazyVStack(spacing: 14) {
+                        // Start the lazy stack with the visible controls so its first layout
+                        // doesn't compete with freezing the scene on the first scroll frame.
+                        LazyVStack(spacing: compact ? 12 : 14) {
                             if onboarding {
                                 welcome
                                 ViewThatFits(in: .horizontal) {
-                                    HStack(spacing: 14) {
+                                    HStack(spacing: 12) {
                                         supportButton.fixedSize(horizontal: true, vertical: false)
                                         checkInButton.fixedSize(horizontal: true, vertical: false)
                                     }
+                                    .controlSize(.large)
                                     actions
                                 }
-                            } else if space != .minimal {
-                                overview(context.date, land)
+                            } else if split {
+                                progress(context.date, land)
+                                actions
+                            } else if deferActions {
+                                actions
                             }
                             if !journal.data.discreet {
                                 let goalID = journal.active?.id
@@ -94,6 +122,7 @@ struct GardenView: View {
                     .frame(maxWidth: split ? 1050 : 600).padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 24)
                 }
                 .frame(maxWidth: .infinity)
+                .gardenScrollEdge()
             }
         }
         .onAppear { gardenVisible = true }
@@ -107,7 +136,7 @@ struct GardenView: View {
             watered = false
         }
         .navigationTitle(onboarding ? "Getting Better" : L(space.home))
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbarTitleDisplayMode(type.isAccessibilitySize || onboarding ? .inline : .inlineLarge)
         // A collapsing bar changes the available height and reframes the 3D garden mid-scroll.
         .fixedNavigationBar()
         .toolbar {
@@ -168,7 +197,7 @@ struct GardenView: View {
         selectionToken &+= 1
     }
 
-    private func scene(_ land: Landscape) -> some View {
+    private func scene(_ land: Landscape, joined: Bool = false) -> some View {
         let displayed = land.displayed(for: holiday, discreet: journal.data.discreet)
         let decoration = space == .garden ? holiday : .ordinary
         let description = space == .wilderness
@@ -209,13 +238,24 @@ struct GardenView: View {
                 }
                 if !type.isAccessibilitySize { Spacer(minLength: 0) }
                 Button(action: water) {
-                    Label(L(tending), systemImage: watered ? "checkmark" : (space == .wilderness ? "flame" : "drop.fill"))
-                        .font(.callout.bold()).padding(.horizontal, 15).frame(minHeight: 44)
-                        .background(.regularMaterial, in: .capsule)
-                }.accessibilityIdentifier(space == .wilderness ? "tendFire" : "water")
+                    Label(L(tending), systemImage: watered ? "checkmark" : (space == .wilderness ? "flame.fill" : "drop.fill"))
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(Color.fern)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 20)
+                        .padding(.vertical, 10)
+                        .frame(minHeight: 50)
+                        // The sky can be bright in Dark Mode. Keep the label independent of the scene.
+                        .background(Color.cardSurface, in: .capsule)
+                        .contentShape(.capsule)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier(space == .wilderness ? "tendFire" : "water")
             }.padding(12)
         }
-        .clipShape(RoundedRectangle(cornerRadius: 30, style: .continuous))
+        .clipShape(UnevenRoundedRectangle(
+            topLeadingRadius: 28, bottomLeadingRadius: joined ? 0 : 28,
+            bottomTrailingRadius: joined ? 0 : 28, topTrailingRadius: 28))
         .overlay(alignment: .topLeading) {
             switch decoration {
             case .christmas: SantaHat().offset(x: -15, y: -24)
@@ -251,85 +291,104 @@ struct GardenView: View {
             step: 4, soundEnabled: journal.data.soundEnabled, hapticsEnabled: journal.data.hapticsEnabled)
     }
 
-    private func overview(_ date: Date, _ land: Landscape) -> some View {
-        // Keep the same controls when Dynamic Type moves them above progress.
-        let sections: [OverviewSection] = type.isAccessibilitySize ? [.actions, .progress] : [.progress, .actions]
-        return ForEach(sections, id: \.self) { section in
-            switch section {
-            case .progress: progress(date, land)
-            case .actions: actions
-            }
-        }
-    }
-
-    private func progress(_ date: Date, _ land: Landscape) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
+    private func progress(
+        _ date: Date, _ land: Landscape, joined: Bool = false, compact: Bool = false
+    ) -> some View {
+        VStack(alignment: .leading, spacing: compact ? 0 : 4) {
+            HStack(spacing: 8) {
                 if let goal = journal.active, !journal.data.discreet {
                     Menu {
                         ForEach(journal.data.goals) { g in
-                            Button(g.title) {
+                            Button {
                                 journal.selected = g.id
                                 showSelection("")
+                            } label: {
+                                if g.id == goal.id {
+                                    Label(g.title, systemImage: "checkmark")
+                                } else {
+                                    Text(g.title)
+                                }
                             }
+                            .accessibilityAddTraits(g.id == goal.id ? .isSelected : [])
                         }
-                        Button(L("Edit journey")) { editing = goal }
+                        Divider()
+                        Button(L("Edit journey"), systemImage: "pencil") { editing = goal }
                     } label: {
-                        Label(goal.title, systemImage: "chevron.down.circle").font(.headline)
-                            .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: 6) {
+                            Text(goal.title).font(.headline)
+                                .multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+                            Image(systemName: "chevron.down").font(.caption.bold())
+                        }
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(.rect)
                     }
+                    .accessibilityLabel(goal.title)
                 } else {
                     Text(L(space == .garden ? "Room to grow" : "Take a pause")).font(.headline)
                 }
-                Spacer()
+                Spacer(minLength: 0)
                 if !journal.data.discreet {
                     NavigationLink {
                         Discoveries(land: land)
                             .onAppear { coveredRoutes.insert("collection") }
                             .onDisappear { coveredRoutes.remove("collection") }
                     } label: {
-                        Label(L(space.collection), systemImage: space == .garden ? "books.vertical.fill" : "list.bullet").labelStyle(.iconOnly)
+                        Label(L(space.collection), systemImage: space == .garden ? "books.vertical.fill" : "list.bullet")
+                            .labelStyle(.iconOnly)
+                            .font(.headline)
                             .frame(minWidth: 44, minHeight: 44)
+                            .background(Color.fern.opacity(0.09), in: Circle().inset(by: 3))
+                            .contentShape(.rect)
                     }
                 }
             }
             if let goal = journal.active, !journal.data.discreet {
                 let labels = space.labels(streakFree: goal.tracking == .gentle)
                 let stage = min(land.stage, labels.count - 1)
-                Text(goal.duration(date)).font(space == .minimal ? .largeTitle.weight(.semibold) : .title.bold())
+                Text(goal.duration(date))
+                    .font(compact ? .title.bold() : .largeTitle.bold())
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
                 Button {
                     celebration = goal
                 } label: {
-                    if space == .minimal {
-                        Label {
-                            if goal.tracking == .gentle {
-                                Text(L("Milestones"))
-                            } else {
-                                Text(L("Furthest milestone") + " · " + L(labels[stage]))
-                            }
-                        } icon: {
-                            Image(systemName: "flag")
+                    HStack(spacing: 7) {
+                        Image(systemName: space == .garden ? "sparkles" : "flag.fill")
+                            .accessibilityHidden(true)
+                        if space == .minimal {
+                            Text(goal.tracking == .gentle
+                                ? L("Milestones") : L("Furthest milestone") + " · " + L(labels[stage]))
+                        } else {
+                            Text(L(labels[stage]))
                         }
-                        .font(.subheadline).multilineTextAlignment(.leading).frame(minHeight: 44)
-                    } else {
-                        Label(L(labels[stage]), systemImage: space == .garden ? "sparkles" : "flag")
-                            .font(.subheadline.bold()).frame(minHeight: 44)
+                        Image(systemName: "chevron.forward").font(.caption.bold()).accessibilityHidden(true)
                     }
+                    .font(.subheadline.weight(.semibold))
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(minHeight: 44)
+                    .contentShape(.rect)
                 }.accessibilityIdentifier("celebrate")
                 if space == .minimal, goal.tracking != .gentle {
-                    Divider()
-                    MomentsView(goal: goal, now: date, stage: stage).id(goal.id)
+                    Divider().padding(.vertical, 4)
+                    MomentsView(goal: goal, now: date, stage: stage, compact: compact).id(goal.id)
                 }
+            } else if journal.data.discreet {
+                Text(L("Take a moment for yourself.")).foregroundStyle(.secondary)
             } else {
-                if journal.data.discreet {
-                    Text(L("Take a moment for yourself.")).foregroundStyle(.secondary)
-                } else {
-                    Button(L("Start a journey")) { editing = RecoveryGoal(title: "", category: .custom) }
-                        .frame(minHeight: 44)
+                Button {
+                    editing = RecoveryGoal(title: "", category: .custom)
+                } label: {
+                    Label(L("Start a journey"), systemImage: "plus.circle.fill").frame(minHeight: 44)
                 }
             }
-        }.panel()
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, compact ? 8 : 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.cardSurface, in: UnevenRoundedRectangle(
+            topLeadingRadius: joined ? 0 : 28, bottomLeadingRadius: 28,
+            bottomTrailingRadius: 28, topTrailingRadius: joined ? 0 : 28))
     }
 
     private var totals: some View {
@@ -341,10 +400,8 @@ struct GardenView: View {
             Text(L("Check-ins") + " · " + journal.data.checkIns.count.formatted())
             Text(L("Sessions") + " · " + journal.data.sessionCount.formatted())
         }
-        .font(.subheadline)
         .foregroundStyle(Color.berry)
         .fixedSize(horizontal: false, vertical: true)
-        .panel()
     }
 
     private var supportButton: some View {
@@ -354,19 +411,25 @@ struct GardenView: View {
                 .onDisappear { coveredRoutes.remove("support") }
         } label: {
             Label(L("I’m struggling now"), systemImage: space.supportIcon)
-                .font(.body.weight(.semibold)).multilineTextAlignment(.center)
-                .padding(.vertical, 4).frame(maxWidth: .infinity, minHeight: 44)
+                .font(.headline).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, minHeight: 32)
         }
-        .gardenProminentButton().tint(Color.berry)
+        .buttonStyle(.bordered).tint(Color.berry)
+        .buttonBorderShape(.capsule)
         .accessibilityIdentifier("support")
     }
 
     private var checkInButton: some View {
         Button { check = true } label: {
             Label(L("Check in"), systemImage: space == .garden ? "sun.max.fill" : "square.and.pencil")
+                .font(.headline).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .padding(.horizontal, 12).padding(.vertical, 6).frame(minHeight: 44)
-        }.accessibilityIdentifier("checkIn")
+                .frame(maxWidth: .infinity, minHeight: 32)
+        }
+        .checkInStyle(prominent: !onboarding)
+        .buttonBorderShape(.capsule)
+        .accessibilityIdentifier("checkIn")
     }
 
     private var actions: some View {
@@ -374,6 +437,7 @@ struct GardenView: View {
             supportButton
             checkInButton
         }
+        .controlSize(.large)
     }
 
     private var welcome: some View {
@@ -383,13 +447,10 @@ struct GardenView: View {
             } label: {
                 Label(L("Start a journey"), systemImage: space.icon)
                     .font(.headline)
-                    .padding(.horizontal, 20).padding(.vertical, 15)
-                    .frame(maxWidth: .infinity, minHeight: 52)
-                    .contentShape(Rectangle())
+                    .frame(maxWidth: .infinity, minHeight: 32)
             }
-            .buttonStyle(.plain)
-            .foregroundStyle(Color.paper)
-            .background(Color.fern, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .gardenProminentButton()
+            .controlSize(.large).buttonBorderShape(.capsule)
             .accessibilityIdentifier("startJourney")
             Button { journal.data.welcomed = true } label: {
                 Text(L("Explore first")).font(.body.weight(.medium))
@@ -401,6 +462,24 @@ struct GardenView: View {
         .multilineTextAlignment(.center)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.top, 4)
+    }
+}
+
+private extension View {
+    @ViewBuilder func checkInStyle(prominent: Bool) -> some View {
+        if prominent {
+            gardenProminentButton()
+        } else {
+            buttonStyle(.bordered)
+        }
+    }
+
+    @ViewBuilder func gardenScrollEdge() -> some View {
+        if #available(iOS 26, *) {
+            scrollEdgeEffectStyle(.hard, for: .top)
+        } else {
+            self
+        }
     }
 }
 

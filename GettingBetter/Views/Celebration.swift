@@ -133,9 +133,9 @@ private struct PublicArt: View {
             Text(heading).font(.system(size: 32, weight: .bold, design: space == .garden ? .rounded : .default))
             Text(L("I did this.")).font(.system(size: 23, weight: .semibold, design: space == .garden ? .rounded : .default))
         }
-        .foregroundStyle(Color(hex: space.palette(holiday: .ordinary, dark: false)?.fern ?? 0x174C41))
+        .foregroundStyle(Color(hex: space.palette(holiday: .ordinary, dark: false).fern))
         .frame(width: 360, height: 450)
-        .background(Color(hex: space.palette(holiday: .ordinary, dark: false)?.paper ?? 0xFFF4DD))
+        .background(Color(hex: space.palette(holiday: .ordinary, dark: false).paper))
         .multilineTextAlignment(.center)
     }
 }

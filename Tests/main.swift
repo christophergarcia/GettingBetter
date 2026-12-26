@@ -177,6 +177,9 @@ func verifyDayLookup() {
 verifyDayLookup()
 print("Insight thresholds, comparisons and daylight-saving day lookup passed")
 precondition(Exercise.allCases.count == 12)
+let toolGroups = Exercise.Group.allCases
+precondition(toolGroups.allSatisfy { !$0.practices.isEmpty })
+precondition(toolGroups.flatMap(\.practices) == Exercise.allCases, "Each practice must be reachable exactly once")
 for tool in Exercise.allCases {
     let guide = tool.guide
     precondition(!guide.intro.isEmpty && URL(string: guide.reference)?.scheme == "https")
@@ -614,27 +617,37 @@ func verifyHolidayWeeks() {
 verifyHolidayWeeks()
 
 func verifyHolidayContrast() {
-    func luminance(_ rgb: UInt32) -> Double {
+    func luminance(_ rgb: UInt32, tint: UInt32 = 0, opacity: Double = 0) -> Double {
         func linear(_ shift: Int) -> Double {
-            let v = Double((rgb >> shift) & 255) / 255
+            let base = Double((rgb >> shift) & 255)
+            let overlay = Double((tint >> shift) & 255)
+            let v = (base + (overlay - base) * opacity) / 255
             return v <= 0.04045 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
         }
         return 0.2126 * linear(16) + 0.7152 * linear(8) + 0.0722 * linear(0)
     }
     for dark in [false, true] {
         precondition(Holiday.ordinary.palette(dark: dark) == nil)
-        let holidays = [Holiday.christmas, .newYear, .halloween, .thanksgiving]
-        let palettes = holidays.compactMap { $0.palette(dark: dark) }
-            + [HomeSpace.wilderness, .minimal].map { $0.palette(holiday: .ordinary, dark: dark)! }
-        precondition(palettes.count == holidays.count + 2)
+        let holidays = [Holiday.ordinary, .christmas, .newYear, .halloween, .thanksgiving]
+        let palettes = HomeSpace.allCases.flatMap { space in
+            holidays.map { space.palette(holiday: $0, dark: dark) }
+        }
         for colors in palettes {
-            for ink in [colors.fern, colors.berry] {
-                for surface in [colors.paper, colors.card] {
-                    let a = luminance(ink)
-                    let b = luminance(surface)
-                    precondition((max(a, b) + 0.05) / (min(a, b) + 0.05) >= 4.5)
+            func verifyInk(_ ink: UInt32, on surface: UInt32, tint: Double = 0) {
+                let a = luminance(ink)
+                let b = luminance(surface, tint: ink, opacity: tint)
+                precondition((max(a, b) + 0.05) / (min(a, b) + 0.05) >= 4.5,
+                             "Insufficient contrast for \(ink) on \(surface) tinted at \(tint)")
+            }
+            for surface in [colors.paper, colors.card] {
+                verifyInk(colors.fern, on: surface)
+                verifyInk(colors.berry, on: surface)
+                for exercise in Exercise.allCases {
+                    verifyInk(colors.practiceInk(exercise, dark: dark), on: surface, tint: Holiday.Palette.practiceTint)
                 }
             }
+            verifyInk(colors.fern, on: colors.paper, tint: Holiday.Palette.bannerTint)
+            verifyInk(colors.berry, on: colors.paper, tint: 0.15)
         }
     }
     print("Space and holiday accent contrast passed in light and dark appearances")

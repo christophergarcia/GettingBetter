@@ -32,7 +32,12 @@ struct PracticeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Label(L(guide.title), systemImage: guide.icon).font(.title2.bold()).foregroundStyle(Color.fern)
+                HStack(spacing: 12) {
+                    PracticeIcon(exercise: exercise)
+                    Text(L(guide.title)).font(.title.bold())
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                }
                 Text(L(guide.intro)).font(.title3)
                 Group {
                     if exercise == .breathe {
@@ -140,8 +145,9 @@ struct PracticeView: View {
         if exercise == .urge && index == guide.prompts.count - 1 { Rating(title: L("After"), level: $after).panel() }
     }
     @ViewBuilder private func controls(_ step: Int) -> some View {
-        Button { advance(from: step) } label: { Text(L("Next")).frame(minHeight: 44) }
-            .gardenProminentButton().accessibilityIdentifier("next")
+        Button { advance(from: step) } label: { Text(L("Next")).frame(minWidth: 60, minHeight: 26) }
+            .gardenProminentButton().controlSize(.large).buttonBorderShape(.capsule)
+            .accessibilityIdentifier("next")
         Button { advance(from: step) } label: { Text(L("Skip")).frame(minWidth: 44, minHeight: 44) }
     }
 

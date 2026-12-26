@@ -2,34 +2,83 @@ import SwiftUI
 
 struct Journey: View {
     @Environment(Journal.self) private var journal
+    @Environment(\.dynamicTypeSize) private var type
     @State private var editing: RecoveryGoal?
+
     var body: some View {
+        let data = journal.data
         List {
-            NavigationLink {
-                History()
-            } label: {
-                Label(L("Insights"), systemImage: "chart.xyaxis.line")
-            }
-            Button {
-                editing = RecoveryGoal(title: "", category: .custom)
-            } label: {
-                Label(L("Add journey"), systemImage: "plus.circle.fill")
-            }
-            ForEach(journal.data.goals) { goal in
+            Section {
                 NavigationLink {
-                    GoalDetails(id: goal.id)
+                    History()
                 } label: {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Label(goal.title, systemImage: goal.category.icon).font(.headline)
-                        Text(goal.duration(Date())).foregroundStyle(Color.fern)
-                        Text(L(goal.tracking.rawValue)).foregroundStyle(.secondary).font(.subheadline)
-                    }.padding(.vertical, 6)
+                    summary(title: "Insights", symbol: "chart.xyaxis.line",
+                            metric: "Check-ins", count: data.checkIns.count)
                 }
+                .accessibilityLabel(L("Insights"))
+                .accessibilityValue(L("Check-ins") + ", " + data.checkIns.count.formatted())
+                NavigationLink {
+                    PracticeHistory()
+                } label: {
+                    summary(title: "Practice history", symbol: "wind",
+                            metric: "Sessions", count: data.sessionCount)
+                }
+                .accessibilityLabel(L("Practice history"))
+                .accessibilityValue(L("Sessions") + ", " + data.sessionCount.formatted())
+            }
+
+            Section {
+                ForEach(data.goals) { goal in
+                    NavigationLink {
+                        GoalDetails(id: goal.id)
+                    } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Label(goal.title, systemImage: goal.category.icon)
+                                .font(.headline).foregroundStyle(Color.fern)
+                            Text(goal.duration(Date())).font(.title2.bold())
+                            Text(L(goal.tracking.rawValue))
+                                .font(.subheadline).foregroundStyle(Color.primary.opacity(0.72))
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                        .padding(.vertical, 8)
+                    }
+                }
+                Button {
+                    editing = RecoveryGoal(title: "", category: .custom)
+                } label: {
+                    Label(L("Add journey"), systemImage: "plus.circle.fill")
+                        .font(.body.weight(.medium))
+                        .frame(minHeight: 44)
+                }
+            } header: {
+                Text(L("All journeys")).font(.headline).foregroundStyle(Color.primary)
             }
         }
         .navigationTitle(L("Journey"))
+        .toolbarTitleDisplayMode(.inlineLarge)
+        .contentMargins(.top, 8, for: .scrollContent)
         .paperList()
         .sheet(item: $editing) { GoalEditor(goal: $0) }
+    }
+
+    private func summary(title: String, symbol: String, metric: String, count: Int) -> some View {
+        let layout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(spacing: 14))
+        return layout {
+            Image(systemName: symbol)
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Color.fern)
+                .frame(minWidth: 44, minHeight: 44)
+                .background(Color.fern.opacity(0.1), in: .circle)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(L(title)).font(.headline)
+                Text(L(metric) + " · " + count.formatted())
+                    .font(.subheadline).foregroundStyle(Color.primary.opacity(0.72))
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.vertical, 6)
     }
 }
 

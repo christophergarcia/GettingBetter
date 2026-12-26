@@ -4,6 +4,7 @@ struct MomentsView: View {
     let goal: RecoveryGoal
     let now: Date
     let stage: Int
+    let compact: Bool
 
     @Environment(Journal.self) private var journal
     @Environment(\.calendar) private var calendar
@@ -71,7 +72,7 @@ struct MomentsView: View {
                     }
                 }
             }
-            MomentReadout(timeline: timeline, selection: $selection)
+            MomentReadout(timeline: timeline, selection: $selection, compact: compact)
         }
     }
 }
@@ -98,6 +99,7 @@ private struct MomentStep: View {
 private struct MomentReadout: View {
     let timeline: RecoveryTimeline
     @Binding var selection: Int
+    let compact: Bool
     @Environment(\.dynamicTypeSize) private var type
     @ScaledMetric(relativeTo: .callout) private var detailHeight = 40
 
@@ -109,7 +111,7 @@ private struct MomentReadout: View {
         VStack(alignment: .leading, spacing: 6) {
             VStack(spacing: 4) {
                 MomentPlot(timeline: timeline, selection: $selection)
-                    .frame(height: multiDay ? 94 : 48)
+                    .frame(height: multiDay ? (compact ? 66 : 94) : 48)
                 if multiDay {
                     HStack {
                         Text(timeline.start.formatted(date: .abbreviated, time: .omitted))

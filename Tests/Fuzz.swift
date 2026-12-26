@@ -184,7 +184,7 @@ private struct Campaign {
         try check(Archive.increment(base, by: delta) == want, "counter \(base) + \(delta) expected \(want)")
     }
 
-    func archive() throws {
+    func archive(choices: Campaign) throws {
         var archive = Archive()
         let level = number(11)
         let note = pick(["", "🌱", "こんにちは", "mañana\n🪴", "e\u{301}", " "])
@@ -193,6 +193,15 @@ private struct Campaign {
                 id: UUID(), date: date(), mood: pick(MoodRating.allCases),
                 urgeLevel: level, haltFlags: [pick(HALTFlag.allCases)], gratitudeNote: note)
         ]
+        // Exercise optional fields and multi-selection without perturbing existing replay seeds.
+        let entry = DailyCheckIn(
+            id: UUID(), date: choices.date(),
+            mood: choices.random.nextBool() ? choices.pick(MoodRating.allCases) : nil,
+            urgeLevel: choices.random.nextBool() ? level : nil,
+            haltFlags: HALTFlag.allCases.filter { _ in choices.random.nextBool() }, gratitudeNote: note,
+            emotions: ["Calm", "Sad", "Hopeful", "Grateful"].filter { _ in choices.random.nextBool() },
+            influence: choices.random.nextBool() ? note : nil)
+        archive.checkIns.append(entry)
         archive.keepsakes = [Keepsake(name: note, photo: Data(repeating: UInt8(level), count: number(256)))]
         archive.waterCount = number(1_000_000)
         let restored = try Vault.decode(Vault.encode(archive))
@@ -264,10 +273,11 @@ extension Campaign {
         // Keep group generation independent so existing cases replay with the same inputs.
         let groups = Campaign(seed: seed &+ 1)
         let timelines = Campaign(seed: seed &+ 2)
+        let choices = Campaign(seed: seed &+ 3)
         let suites: [(String, Int, () throws -> Void)] = [
             ("milestones", 30_000, { try milestone(timelines: timelines) }), ("restarts", 15_000, restart),
             ("reminders", 5_000, { try reminders(groups: groups) }), ("insights", 20_000, insights),
-            ("counters", 25_000, counter), ("archives", 5_000, archive),
+            ("counters", 25_000, counter), ("archives", 5_000, { try archive(choices: choices) }),
             ("journal sequences", 40, journalSequence),
         ]
         var count = 0
