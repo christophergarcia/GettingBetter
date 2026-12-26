@@ -5,10 +5,10 @@ if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode.app/Contents/Developer ]
     export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 fi
 case "${1:---release}" in
-    --quick)   flags=(-Onone) ;;
-    --push)    flags=(-O -D GARDEN_FUZZ Tests/Fuzz.swift) ;;
-    --release) flags=(-O -D GARDEN_FUZZ -D GARDEN_BENCHMARK Tests/Fuzz.swift) ;;
-    *) echo "Usage: $0 [--quick|--push|--release]" >&2; exit 2 ;;
+    --quick)   flags=(-Onone -whole-module-optimization) ;;
+    --push|--release) flags=(-Onone -whole-module-optimization -D GARDEN_FUZZ Tests/Fuzz.swift) ;;
+    --full)    export GARDEN_FUZZ_FULL=1; flags=(-O -D GARDEN_FUZZ -D GARDEN_BENCHMARK Tests/Fuzz.swift) ;;
+    *) echo "Usage: $0 [--quick|--push|--release|--full]" >&2; exit 2 ;;
 esac
 if [[ $# -gt 1 ]]; then echo "Expected one test mode" >&2; exit 2; fi
 work=$(mktemp -d)

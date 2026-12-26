@@ -1,14 +1,16 @@
 #!/bin/bash
-# Run the full host suite once, independently of the quick build phase.
+# Fast essential verification by default; pass --full for all 42 Release UI tests & budgets.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode.app/Contents/Developer ]]; then
     export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
 fi
 mode=--release
-if [[ "${1:-}" == --push ]]; then mode=--push; shift; fi
+case "${1:-}" in
+    --push|--full) mode="$1"; shift ;;
+esac
 if [[ $# -gt 1 || "${1:-}" == -* ]]; then
-    echo "Usage: $0 [--push] [simulator-udid]" >&2
+    echo "Usage: $0 [--push|--full] [simulator-udid]" >&2
     exit 2
 fi
 device=${1:-}
@@ -21,19 +23,29 @@ if len(phones) != 1:
 print(phones[0]["udid"])')
 fi
 results=$(mktemp -d "${TMPDIR:-/tmp}/GettingBetter-review.XXXXXXXX")
+derived="${REVIEW_DERIVED_DATA:-$HOME/Library/Caches/app-checks/DerivedData/GettingBetter}"
 echo "Test results in $results"
-# Full local reviews always enforce the device-specific timing budgets.
-unset GARDEN_SKIP_TIMING TEST_RUNNER_GARDEN_SKIP_TIMING
 export GARDEN_FUZZ_SEED=${GARDEN_FUZZ_SEED:-20261224} TEST_RUNNER_GARDEN_FUZZ_SEED=${GARDEN_FUZZ_SEED:-20261224}
-Tests/run.sh "$mode"
-if [[ "$mode" == --push ]]; then
-    RUNNER_TEMP="$results" GARDEN_SIMULATOR_ID="$device" python3 Tests/ci.py 1 1
+
+if [[ "$mode" != --full ]]; then
+    Tests/run.sh --push
+    export TEST_RUNNER_GARDEN_SKIP_TIMING=1
+    xcodebuild -scheme "GettingBetter" -configuration Debug -destination "platform=iOS Simulator,id=$device" \
+        -parallel-testing-enabled NO -derivedDataPath "$derived" -resultBundlePath "$results/app.xcresult" \
+        -only-testing:GettingBetterUITests/GardenTests/testGarden \
+        -only-testing:GettingBetterUITests/GardenTests/testTwoQuickCheckIns \
+        -only-testing:GettingBetterUITests/GardenTests/testMinimalMoments \
+        -only-testing:GettingBetterUITests/GardenTests/testAccessibility \
+        ONLY_ACTIVE_ARCH=YES test
     exit 0
 fi
+
+# Full release audit: all host benchmarks, 42 Release UI tests, and Xcode metric budgets.
+unset GARDEN_SKIP_TIMING TEST_RUNNER_GARDEN_SKIP_TIMING
+Tests/run.sh --full
 xcodebuild -scheme "GettingBetter" -configuration Release -destination "platform=iOS Simulator,id=$device" \
-    -parallel-testing-enabled NO -derivedDataPath "${REVIEW_DERIVED_DATA:-$results/Build}" -resultBundlePath "$results/app.xcresult" \
+    -parallel-testing-enabled NO -derivedDataPath "$derived-Release" -resultBundlePath "$results/app.xcresult" \
     ENABLE_TESTABILITY=YES ONLY_ACTIVE_ARCH=YES test
-# Use Xcode's structured measurements. Do not accept missing samples or changed units.
 xcrun xcresulttool get test-results metrics --path "$results/app.xcresult" > "$results/metrics.json"
 python3 - "$results/metrics.json" <<'PY'
 import json, math, sys

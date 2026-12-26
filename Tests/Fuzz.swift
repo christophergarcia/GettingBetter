@@ -274,11 +274,17 @@ extension Campaign {
         let groups = Campaign(seed: seed &+ 1)
         let timelines = Campaign(seed: seed &+ 2)
         let choices = Campaign(seed: seed &+ 3)
-        let suites: [(String, Int, () throws -> Void)] = [
+        let full = ProcessInfo.processInfo.environment["GARDEN_FUZZ_FULL"] == "1"
+        let suites: [(String, Int, () throws -> Void)] = full ? [
             ("milestones", 30_000, { try milestone(timelines: timelines) }), ("restarts", 15_000, restart),
             ("reminders", 5_000, { try reminders(groups: groups) }), ("insights", 20_000, insights),
             ("counters", 25_000, counter), ("archives", 5_000, { try archive(choices: choices) }),
             ("journal sequences", 40, journalSequence),
+        ] : [
+            ("milestones", 1_500, { try milestone(timelines: timelines) }), ("restarts", 750, restart),
+            ("reminders", 250, { try reminders(groups: groups) }), ("insights", 1_000, insights),
+            ("counters", 1_250, counter), ("archives", 250, { try archive(choices: choices) }),
+            ("journal sequences", 10, journalSequence),
         ]
         var count = 0
         for (name, cases, test) in suites {

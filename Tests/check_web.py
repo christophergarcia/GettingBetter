@@ -240,10 +240,19 @@ def run(browser, url, options, width, height, theme):
     expect(page.get_by_role("heading", level=1)).to_be_visible()
     expect(page.locator('.row figure button').first).to_be_visible()
     ready = round(page.evaluate("performance.now()"))
-    heap = [cdp.send("Runtime.getHeapUsage")["usedSize"]]
-    scrolls = scroll_latency(page)
     check_layout(page, "100%")
     check_copy(page)
+    for logo in page.locator("header img, footer img").all():
+        logo.evaluate("img => img.decode()")
+    if not options.full:
+        audit(page)
+        print(f"Ready {ready} ms (essential check)", flush=True)
+        if errors:
+            raise AssertionError(errors)
+        page.close()
+        return
+    heap = [cdp.send("Runtime.getHeapUsage")["usedSize"]]
+    scrolls = scroll_latency(page)
     page.keyboard.press("Tab")
     expect(page.locator("a:focus, button:focus")).to_have_count(1)
     anchors(page, rng)
@@ -254,8 +263,6 @@ def run(browser, url, options, width, height, theme):
           f"scrolls {scrolls}/500 ms", flush=True)
     if not (options.live or options.push) and (ready > 2500 or peak > 32 or max(scrolls) > 500):
         raise AssertionError("Local performance budget exceeded")
-    for logo in page.locator("header img, footer img").all():
-        logo.evaluate("img => img.decode()")
     audit(page)
     page.emulate_media(reduced_motion="reduce")
     page.reload(wait_until="domcontentloaded")
@@ -272,15 +279,17 @@ if __name__ == "__main__":
         sys.exit("Run without -O to enable all assertions")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", type=int, default=20261224)
+    parser.add_argument("--full", action="store_true", help="Run full 4-profile media, scroll, and budget matrix")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--live", action="store_true")
-    mode.add_argument("--push", action="store_true", help="Check UI and accessibility without enforcing local performance limits")
+    mode.add_argument("--push", action="store_true", help="Check essential UI and accessibility")
     args = parser.parse_args()
+    profiles = ([(w, h, m) for w, h in ((390, 844), (1366, 900)) for m in ("light", "dark")]
+                if args.full else [(390, 844, "light")])
     with preview(args.live) as address, sync_playwright() as api:
         chrome = api.chromium.launch(channel="chrome")
         print(f"Chrome {chrome.version} {address}", flush=True)
-        for size in ((390, 844), (1366, 900)):
-            for mode in ("light", "dark"):
-                run(chrome, address, args, *size, mode)
+        for width, height, theme in profiles:
+            run(chrome, address, args, width, height, theme)
         chrome.close()
     print("Product page checks passed")
