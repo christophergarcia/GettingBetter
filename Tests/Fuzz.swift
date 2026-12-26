@@ -37,17 +37,40 @@ private struct Campaign {
 
     struct Failure: Error, CustomStringConvertible { let description: String }
 
-    func milestone() throws {
+    func milestone(timelines: Campaign) throws {
         let calendar = pick(calendars)
         let start = date()
         let index = number(Growth.steps.count)
         let (unit, amount) = Growth.steps[index]
         let boundary = calendar.date(byAdding: unit, value: amount, to: start)!
         let offset = pick([-1, 0, 1])
-        let stage = Growth.stage(from: start, to: boundary.addingTimeInterval(Double(offset)), calendar: calendar)
+        let now = boundary.addingTimeInterval(Double(offset))
+        let stage = Growth.stage(from: start, to: now, calendar: calendar)
         try check(
             stage == index + (offset < 0 ? 0 : 1),
             "stage \(stage) start \(start) zone \(calendar.timeZone.identifier) step \(index) offset \(offset)")
+
+        guard timelines.number(10) == 0 else { return }
+        var goal = RecoveryGoal(title: "Example", category: .custom, startDate: start, includesTime: true)
+        let memories = (0..<8).map { i in
+            let fraction = Double(timelines.number(11)) / 10
+            return Memory(date: start.addingTimeInterval(now.timeIntervalSince(start) * fraction), text: "Note \(i)")
+        }
+        goal.memories = memories
+        let input = "\(start)...\(now) \(calendar.timeZone.identifier) notes \(memories.map(\.date))"
+        guard let graph = RecoveryTimeline(goal: goal, now: now, calendar: calendar, world: []) else {
+            throw Failure(description: "Missing timeline \(input)")
+        }
+        let points = graph.moments.map(\.position)
+        try check(
+            points.count == stage + 1 + memories.count && points == points.sorted()
+                && points.allSatisfy { (0...1).contains($0) }, "timeline \(input) points \(points)")
+        let x = Double(timelines.number(1201) - 100) / 1000
+        let selected = graph.nearest(to: x)
+        let distances = points.map { abs($0 - min(1, max(0, x))) }
+        try check(
+            points.indices.contains(selected) && distances[selected] <= distances.min()! + 1e-12,
+            "scrub \(x) selected \(selected) for \(input) points \(points)")
     }
 
     func restart() throws {
@@ -240,8 +263,9 @@ extension Campaign {
     @MainActor func run() throws {
         // Keep group generation independent so existing cases replay with the same inputs.
         let groups = Campaign(seed: seed &+ 1)
+        let timelines = Campaign(seed: seed &+ 2)
         let suites: [(String, Int, () throws -> Void)] = [
-            ("milestones", 30_000, milestone), ("restarts", 15_000, restart),
+            ("milestones", 30_000, { try milestone(timelines: timelines) }), ("restarts", 15_000, restart),
             ("reminders", 5_000, { try reminders(groups: groups) }), ("insights", 20_000, insights),
             ("counters", 25_000, counter), ("archives", 5_000, archive),
             ("journal sequences", 40, journalSequence),

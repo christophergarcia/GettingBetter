@@ -173,10 +173,7 @@ struct GoalDetails: View {
                     DatePicker(L("Date"), selection: $date, in: ...max(Date(), date))
                         .environment(\.locale, clock.locale)
                     Button(L("Remember this")) {
-                        var updated = goal
-                        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                        updated.memories = [Memory(date: date, text: trimmed)] + (goal.memories ?? [])
-                        journal.put(updated, in: \.goals)
+                        journal.remember(text, on: date, for: id)
                         text = ""
                     }.disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     ForEach(goal.memories ?? []) { m in

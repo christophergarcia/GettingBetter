@@ -79,6 +79,49 @@ func verifyGrowth() {
     print("All garden thresholds, leap date, DST, minutes and setback passed")
 }
 verifyGrowth()
+
+func verifyRecoveryTimeline() {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    func date(_ day: Int) -> Date {
+        cal.date(from: DateComponents(year: 2025, month: 3, day: day, hour: 12))!
+    }
+    var goal = RecoveryGoal(title: "Example", category: .custom, startDate: date(8), includesTime: true)
+    precondition(RecoveryTimeline(goal: goal, now: date(7), calendar: cal) == nil)
+    let first = RecoveryTimeline(goal: goal, now: date(8), calendar: cal, world: [])!
+    precondition(first.moments.map(\.text) == ["First step"] && first.moments[0].position == 0.5)
+    precondition(first.nearest(to: -1) == 0 && first.nearest(to: 2) == 0)
+
+    let memory = Memory(date: date(9), text: "A walk 🌱")
+    goal.memories = [Memory(date: date(11), text: "Later"), memory, Memory(date: date(7), text: "Before")]
+    let world = [
+        WorldMoment(year: 2024, month: 3, day: 9, title: "Last year"),
+        WorldMoment(year: 2025, month: 3, day: 9, title: "On this date"),
+        WorldMoment(year: 2025, month: 3, day: 11, title: "Tomorrow"),
+    ]
+    var buddhist = Calendar(identifier: .buddhist)
+    buddhist.timeZone = cal.timeZone
+    let local = RecoveryTimeline(goal: goal, now: date(9), calendar: buddhist, world: world)!
+    precondition(local.moments.filter { $0.kind == .world }.map(\.date) == [cal.startOfDay(for: date(9))])
+    goal.restart(at: date(10), trigger: "", kindness: "")
+    for mode in [Tracking.consecutive, .cumulative] {
+        goal.mode = mode
+        let graph = RecoveryTimeline(goal: goal, now: date(10), calendar: cal, world: world)!
+        precondition(graph.start == cal.startOfDay(for: date(8)) && graph.end == cal.startOfDay(for: date(10)))
+        // The 23-hour day is still halfway across. All three entries remain available on it.
+        precondition(graph.moments.map(\.position) == [0, 0, 0.5, 0.5, 0.5])
+        precondition(graph.moments.filter { $0.kind == .milestone }.map(\.text) == ["First step", "One hour", "One day"])
+        precondition(graph.moments.filter { $0.kind == .world }.map(\.text) == ["On this date"])
+        let selected = graph.moments[graph.nearest(to: 0.5)]
+        precondition(selected.kind == .memory(memory.id) && selected.text == memory.text)
+        precondition(selected.date == cal.startOfDay(for: date(9)))
+    }
+    goal.mode = .gentle
+    precondition(RecoveryTimeline(goal: goal, now: date(10), calendar: cal) == nil)
+    print("Recovery timeline dates, overlapping moments, restarts and streak-free mode passed")
+}
+verifyRecoveryTimeline()
+
 let observations = (0..<10).map { i -> DailyCheckIn in
     let when = Date().addingTimeInterval(-Double(i) * 86400.0)
     return DailyCheckIn(
@@ -173,6 +216,13 @@ print("12 tool definitions and reference formats passed")
     second.mode = .cumulative
     second.restart(at: Date(), trigger: "", kindness: "")
     journal.put(second, in: \.goals)
+    let beforeMemory = journal.data.revision
+    precondition(journal.remember("  \n", on: first.startDate, for: first.id) == nil)
+    precondition(journal.remember("Missing goal", on: first.startDate, for: UUID()) == nil)
+    precondition(journal.data.revision == beforeMemory)
+    let memory = journal.remember("  A morning walk  ", on: second.startDate, for: second.id)!
+    precondition(memory.text == "A morning walk" && memory.date == second.startDate)
+    precondition(journal.data.goals[0].memories == nil && journal.data.goals[1].memories == [memory])
     journal.put(Keepsake(name: "A", photo: Data([1, 2, 3]), memorial: true), in: \.keepsakes)
     for _ in 0..<2 {
         journal.data.checkIns.append(

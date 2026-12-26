@@ -145,6 +145,27 @@ func L(_ key: String) -> String {
         let goal = RecoveryGoal(title: L("Finding my way"), category: .custom, startDate: date)
         var result = Archive(goals: [goal], welcomed: true, celebrated: [goal.id])
         #if targetEnvironment(simulator) || GARDEN_DEVICE_TEST
+        if let fixture = Self.testing["GARDEN_TEST_MOMENTS"] {
+            func day(_ offset: Int) -> Date {
+                Calendar.current.date(byAdding: .day, value: offset, to: goal.startDate) ?? goal.startDate
+            }
+            if fixture == "long" {
+                result.goals[0].memories = (0..<3000).map {
+                    Memory(date: day($0 * 3), text: "A walk by the river, \($0).")
+                }
+            } else {
+                let span = min(days, 36500)
+                result.goals[0].memories = [
+                    Memory(date: day(span * 3 / 4), text: "We watched the sunrise from the trail."),
+                    Memory(date: day(span / 2), text: "Made pancakes with my sister."),
+                    Memory(date: day(span / 2), text: "Called a friend."),
+                    Memory(date: day(span / 5), text: "Finished my first sketchbook."),
+                ]
+                var gentle = RecoveryGoal(title: "Personal Goal", category: .custom, startDate: date)
+                gentle.mode = .gentle
+                result.goals.append(gentle)
+            }
+        }
         if Self.testing["GARDEN_TEST_SCROLL"] == "1" {
             let format = UIGraphicsImageRendererFormat()
             format.scale = 1
@@ -237,6 +258,16 @@ func L(_ key: String) -> String {
         var next = snapshot
         next.upsert(item, in: key)
         data = next
+    }
+
+    @discardableResult
+    func remember(_ text: String, on date: Date, for goalID: UUID) -> Memory? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, var goal = data.goals.first(where: { $0.id == goalID }) else { return nil }
+        let memory = Memory(date: date, text: trimmed)
+        goal.memories = [memory] + (goal.memories ?? [])
+        put(goal, in: \.goals)
+        return memory
     }
 
     func saveJourney(_ goal: RecoveryGoal) {

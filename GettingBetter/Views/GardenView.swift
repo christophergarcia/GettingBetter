@@ -46,6 +46,12 @@ struct GardenView: View {
                                     height: split
                                         ? max(336, proxy.size.height - 48)
                                         : min(410, max(238, proxy.size.height * 0.51)))
+                        } else {
+                            // Keep the plot mounted while the lazy photo list scrolls past it.
+                            VStack(spacing: 14) {
+                                overview(context.date, land)
+                                if journal.active != nil, !journal.data.discreet { totals }
+                            }
                         }
                         LazyVStack(spacing: 14) {
                             if onboarding {
@@ -57,16 +63,8 @@ struct GardenView: View {
                                     }
                                     actions
                                 }
-                            } else {
-                                // Keep the same controls when Dynamic Type moves them above progress.
-                                let sections: [OverviewSection] = type.isAccessibilitySize
-                                    ? [.actions, .progress] : [.progress, .actions]
-                                ForEach(sections, id: \.self) { section in
-                                    switch section {
-                                    case .progress: progress(context.date, land)
-                                    case .actions: actions
-                                    }
-                                }
+                            } else if space != .minimal {
+                                overview(context.date, land)
                             }
                             if !journal.data.discreet {
                                 let goalID = journal.active?.id
@@ -252,6 +250,18 @@ struct GardenView: View {
         SoundManager.shared.playPop(
             step: 4, soundEnabled: journal.data.soundEnabled, hapticsEnabled: journal.data.hapticsEnabled)
     }
+
+    private func overview(_ date: Date, _ land: Landscape) -> some View {
+        // Keep the same controls when Dynamic Type moves them above progress.
+        let sections: [OverviewSection] = type.isAccessibilitySize ? [.actions, .progress] : [.progress, .actions]
+        return ForEach(sections, id: \.self) { section in
+            switch section {
+            case .progress: progress(date, land)
+            case .actions: actions
+            }
+        }
+    }
+
     private func progress(_ date: Date, _ land: Landscape) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -288,37 +298,28 @@ struct GardenView: View {
                 let stage = min(land.stage, labels.count - 1)
                 Text(goal.duration(date)).font(space == .minimal ? .largeTitle.weight(.semibold) : .title.bold())
                     .fixedSize(horizontal: false, vertical: true)
-                if space == .minimal && goal.tracking != .gentle {
-                    HStack(spacing: 4) {
-                        ForEach(labels.indices, id: \.self) { index in
-                            Capsule().fill(Color.fern.opacity(index <= stage ? 1 : 0.14))
-                                .frame(height: 5)
-                        }
-                    }.padding(.top, 8).accessibilityHidden(true)
-                }
                 Button {
                     celebration = goal
                 } label: {
                     if space == .minimal {
-                        VStack(alignment: .leading, spacing: 4) {
+                        Label {
                             if goal.tracking == .gentle {
-                                Label(L("Milestones"), systemImage: "flag")
+                                Text(L("Milestones"))
                             } else {
-                                Text(L("Furthest milestone")).foregroundStyle(.primary)
-                                Text(L(labels[stage])).bold()
+                                Text(L("Furthest milestone") + " · " + L(labels[stage]))
                             }
+                        } icon: {
+                            Image(systemName: "flag")
                         }
-                        .font(.subheadline).frame(minHeight: 44)
+                        .font(.subheadline).multilineTextAlignment(.leading).frame(minHeight: 44)
                     } else {
                         Label(L(labels[stage]), systemImage: space == .garden ? "sparkles" : "flag")
                             .font(.subheadline.bold()).frame(minHeight: 44)
                     }
                 }.accessibilityIdentifier("celebrate")
-                if space == .minimal {
-                    Divider().padding(.vertical, 6)
-                    Text(L("All journeys")).font(.subheadline.weight(.medium))
-                    LabeledContent(L("Check-ins"), value: journal.data.checkIns.count.formatted())
-                    LabeledContent(L("Sessions"), value: journal.data.sessionCount.formatted())
+                if space == .minimal, goal.tracking != .gentle {
+                    Divider()
+                    MomentsView(goal: goal, now: date, stage: stage).id(goal.id)
                 }
             } else {
                 if journal.data.discreet {
@@ -330,6 +331,22 @@ struct GardenView: View {
             }
         }.panel()
     }
+
+    private var totals: some View {
+        let layout = type > .large
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+            : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: 16))
+        return layout {
+            Text(L("All journeys")).fontWeight(.semibold)
+            Text(L("Check-ins") + " · " + journal.data.checkIns.count.formatted())
+            Text(L("Sessions") + " · " + journal.data.sessionCount.formatted())
+        }
+        .font(.subheadline)
+        .foregroundStyle(Color.berry)
+        .fixedSize(horizontal: false, vertical: true)
+        .panel()
+    }
+
     private var supportButton: some View {
         NavigationLink {
             Support()

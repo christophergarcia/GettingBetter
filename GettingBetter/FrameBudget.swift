@@ -39,6 +39,7 @@ import os
 
     enum Run { case scroll, garden, watch }
     var journal: Journal?
+    var scrubMoment: ((Double) -> Void)?
     private var completion: ((Report) -> Void)?
     private var drawing: (any Cancellable)?
     private var drawn = 0
@@ -59,6 +60,9 @@ import os
         guard ProcessInfo.processInfo.environment["GARDEN_TEST_FRAMES"] != nil else { return }
         self.journal = journal
         let center = CFNotificationCenterGetDarwinNotifyCenter()
+        CFNotificationCenterAddObserver(
+            center, nil, { _, _, _, _, _ in Task { @MainActor in FrameBudget.shared.scrub() } },
+            "gettingbetter.frames.scrub" as CFString, nil, .deliverImmediately)
         CFNotificationCenterAddObserver(
             center, nil, { _, _, _, _, _ in Task { @MainActor in FrameBudget.shared.scroll() } },
             "gettingbetter.frames.scroll" as CFString, nil, .deliverImmediately)
@@ -110,6 +114,15 @@ import os
                 return true
             }
             return next > top
+        }
+    }
+
+    /// Sweep the full timeline in both directions, one second each way.
+    private func scrub() {
+        guard let window, let scrubMoment else { return finish() }
+        run(in: window) { frame in
+            scrubMoment(abs(1 - Double(frame) / Self.rate))
+            return frame < Int(Self.rate * 2)
         }
     }
 

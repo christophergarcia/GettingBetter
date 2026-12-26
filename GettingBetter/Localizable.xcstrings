@@ -154,6 +154,40 @@
         }
       }
     },
+    "A total solar eclipse crossed Iceland and Spain.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A total solar eclipse crossed Iceland and Spain."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un eclipse total de sol cruzó Islandia y España."
+          }
+        }
+      }
+    },
+    "A treaty to protect life on the high seas took effect.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A treaty to protect life on the high seas took effect."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entró en vigor un tratado para proteger la vida en alta mar."
+          }
+        }
+      }
+    },
     "Add a keepsake": {
       "extractionState": "manual",
       "localizations": {
@@ -161,6 +195,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add a keepsake"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir un recuerdo"
+          }
+        }
+      }
+    },
+    "Add a memory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add a memory"
           }
         },
         "es": {
@@ -507,6 +558,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apariencia"
+          }
+        }
+      }
+    },
+    "Astronomers shared the first image of a black hole.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Astronomers shared the first image of a black hole."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un equipo de astrónomos presentó la primera imagen de un agujero negro."
           }
         }
       }
@@ -1259,6 +1327,40 @@
         }
       }
     },
+    "Conservationists reported a comeback for the Iberian lynx.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservationists reported a comeback for the Iberian lynx."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los conservacionistas anunciaron que el lince ibérico se estaba recuperando."
+          }
+        }
+      }
+    },
+    "Conservationists reported a global rebound in green sea turtles.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conservationists reported a global rebound in green sea turtles."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los conservacionistas anunciaron que la tortuga verde se recuperaba a nivel mundial."
+          }
+        }
+      }
+    },
     "Consider a check-in with someone you trust.": {
       "extractionState": "manual",
       "localizations": {
@@ -1408,6 +1510,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "No se pudo guardar el archivo. Vuelve a intentarlo."
+          }
+        }
+      }
+    },
+    "Countries agreed on a plan to protect biodiversity.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Countries agreed on a plan to protect biodiversity."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Varios países acordaron un plan para proteger la biodiversidad."
           }
         }
       }
@@ -1782,6 +1901,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Alimentación desordenada"
+          }
+        }
+      }
+    },
+    "Drag to explore": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag to explore"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desliza para explorar"
           }
         }
       }
@@ -2313,6 +2449,23 @@
         }
       }
     },
+    "Four astronauts came home after flying around the Moon.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Four astronauts came home after flying around the Moon."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuatro astronautas volvieron a casa tras rodear la Luna."
+          }
+        }
+      }
+    },
     "From a seed to a garden of your own.": {
       "extractionState": "manual",
       "localizations": {
@@ -2585,6 +2738,23 @@
         }
       }
     },
+    "Heart Lamp won the International Booker Prize.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart Lamp won the International Booker Prize."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heart Lamp ganó el Premio Booker Internacional."
+          }
+        }
+      }
+    },
     "Heavy": {
       "extractionState": "manual",
       "localizations": {
@@ -2772,6 +2942,23 @@
         }
       }
     },
+    "In the world": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the world"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el mundo"
+          }
+        }
+      }
+    },
     "Include time": {
       "extractionState": "manual",
       "localizations": {
@@ -2802,6 +2989,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Independencia"
+          }
+        }
+      }
+    },
+    "India’s Chandrayaan-3 landed on the Moon.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "India’s Chandrayaan-3 landed on the Moon."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La nave india Chandrayaan-3 aterrizó en la Luna."
           }
         }
       }
@@ -2887,6 +3091,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Camino"
+          }
+        }
+      }
+    },
+    "Journey timeline": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Journey timeline"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cronología del camino"
           }
         }
       }
@@ -3214,6 +3435,23 @@
         }
       }
     },
+    "Memory": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recuerdo"
+          }
+        }
+      }
+    },
     "Mental health access": {
       "extractionState": "manual",
       "localizations": {
@@ -3244,6 +3482,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Escribirle a alguien"
+          }
+        }
+      }
+    },
+    "Milestone": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Milestone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logro"
           }
         }
       }
@@ -3299,6 +3554,23 @@
         }
       }
     },
+    "Moments": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moments"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Momentos"
+          }
+        }
+      }
+    },
     "Mood": {
       "extractionState": "manual",
       "localizations": {
@@ -3346,6 +3618,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refugio de montaña"
+          }
+        }
+      }
+    },
+    "Move between dates to explore your memories, milestones and world events.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move between dates to explore your memories, milestones and world events."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recorre las fechas para explorar tus recuerdos, logros y acontecimientos del mundo."
           }
         }
       }
@@ -3469,6 +3758,23 @@
         }
       }
     },
+    "New Zealand’s first kākāpō chick in four years hatched.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Zealand’s first kākāpō chick in four years hatched."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En Nueva Zelanda nació la primera cría de kākāpō en cuatro años."
+          }
+        }
+      }
+    },
     "New journey": {
       "extractionState": "manual",
       "localizations": {
@@ -3499,6 +3805,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Siguiente"
+          }
+        }
+      }
+    },
+    "Next moment": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next moment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Momento siguiente"
           }
         }
       }
@@ -4166,6 +4489,23 @@
         }
       }
     },
+    "Previous moment": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous moment"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Momento anterior"
+          }
+        }
+      }
+    },
     "Pride": {
       "extractionState": "manual",
       "localizations": {
@@ -4791,6 +5131,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autocompasión"
+          }
+        }
+      }
+    },
+    "Senegal opened Africa’s first Youth Olympic Games.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senegal opened Africa’s first Youth Olympic Games."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senegal inauguró los primeros Juegos Olímpicos de la Juventud en África."
           }
         }
       }
@@ -5628,6 +5985,40 @@
         }
       }
     },
+    "The Euclid telescope caught a new comet on camera.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Euclid telescope caught a new comet on camera."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El telescopio Euclid fotografió un nuevo cometa."
+          }
+        }
+      }
+    },
+    "The Rubin Observatory in Chile shared its first images.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Rubin Observatory in Chile shared its first images."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Observatorio Rubin de Chile compartió sus primeras imágenes."
+          }
+        }
+      }
+    },
     "The effort you’ve made still counts.": {
       "extractionState": "manual",
       "localizations": {
@@ -5641,6 +6032,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "El esfuerzo que has hecho sigue contando."
+          }
+        }
+      }
+    },
+    "The little helicopter Ingenuity took its first flight on Mars.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The little helicopter Ingenuity took its first flight on Mars."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El pequeño helicóptero Ingenuity voló por primera vez en Marte."
           }
         }
       }
@@ -5743,6 +6151,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cansancio"
+          }
+        }
+      }
+    },
+    "Today": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Today"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoy"
           }
         }
       }
@@ -5964,6 +6389,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dos años"
+          }
+        }
+      }
+    },
+    "UNESCO named all of Aruba a biosphere reserve.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UNESCO named all of Aruba a biosphere reserve."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La UNESCO declaró toda la isla de Aruba reserva de la biosfera."
+          }
+        }
+      }
+    },
+    "UNESCO recognized Tanzania’s singeli music as cultural heritage.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "UNESCO recognized Tanzania’s singeli music as cultural heritage."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La UNESCO reconoció la música singeli de Tanzania como patrimonio cultural."
           }
         }
       }

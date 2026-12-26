@@ -71,3 +71,15 @@ All 37 Release tests passed on an iPhone 17 simulator running iOS 27.2, includin
 Across 5,897 measured frames, the only overruns of the 8.3 ms budget were expected on the first scroll of the keepsake editor (8.8 ms) and Tools (9.4 ms). Neither overran on repeat. No frames were late. Garden scrolling peaked at 4.6 ms, compared with 3.9 ms in the 1.3 run. Wilderness and Minimal peaked at 4.5 and 5.4 ms respectively. With 24 loose snowflakes, the Christmas garden reached 124 models and 473,720 triangles, below the limits of 150 and 500,000.
 
 The local-only build updated 1.3 (16) in place on the iPhone and launched. The three-app development limit blocked the separate Garden Test installation, so physical frame rate remains unmeasured. Manual VoiceOver and broader device checks remain open.
+
+## Release checks for 1.5 (18) • December 25, 2026
+
+All 40 Release tests passed on the iPhone 17 Simulator running iOS 27.2, including accessibility audits at standard and enlarged sizes. The model and catalog checks passed with 100,040 randomized cases using seed 20261224. Median main-thread save time was 0.040 ms for 40 photos and 3,000 check-ins against an 8.3 ms limit.
+
+With XCTest waits, launch took 6.15 seconds against an 8-second limit. Fast swipe pairs took 5.32, 5.33 and 5.32 seconds against 9 seconds. Peak memory was 84,528 kB against 160,000 kB. Scrolling and deceleration peaked at 2.583 seconds against 3.4 seconds.
+
+On a 9,000-day timeline with 3,000 memories, the first and repeated drags peaked at 4.2 and 2.4 ms per frame. Minimal scrolling peaked at 2.1 and 2.4 ms. The largest garden had 124 models and 473,720 triangles. Of 6,376 measured frames, three exceeded 8.3 ms on initial list row creation in the keepsake editor (9.5 ms) and Tools (10.3 ms). Repeat scrolls stayed within budget. No frames were late.
+
+On the iPad mini (A17 Pro) Simulator running iPadOS 26.5 in dark mode with Increase Contrast, saving and reopening a memory, dragging the graph, scrolling and the large-text audit passed. The full audit reported four Dynamic Type warnings. A minimal SwiftUI control with one body text and zero, two or four native tabs reproduced zero, two and four warnings respectively. The audit remains enabled. Manual VoiceOver review remains open.
+
+The local-only iPhone app updated in place from 1.4 (17) and launched. The three-app development limit blocked the isolated Garden Test installation, so physical frame rate remains unmeasured.

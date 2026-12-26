@@ -5,7 +5,7 @@ A free, open-source recovery companion for iPhone. Choose a cottage garden, a mo
 <p align="center">
 <img src="Screenshots/garden.png" width="30%" alt="Snowman and blossom tree beside a snowy cottage with a bluebird on its roof">
 <img src="Screenshots/wilderness.png" width="30%" alt="A snowy lakeside retreat with a cabin, a canoe and a campfire">
-<img src="Screenshots/minimal.png" width="30%" alt="Minimal overview with one year of progress and check-in and exercise totals">
+<img src="Screenshots/minimal.png" width="30%" alt="Minimal overview showing a sunrise memory on the journey timeline">
 </p>
 
 ## Choose your space
@@ -14,7 +14,7 @@ Choose a home screen when you first open the app or go to **Settings → Choose 
 
 - **Garden** — Turn the island, zoom in, water your plants or take a quiet break. Tap a tree to shake loose leaves or petals, or tap the rabbit for one of four reactions. A turkey takes the rabbit’s place during U.S. Thanksgiving week. During Christmas week, a snowman visits and snow falls around the cottage. Tap the visitors to discover a wing flap or a wave. The bluebird, pond and cottage respond to taps too. Open the collection without gestures. Tap the milestone below your journey to revisit a celebration or preview an anonymous card.
 - **Wilderness** — Turn the mountain landscape, tend the campfire and watch for wildlife. Your milestones add details like a fishing dock, a canoe and a lookout tower. Winter brings snow to the peaks and pines.
-- **Minimal** — See your time, milestones and journal totals without a 3D scene. Streak-free goals keep time out of view. Relax offers a stationary point of focus with optional ambient sound.
+- **Minimal** — Drag across **Moments** to revisit dated memories, milestones and [good news from around the world](Docs/WORLD_MOMENTS.md). The line spans your journey through today and rises once per date with a moment. Tap **+** to save a memory. The arrows reach every entry, even on the same day. Hiding home details or choosing streak-free tracking hides the graph. Relax offers a stationary point of focus with optional ambient sound.
 
 During Christmas week, tap an object in Garden or Wilderness to shake loose a little snow. Reduce Motion and Reduce stimulation turn this effect off.
 
@@ -47,7 +47,7 @@ Getting Better offers self-guided support. It cannot diagnose, provide treatment
 
 Run [`Tests/verify.sh`](Tests/verify.sh) from the project root with a single iPhone Simulator booted. With multiple devices, pass the desired Simulator UDID as the first argument. The command runs the full host tests, builds for Release testing, runs the UI, accessibility and performance tests, then checks the metrics in the new Xcode result bundle. Tested with Xcode 27 and Python 3.
 
-The review opens a 370-day overview at standard and accessibility text sizes, checks the Check In target, and runs the scrolling workload against a 3,000-day garden. The rendering tests use an 8.3 ms frame budget. A list may record up to two expected overruns when creating the first offscreen rows. A missed frame or a repeat-scroll overrun still fails the list test. The scene complexity check limits models and triangles and logs timing separately. Use `GARDEN_FUZZ_SEED` to replay both logic and UI journeys.
+The review opens a 370-day overview at standard and accessibility text sizes, checks the Check In target, and runs the scrolling workload against a 3,000-day garden. The rendering tests use an 8.3 ms frame budget. The Minimal test sweeps across 3,000 memories over 9,000 days and back, twice, with no overruns or missed frames allowed. A list may record up to two expected overruns when creating the first offscreen rows. A missed frame or a repeat-scroll overrun still fails the list test. The scene complexity check limits models and triangles and logs timing separately. Use `GARDEN_FUZZ_SEED` to replay both logic and UI journeys.
 
 The Simulator limits are 8 seconds to usable content and 9 seconds for the first and each repeated fast swipe pair, including XCTest waits. The check also requires at least two recorded measurements of each metric. Peak physical memory must stay at or below 160 MB and scroll plus deceleration at or below 3.4 seconds. These regression limits depend on the fixture and device. Screen-reader review and physical-device profiling remain separate.
 

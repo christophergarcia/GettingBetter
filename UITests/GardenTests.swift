@@ -50,6 +50,11 @@ final class GardenTests: XCTestCase {
         let app = reviewApp(largeText: true)
         app.launch()
         checkOverviewActions(app, largeText: true)
+        let plot = app.descendants(matching: .any)["momentPlot"]
+        if !plot.isHittable { app.swipeUp() }
+        XCTAssertTrue(plot.isHittable)
+        XCTAssertEqual(plot.label, "Journey timeline")
+        app.buttons["previousMoment"].tap()
         continueAfterFailure = true
         try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription, .hitRegion])
     }
@@ -89,6 +94,11 @@ final class GardenTests: XCTestCase {
     // Compact displays can put the tab buttons in a side toolbar.
     @MainActor private func tab(_ name: String, in app: XCUIApplication) -> XCUIElement {
         app.tabBars.buttons[name].exists ? app.tabBars.buttons[name] : app.buttons[name]
+    }
+
+    @MainActor private func goBack(in app: XCUIApplication) {
+        let back = app.buttons["BackButton"]
+        (back.exists ? back : app.navigationBars.buttons.firstMatch).tap()
     }
 
     @MainActor func testSeededJourneys() throws {
@@ -504,6 +514,92 @@ final class GardenTests: XCTestCase {
         app.buttons["Close"].tap()
     }
 
+    @MainActor func testMinimalMoments() throws {
+        let app = reviewApp()
+        app.launchEnvironment["GARDEN_TEST_ID"] = UUID().uuidString
+        app.launchEnvironment["GARDEN_TEST_MOMENTS"] = "sample"
+        app.launch()
+        let plot = app.descendants(matching: .any)["momentPlot"]
+        func value() -> String { plot.value as? String ?? "" }
+        func at(_ x: CGFloat) -> XCUICoordinate {
+            plot.coordinate(withNormalizedOffset: .init(dx: x, dy: 0.4))
+        }
+        XCTAssertTrue(plot.waitForExistence(timeout: 8))
+        XCTAssertEqual(plot.label, "Journey timeline")
+        XCTAssertTrue(value().contains("We watched the sunrise"))
+        for (id, label) in [("addMemory", "Add a memory"), ("previousMoment", "Previous moment"),
+                            ("nextMoment", "Next moment")] {
+            let button = app.buttons[id]
+            XCTAssertEqual(button.label, label)
+            XCTAssertGreaterThanOrEqual(button.frame.height + 0.0001, 44)
+            XCTAssertGreaterThanOrEqual(button.frame.width + 0.0001, 44)
+        }
+        let raw = ProcessInfo.processInfo.environment["GARDEN_FUZZ_SEED"] ?? "20261224"
+        let random = GKMersenneTwisterRandomSource(seed: try XCTUnwrap(UInt64(raw)))
+        print("Timeline gesture seed \(raw)")
+        for _ in 0..<2 {
+            let start: CGFloat = random.nextBool() ? 0.95 : 0.05
+            at(start).press(forDuration: 0.1, thenDragTo: at(0.5))
+            XCTAssertTrue(value().contains("Made pancakes"), value())
+            app.buttons["nextMoment"].tap()
+            XCTAssertTrue(value().contains("Called a friend"), value())
+            app.buttons["previousMoment"].tap()
+            XCTAssertTrue(value().contains("Made pancakes"), value())
+            at(0.01).tap()
+            XCTAssertTrue(value().contains("First step"), value())
+            XCTAssertFalse(app.buttons["previousMoment"].isEnabled)
+        }
+
+        app.buttons["addMemory"].tap()
+        let save = app.buttons["saveMemory"]
+        XCTAssertTrue(save.waitForExistence(timeout: 4))
+        XCTAssertFalse(save.isEnabled)
+        try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription, .hitRegion])
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(value().contains("First step"))
+        app.buttons["addMemory"].tap()
+        let field = app.descendants(matching: .any)["memoryText"].firstMatch
+        field.tap()
+        field.typeText("A new sketchbook")
+        XCTAssertTrue(save.isEnabled)
+        save.tap()
+        XCTAssertTrue(plot.waitForExistence(timeout: 5))
+        XCTAssertTrue(value().contains("A new sketchbook"), value())
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(plot.waitForExistence(timeout: 8))
+        XCTAssertTrue(value().contains("A new sketchbook"), value())
+        app.buttons["Finding my way"].tap()
+        app.buttons["Personal Goal"].tap()
+        XCTAssertTrue(app.staticTexts["Growing at my pace"].waitForExistence(timeout: 4))
+        XCTAssertFalse(plot.exists)
+        XCTAssertFalse(app.buttons["addMemory"].exists)
+    }
+
+    @MainActor func testMinimalTimelineScrolling() {
+        let app = reviewApp()
+        app.launchEnvironment["GARDEN_TEST_SCROLL"] = "1"
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "9000"
+        app.launch()
+        let plot = app.descendants(matching: .any)["momentPlot"]
+        XCTAssertTrue(plot.waitForExistence(timeout: 8))
+        let initial = plot.value as? String
+        XCTAssertTrue(initial?.contains("In the world") == true)
+        plot.coordinate(withNormalizedOffset: .init(dx: 0.01, dy: 0.4)).tap()
+        let first = plot.value as? String
+        XCTAssertTrue(first?.contains("First step") == true)
+        for _ in 0..<2 {
+            plot.swipeUp(velocity: .fast)
+            XCTAssertFalse(app.buttons["addMemory"].isHittable)
+            app.swipeDown(velocity: .fast)
+            XCTAssertTrue(plot.isHittable)
+            XCTAssertEqual(plot.value as? String, first)
+        }
+        // A world event remains reachable by touch along the same timeline.
+        plot.coordinate(withNormalizedOffset: .init(dx: 0.99, dy: 0.4)).tap()
+        XCTAssertTrue((plot.value as? String)?.contains("In the world") == true)
+    }
+
     @MainActor func testMinimalPrivacyAndRelax() {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -518,11 +614,13 @@ final class GardenTests: XCTestCase {
         let toggle = app.switches["Hide details on the home screen"]
         if !toggle.isHittable { app.swipeUp() }
         toggle.coordinate(withNormalizedOffset: .init(dx: 0.9, dy: 0.5)).tap()
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack(in: app)
         XCTAssertTrue(app.staticTexts["Take a pause"].waitForExistence(timeout: 4))
         XCTAssertFalse(app.buttons["Finding my way"].exists)
         XCTAssertFalse(app.buttons["Milestones"].exists)
         XCTAssertFalse(app.staticTexts["All journeys"].exists)
+        XCTAssertFalse(app.descendants(matching: .any)["momentPlot"].exists)
+        XCTAssertFalse(app.buttons["addMemory"].exists)
         XCTAssertTrue(app.buttons["support"].isHittable)
     }
 
@@ -537,15 +635,15 @@ final class GardenTests: XCTestCase {
             app.buttons["chooseSpace"].tap()
             app.buttons["space-" + name].tap()
             XCTAssertTrue(app.buttons["space-" + name].isSelected)
-            app.navigationBars.buttons.firstMatch.tap()
-            app.navigationBars.buttons.firstMatch.tap()
+            goBack(in: app)
+            goBack(in: app)
             XCTAssertTrue(app.buttons["Finding my way"].waitForExistence(timeout: 6))
         }
         choose("wilderness")
         XCTAssertTrue(app.buttons["tendFire"].waitForExistence(timeout: 5))
         app.buttons["Collection"].tap()
         XCTAssertTrue(app.staticTexts["Fishing dock"].waitForExistence(timeout: 5))
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack(in: app)
         choose("minimal")
         app.terminate()
         app.launch()
@@ -609,7 +707,7 @@ final class GardenTests: XCTestCase {
         if !toggle.isHittable { app.swipeUp() }
         toggle.coordinate(withNormalizedOffset: .init(dx: 0.9, dy: 0.5)).tap()
         XCTAssertEqual(toggle.value as? String, "1")
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack(in: app)
         XCTAssertTrue(app.staticTexts["Room to grow"].waitForExistence(timeout: 4))
         XCTAssertFalse(app.staticTexts["Finding my way"].exists)
         XCTAssertFalse(app.buttons["Collection"].exists)
@@ -813,6 +911,19 @@ final class GardenTests: XCTestCase {
         }
     }
 
+    @MainActor func testMinimalMomentsAt120() throws {
+        let app = reviewApp()
+        app.launchEnvironment["GARDEN_TEST_DAYS"] = "9000"
+        app.launchEnvironment["GARDEN_TEST_MOMENTS"] = "long"
+        app.launchEnvironment["GARDEN_TEST_FRAMES"] = framesFile
+        app.launch()
+        let plot = app.descendants(matching: .any)["momentPlot"]
+        XCTAssertTrue(plot.waitForExistence(timeout: 8))
+        XCTAssertTrue((plot.value as? String)?.contains("2999") == true)
+        try assertSmooth("scrub", "Timeline with 3,000 memories, first scrub")
+        try assertSmooth("scrub", "Timeline with 3,000 memories, repeated scrub")
+    }
+
     @MainActor func testSpacesAt120() throws {
         for space in ["wilderness", "minimal"] {
             let app = timedGarden(holiday: "christmas", space: space)
@@ -855,7 +966,7 @@ final class GardenTests: XCTestCase {
         tab("Journey", in: app).tap()
         app.buttons["Insights"].tap()
         try assertSmooth("scroll", "Insights")
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack(in: app)
         app.buttons.matching(NSPredicate(format: "label CONTAINS 'Finding my way'")).firstMatch.tap()
         try assertSmooth("scroll", "Journey details")
     }
@@ -864,7 +975,7 @@ final class GardenTests: XCTestCase {
         let app = timedGarden()
         app.buttons["Settings"].tap()
         try assertSmooth("scroll", "Settings")
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack(in: app)
         app.buttons["celebrate"].tap()
         try assertSmooth("scroll", "Celebration")
         app.buttons["Close"].tap()
@@ -890,7 +1001,7 @@ final class GardenTests: XCTestCase {
         let app = timedGarden()
         app.buttons["Collection"].tap()
         try assertSmooth("scroll", "Collection")
-        app.navigationBars.buttons.firstMatch.tap()
+        goBack(in: app)
         tab("My Plan", in: app).tap()
         app.buttons["Professional resources"].tap()
         try assertListSmooth("Professional resources")

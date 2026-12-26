@@ -79,6 +79,14 @@ def check_copy(page):
     expect(page.locator('meta[property="og:title"]')).to_have_attribute("content", page.title())
     for selector in ('meta[name="description"]', 'meta[property="og:description"]'):
         expect(page.locator(selector)).to_have_attribute("content", journal)
+        expect(page.locator(selector)).to_have_attribute("content", re.compile("recovery timeline"))
+    expect(page.locator('meta[property="og:image:alt"]')).to_have_attribute("content", re.compile("sunrise"))
+    tour = page.locator("#tour")
+    expect(tour).to_contain_text("Minimal")
+    expect(tour).to_contain_text("save a memory")
+    expect(tour).to_contain_text("selected dates")
+    expect(tour.locator("img")).to_have_attribute("alt", re.compile("sunrise"))
+    expect(tour.locator("video")).to_have_attribute("aria-label", re.compile("recovery timeline"))
     expect(page.get_by_role("link", name="How it works")).to_have_attribute("href", "#tour")
     privacy = page.locator("#privacy")
     expect(privacy.get_by_role("heading", name="Privacy")).to_be_visible()
@@ -183,6 +191,7 @@ def exercise(page, rng, theme, phone):
         expect(movie).to_have_js_property("paused", True)
         expect(toggle).to_have_text("Play demo")
         if demo == "spaces":
+            expect(toggle).to_have_accessible_name("Play demo for the recovery timeline")
             page.locator("footer").scroll_into_view_if_needed()
             expect(movie).not_to_be_in_viewport()
             movie.scroll_into_view_if_needed()

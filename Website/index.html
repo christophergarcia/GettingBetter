@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Getting Better — A recovery journal for iPhone</title>
-<meta name="description" content="Getting Better is a free recovery journal for iPhone. Track goals like quitting smoking, note when cravings come up and look back at what helped.">
+<meta name="description" content="Getting Better is a free recovery journal for iPhone. Track goals, check in when cravings come up and revisit memories on your recovery timeline.">
 <link rel="canonical" href="https://cmgarcia.com/gettingbetter/">
 <meta property="og:title" content="Getting Better — A recovery journal for iPhone">
-<meta property="og:description" content="Getting Better is a free recovery journal for iPhone. Track goals like quitting smoking, note when cravings come up and look back at what helped.">
+<meta property="og:description" content="Getting Better is a free recovery journal for iPhone. Track goals, check in when cravings come up and revisit memories on your recovery timeline.">
 <meta property="og:image" content="https://cmgarcia.com/gettingbetter/assets/spaces.png">
-<meta property="og:image:alt" content="A snowy mountain retreat in Getting Better on iPhone">
+<meta property="og:image:alt" content="A memory of a sunrise on the recovery timeline in Getting Better">
 <meta property="og:url" content="https://cmgarcia.com/gettingbetter/">
 <link rel="icon" type="image/png" href="assets/icon-256.png">
 <style>
@@ -72,18 +72,19 @@ footer p{width:100%;max-width:68ch}
 </figure></section>
 <section class="tint" id="tour"><div class="row">
 <figure>
-<video loop muted playsinline preload="metadata" poster="assets/spaces.png" width="590" height="1282" aria-label="Switching from the lakeside camp to a simple summary of the same progress">
+<video loop muted playsinline preload="metadata" poster="assets/spaces.png" width="590" height="1282" aria-label="Dragging along the recovery timeline to revisit memories and see what happened in the world on those dates">
   <source src="assets/spaces-dark.mp4" media="(prefers-color-scheme: dark) and (prefers-reduced-motion: no-preference)" type="video/mp4">
   <source src="assets/spaces.mp4" media="(prefers-reduced-motion: no-preference)" type="video/mp4">
 </video>
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/spaces-dark.png">
-  <img class="shot-static" loading="lazy" src="assets/spaces.png" alt="Snowy peaks and pines beside the lake in Wilderness, with a button to tend the fire" width="590" height="1282">
+  <img class="shot-static" loading="lazy" src="assets/spaces.png" alt="The Moments graph in Minimal shows a memory from a morning hike, “We watched the sunrise from the trail.”" width="590" height="1282">
 </picture>
 </figure>
-<div><h2>Tracking progress</h2>
-<p>Counting days is optional. If you start over, you keep your notes and milestones.</p>
-<p>Your garden grows as you reach milestones. You can switch to a lakeside camp or a simple summary in <strong>Settings</strong>.</p></div>
+<div><h2>Looking back</h2>
+<p>In <strong>Settings</strong>, choose a garden, a lakeside camp or Minimal. If you count days, Minimal gives you a timeline from the start of your journey to today.</p>
+<p>Tap <strong>+</strong> in Moments to save a memory for any day along the way. Drag across the graph to revisit those memories, your milestones and good news from around the world on selected dates.</p>
+<p>Counting days is optional. If you start over, you keep your memories, notes and milestones.</p></div>
 </div></section>
 <section class="check"><div class="row">
 <figure>
@@ -151,7 +152,7 @@ for (const video of document.querySelectorAll('.row video')) {
   const title = still.querySelector('img').src.split('/').pop().replace('.png', '');
   video.id = 'demo-' + title;
   control.setAttribute('aria-controls', video.id);
-  const topic = {check: 'check-in', spaces: 'changing the home screen'}[title] || title;
+  const topic = {check: 'check-in', spaces: 'the recovery timeline'}[title] || title;
   const label = () => {
     const action = video.paused ? 'Play' : 'Pause';
     control.textContent = action + ' demo';
