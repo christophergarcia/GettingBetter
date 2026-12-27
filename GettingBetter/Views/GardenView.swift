@@ -28,8 +28,9 @@ struct GardenView: View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let land = Landscape(journal, now: context.date)
             GeometryReader { proxy in
+                let wide = proxy.size.width >= 690
                 ScrollView {
-                    let split = proxy.size.width >= 690 && !type.isAccessibilitySize && (onboarding || space != .minimal)
+                    let split = wide && !type.isAccessibilitySize && (onboarding || space != .minimal)
                     let compact = proxy.size.height < 560
                     let actionsFirst = type.isAccessibilitySize || (compact && type > .large)
                     let deferActions = !actionsFirst && space != .minimal && !compact
@@ -119,10 +120,14 @@ struct GardenView: View {
                             }
                         }
                     }
-                    .frame(maxWidth: split ? 1050 : 600).padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 24)
+                    .frame(maxWidth: split ? 1050 : 600)
+                    .padding(.horizontal, 18).padding(.top, 8).padding(.bottom, 24)
+                    // Expand inside the scroll view so the navigation bar spans the window.
+                    .frame(maxWidth: .infinity)
                 }
-                .frame(maxWidth: .infinity)
                 .gardenScrollEdge()
+                // A wide title otherwise shrinks during the first scroll as the photo list starts layout.
+                .toolbarTitleDisplayMode(wide || type.isAccessibilitySize || onboarding ? .inline : .inlineLarge)
             }
         }
         .onAppear { gardenVisible = true }
@@ -136,7 +141,6 @@ struct GardenView: View {
             watered = false
         }
         .navigationTitle(onboarding ? "Getting Better" : L(space.home))
-        .toolbarTitleDisplayMode(type.isAccessibilitySize || onboarding ? .inline : .inlineLarge)
         // A collapsing bar changes the available height and reframes the 3D garden mid-scroll.
         .fixedNavigationBar()
         .toolbar {
@@ -476,7 +480,9 @@ private extension View {
 
     @ViewBuilder func gardenScrollEdge() -> some View {
         if #available(iOS 26, *) {
-            scrollEdgeEffectStyle(.hard, for: .top)
+            scrollEdgeEffectHidden(for: .top)
+                .toolbarBackground(Color.paper, for: .navigationBar)
+                .toolbarBackground(.visible, for: .navigationBar)
         } else {
             self
         }

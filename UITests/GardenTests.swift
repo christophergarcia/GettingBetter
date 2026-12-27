@@ -40,6 +40,30 @@ final class GardenTests: XCTestCase {
         }
     }
 
+    @MainActor func testOverviewScrollWidth() {
+        let app = reviewApp()
+        app.launch()
+        let device = XCUIDevice.shared
+        let original = device.orientation
+        defer {
+            if !original.isLandscape { device.orientation = original.isPortrait ? original : .portrait }
+        }
+        if !original.isLandscape { device.orientation = .landscapeLeft }
+        let plot = app.descendants(matching: .any)["momentPlot"]
+        XCTAssertTrue(plot.waitForExistence(timeout: 8))
+        // On an open Duo, the application frame can still describe the cover display.
+        let window = app.windows.firstMatch.frame
+        let viewport = app.scrollViews.firstMatch.frame
+        XCTAssertGreaterThan(window.width, 636, "Exercise a window wider than the padded Overview card")
+        XCTAssertEqual(viewport.minX, window.minX, accuracy: 1)
+        XCTAssertEqual(viewport.maxX, window.maxX, accuracy: 1)
+        // The card and actions stay aligned in the safe area beside the system controls.
+        let actions = app.buttons["support"].frame.union(app.buttons["checkIn"].frame)
+        XCTAssertLessThanOrEqual(actions.width, 600.5)
+        XCTAssertEqual(plot.frame.minX, actions.minX + 20, accuracy: 1)
+        XCTAssertEqual(plot.frame.maxX, actions.maxX - 20, accuracy: 1)
+    }
+
     @MainActor
     func testAccessibility() throws {
         let app = reviewApp()
@@ -600,7 +624,8 @@ final class GardenTests: XCTestCase {
         for _ in 0..<2 {
             plot.swipeUp(velocity: .fast)
             XCTAssertFalse(app.buttons["addMemory"].isHittable)
-            app.swipeDown(velocity: .fast)
+            // Target the same display as the plot when the Duo is unfolded.
+            app.scrollViews.firstMatch.swipeDown(velocity: .fast)
             XCTAssertTrue(plot.isHittable)
             XCTAssertEqual(plot.value as? String, first)
         }
@@ -621,8 +646,11 @@ final class GardenTests: XCTestCase {
         app.buttons["Close"].tap()
         app.buttons["Settings"].tap()
         let toggle = app.switches["Hide details on the home screen"]
-        if !toggle.isHittable { app.swipeUp() }
-        toggle.coordinate(withNormalizedOffset: .init(dx: 0.9, dy: 0.5)).tap()
+        if !toggle.exists || !toggle.isHittable { app.windows.firstMatch.swipeUp(velocity: .fast) }
+        XCTAssertTrue(toggle.waitForExistence(timeout: 3))
+        // The accessibility frame covers the row. The switch stays at its trailing edge.
+        toggle.coordinate(withNormalizedOffset: .init(dx: 1, dy: 0.5)).withOffset(.init(dx: -32, dy: 0)).tap()
+        XCTAssertEqual(toggle.value as? String, "1")
         goBack(in: app)
         XCTAssertTrue(app.staticTexts["Take a pause"].waitForExistence(timeout: 4))
         XCTAssertFalse(app.buttons["Finding my way"].exists)

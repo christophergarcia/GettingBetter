@@ -1,5 +1,5 @@
 #!/bin/bash
-# Fast essential verification by default; pass --full for all 42 Release UI tests & budgets.
+# Fast essential verification by default. Pass --full for all Release UI tests and budgets.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [[ -z "${DEVELOPER_DIR:-}" && -d /Applications/Xcode.app/Contents/Developer ]]; then
@@ -28,19 +28,26 @@ echo "Test results in $results"
 export GARDEN_FUZZ_SEED=${GARDEN_FUZZ_SEED:-20261224} TEST_RUNNER_GARDEN_FUZZ_SEED=${GARDEN_FUZZ_SEED:-20261224}
 
 if [[ "$mode" != --full ]]; then
+    if [[ "$mode" == --push ]]; then
+        export GARDEN_FUZZ_FULL=1
+        derived="$results/DerivedData"
+    fi
     Tests/run.sh --push
     export TEST_RUNNER_GARDEN_SKIP_TIMING=1
     xcodebuild -scheme "GettingBetter" -configuration Debug -destination "platform=iOS Simulator,id=$device" \
         -parallel-testing-enabled NO -derivedDataPath "$derived" -resultBundlePath "$results/app.xcresult" \
-        -only-testing:GettingBetterUITests/GardenTests/testGarden \
-        -only-testing:GettingBetterUITests/GardenTests/testTwoQuickCheckIns \
-        -only-testing:GettingBetterUITests/GardenTests/testMinimalMoments \
-        -only-testing:GettingBetterUITests/GardenTests/testAccessibility \
+        -only-testing:GardenUITests/GardenTests/testGarden \
+        -only-testing:GardenUITests/GardenTests/testTwoQuickCheckIns \
+        -only-testing:GardenUITests/GardenTests/testMinimalMoments \
+        -only-testing:GardenUITests/GardenTests/testMinimalTimelineScrolling \
+        -only-testing:GardenUITests/GardenTests/testOverviewScrollWidth \
+        -only-testing:GardenUITests/GardenTests/testAccessibility \
+        -only-testing:GardenUITests/GardenTests/testAccessibilityLargeText \
         ONLY_ACTIVE_ARCH=YES test
     exit 0
 fi
 
-# Full release audit: all host benchmarks, 42 Release UI tests, and Xcode metric budgets.
+# Full release audit with all host benchmarks, Release UI tests and Xcode metric budgets.
 unset GARDEN_SKIP_TIMING TEST_RUNNER_GARDEN_SKIP_TIMING
 Tests/run.sh --full
 xcodebuild -scheme "GettingBetter" -configuration Release -destination "platform=iOS Simulator,id=$device" \

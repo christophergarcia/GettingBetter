@@ -121,7 +121,7 @@ private struct MomentReadout: View {
                             Spacer(minLength: 4)
                         }
                         Text(L("Today"))
-                    }.font(.caption).foregroundStyle(Color.berry)
+                    }.font(.caption.weight(.medium)).foregroundStyle(.primary)
                 }
             }
             .accessibilityElement(children: .ignore)

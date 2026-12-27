@@ -101,3 +101,23 @@ The three-app development limit blocked the separate Garden Test installation, s
 Getting Better 1.5.1 (19) updated 1.5 (18) in place on the iPhone using the existing local-only configuration without iCloud sync. The installed version and launch of the corrected build were verified.
 
 The [product page](https://cmgarcia.com/gettingbetter/) now has ten new light and dark recordings with matching stills. Chrome 159 passed the local and live interaction and accessibility checks at 390 × 844 and 1366 × 900 in both appearances, including reduced motion and 200% text. Local startup peaked at 79 ms against 2,500 ms and sampled JavaScript heap at 4.81 MiB against 32 MiB. First and repeated scrolls took at most 70.4 ms against 500 ms. All 24 live HTTPS checks passed.
+
+## Release checks for 1.5.2 (20) • December 26, 2026
+
+Overview now uses the full window for scrolling and keeps the card and actions centered. A solid navigation background removes the rectangular strip above the card on wide screens. The timeline dates and drag hint use higher contrast. The push suite now checks both scroll edges against the window, the card alignment, repeated swipes and enlarged text.
+
+All 43 Release tests passed on the iPhone 17 Simulator on iOS 27.2. The model and catalog checks covered 100,040 randomized cases with seed 20261224 and 420 English and Spanish keys. For a journal with 3,000 check-ins and 40 photos, a save used a median of 0.027 ms on the main thread against 8.3 ms.
+
+With XCTest waits, launch took 7.34 seconds against 8 seconds. Fast swipe pairs took 4.83, 4.86 and 5.31 seconds against 9 seconds. Peak memory was 84,888 kB against 160,000 kB. Scrolling and deceleration peaked at 2.583 seconds against 3.4 seconds. All 6,739 frames met the 8.3 ms budget with no late frames. The slowest took 7.9 ms. The first and repeated Overview scrolls peaked at 7.5 and 4.3 ms, and drags across 3,000 memories peaked at 3.4 and 2.1 ms.
+
+The iPhone SE (3rd generation) Simulator on iOS 26.5 passed the four focused Overview checks in Dark Mode with Increase Contrast. A visual check of the Spanish screen confirmed the long duration wraps above the milestone. The 11-inch iPad Air Simulator on iPadOS 27.2 passed the wide layout, fast scrolling and enlarged-text checks.
+
+The full iPad accessibility audit reported partial Dynamic Type support for four labels on both 1.5.1 and 1.5.2. In a separate test, Overview alone passed the full audit and two standard SwiftUI tabs with empty content produced two warnings. The system tab label limitation remains visible in the audit.
+
+On the unfolded iPhone Duo Simulator running iOS 27.2, all six focused Release tests passed. In Dark Mode, the first and repeated Overview scrolls peaked at 3.1 and 2.7 ms per frame. The first and repeated drags across 3,000 memories peaked at 6.9 and 3.7 ms. All 2,160 measured frames stayed within 8.3 ms. A visual check confirmed the header blends into the surrounding background in landscape.
+
+The device has three development apps installed, which leaves no slot for the separate Garden Test app. Physical frame rate, manual VoiceOver and Switch Control remain unverified.
+
+Getting Better 1.5.2 (20) updated 1.5.1 (19) in place on the iPhone with the existing local-only configuration. The installed version and launch were verified.
+
+The [product page](https://cmgarcia.com/gettingbetter/) has updated Garden and Overview stills in both appearances. All 22 live HTTPS checks passed. Chrome 159 passed the local and live tests at 390 × 844 and 1366 × 900 in light and dark mode, including reduced motion, keyboard navigation, accessibility audits and 200% text. Local startup peaked at 67 ms against 2,500 ms. Sampled JavaScript heap reached 3.87 MiB against 32 MiB. The slowest scroll response took 66.3 ms against 500 ms.
