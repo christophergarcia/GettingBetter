@@ -38,6 +38,7 @@ if [[ "$mode" != --full ]]; then
         -parallel-testing-enabled NO -derivedDataPath "$derived" -resultBundlePath "$results/app.xcresult" \
         -only-testing:GardenUITests/GardenTests/testPersonalSupport \
         -only-testing:GardenUITests/GardenTests/testWeeklyReflection \
+        -only-testing:GardenUITests/GardenTests/testYourStory \
         -only-testing:GardenUITests/GardenTests/testCoastalScenery \
         -only-testing:GardenUITests/GardenTests/testCoastalHeaderWhileScrolling \
         -only-testing:GardenUITests/GardenTests/testReviewJournal \

@@ -72,7 +72,7 @@ private final class KeepsakeImage {
     }
 }
 
-private struct KeepsakePhotoView: View {
+struct KeepsakePhotoView: View {
     let id: UUID
     let data: Data
     let label: String
@@ -174,6 +174,21 @@ struct KeepsakeEditor: View {
                         ForEach(journal.data.goals) { goal in Text(goal.title).tag(Optional(goal.id)) }
                     }
                     Toggle(L("Show during a pause"), isOn: $item.showInPause)
+                    DatePicker(
+                        L("Date"),
+                        selection: Binding(
+                            get: { item.createdAt ?? Date() },
+                            set: { item.createdAt = $0 }),
+                        in: ...Date(),
+                        displayedComponents: .date)
+                    Toggle(
+                        L("Include in On this day"),
+                        isOn: Binding(
+                            get: { item.revisitOnThisDay ?? false },
+                            set: {
+                                item.revisitOnThisDay = $0 ? true : nil
+                                if $0 && item.createdAt == nil { item.createdAt = Date() }
+                            }))
                 }
                 Section {
                     TextField(L("Private note"), text: $item.note, axis: .vertical)
@@ -209,6 +224,9 @@ struct KeepsakeEditor: View {
                         var trimmed = item
                         trimmed.name = item.name.trimmingCharacters(in: .whitespacesAndNewlines)
                         trimmed.note = item.note.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if trimmed.createdAt == nil, !journal.data.keepsakes.contains(where: { $0.id == trimmed.id }) {
+                            trimmed.createdAt = Date()
+                        }
                         journal.put(trimmed, in: \.keepsakes)
                         dismiss()
                     }

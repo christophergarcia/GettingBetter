@@ -10,6 +10,7 @@ struct Memory: Codable, Equatable, Identifiable {
     var id = UUID()
     var date = Date()
     var text: String
+    var revisitOnThisDay: Bool?
 }
 
 enum Growth {

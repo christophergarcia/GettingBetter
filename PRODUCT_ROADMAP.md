@@ -22,7 +22,7 @@ These are proposed priorities, separate from the [release readiness checklist](R
 
 Keep discoveries permanently unlocked through setbacks. Respect Reduce Motion and Reduce stimulation.
 
-## 1.8 — Your story
+## 1.8 — Your story (shipped in 1.8)
 
 - Unify memories, photos, milestones, reflections and personal victories in a timeline available in every space.
 - Offer “On this day” for memories people explicitly choose to revisit.

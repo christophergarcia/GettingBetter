@@ -138,6 +138,16 @@ struct GardenView: View {
                     }
                     .tint(Color.berry)
                 }
+                if !onboarding && !journal.data.discreet {
+                    NavigationLink {
+                        StoryView()
+                            .onAppear { coveredRoutes.insert("story") }
+                            .onDisappear { coveredRoutes.remove("story") }
+                    } label: {
+                        Label(L("Your story"), systemImage: "book.pages.fill")
+                    }
+                    .accessibilityIdentifier("homeStory")
+                }
                 Button {
                     relax = true
                 } label: {

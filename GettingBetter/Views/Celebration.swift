@@ -141,7 +141,7 @@ private struct PublicArt: View {
 }
 
 struct ExportFile: FileDocument {
-    static var readableContentTypes: [UTType] { [.png, .json] }
+    static var readableContentTypes: [UTType] { [.png, .json, .pdf] }
     let bytes: Data
     init(_ bytes: Data) { self.bytes = bytes }
     init(configuration: ReadConfiguration) throws {

@@ -19,6 +19,28 @@ struct Keepsake: Codable, Identifiable, Equatable {
     var memorial = false
     var goal: UUID?
     var showInPause = true
+    var createdAt: Date?
+    var revisitOnThisDay: Bool?
+}
+
+struct TimeCapsule: Codable, Identifiable, Equatable, Hashable, Sendable {
+    static let maxVoiceBytes = 2 * 1024 * 1024
+    static let maxVoiceSeconds = 120
+
+    var id = UUID()
+    var createdAt = Date()
+    var unlockDate: Date
+    var title: String
+    var letter: String
+    var photo: Data?
+    var voiceNote: Data?
+    var voiceDurationSeconds: Int?
+    var goalID: UUID?
+    var openedAt: Date?
+
+    func isUnlocked(at now: Date) -> Bool {
+        openedAt != nil || unlockDate <= now
+    }
 }
 
 struct Archive: Codable, Equatable {
@@ -34,6 +56,8 @@ struct Archive: Codable, Equatable {
     var ifThenPlans: [IfThenPlan] = []
     var safeContacts: [SafeContact] = []
     var keepsakes: [Keepsake] = []
+    var timeCapsules: [TimeCapsule]?
+    var onThisDayEnabled: Bool?
     var soundEnabled = false
     var hapticsEnabled = true
     var quiet = false
@@ -127,7 +151,15 @@ struct Archive: Codable, Equatable {
                     && (0...10).contains($0.intensityBefore ?? 0)
                     && (0...10).contains($0.intensityAfter ?? 0)
             }),
-            recentSessions.allSatisfy({ dateRange.contains($0.date) })
+            recentSessions.allSatisfy({ dateRange.contains($0.date) }),
+            keepsakes.allSatisfy({ $0.createdAt.map(dateRange.contains) ?? true }),
+            (timeCapsules ?? []).allSatisfy({
+                dateRange.contains($0.createdAt)
+                    && dateRange.contains($0.unlockDate)
+                    && ($0.openedAt.map(dateRange.contains) ?? true)
+                    && ($0.voiceNote?.count ?? 0) <= TimeCapsule.maxVoiceBytes
+                    && ($0.voiceDurationSeconds ?? 0) >= 0
+            })
         else { throw CocoaError(.coderInvalidValue) }
     }
 }

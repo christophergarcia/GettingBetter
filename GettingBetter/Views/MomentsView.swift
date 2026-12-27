@@ -317,6 +317,7 @@ private struct AddMemory: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @State private var date = Date()
+    @State private var revisitOnThisDay = false
 
     var body: some View {
         NavigationStack {
@@ -324,6 +325,7 @@ private struct AddMemory: View {
                 TextField(L("An action, victory or memory"), text: $text, axis: .vertical)
                     .accessibilityIdentifier("memoryText")
                 DatePicker(L("Date"), selection: $date, in: start...max(start, Date()), displayedComponents: .date)
+                Toggle(L("Include in On this day"), isOn: $revisitOnThisDay)
             }
             .paperList()
             .navigationTitle(L("Add a memory"))
@@ -332,7 +334,11 @@ private struct AddMemory: View {
                 ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("Save")) {
-                        if let memory = journal.remember(text, on: date, for: goalID) { saved(memory.id) }
+                        if let memory = journal.remember(
+                            text, on: date, for: goalID, revisitOnThisDay: revisitOnThisDay)
+                        {
+                            saved(memory.id)
+                        }
                         dismiss()
                     }
                     .accessibilityIdentifier("saveMemory")

@@ -17,6 +17,23 @@
           }
         }
       }
+    },
+    "NSMicrophoneUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Record private voice notes for time capsules."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graba notas de voz privadas para tus cápsulas del tiempo."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

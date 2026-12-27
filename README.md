@@ -36,6 +36,13 @@ During Christmas week, tap a snow-covered object in Garden or Wilderness to shak
 - Open **Journey → Weekly reflection** for today and the previous six calendar days across all journeys. It includes check-ins, mood ratings, practices and personal milestones.
 - After seven days away, the home screen offers a dismissible welcome. The visit time stays on this device.
 
+## Your story
+
+- Open **Your story** from any space or the **Journey** tab to browse memories, dated photo keepsakes, milestones, personal victories, practice reflections and unlocked time capsules in one chronological timeline.
+- Opt specific memories or keepsakes into **On this day** to revisit them privately on future anniversaries (controlled in Settings → On this day).
+- Create **Time capsules** with letters, photos and up to two-minute on-device voice recordings sealed for a future date.
+- Explore a private, illustrated **Year in review** or export selected entries as a printable PDF **Journey book**.
+
 ## Other tabs
 
 - **Journey** — Choose consecutive time, cumulative time or a streak-free approach for each goal. Remember a personal victory. Open Insights for the check-in calendar, chart and comparisons, or revisit past sessions in Practice history.

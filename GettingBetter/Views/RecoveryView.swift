@@ -10,6 +10,15 @@ struct Journey: View {
         List {
             Section {
                 NavigationLink {
+                    StoryView()
+                } label: {
+                    summary(title: "Your story", symbol: "book.pages.fill",
+                            metric: "Timeline, capsules and year in review")
+                }
+                .accessibilityLabel(L("Your story"))
+                .accessibilityValue(L("Timeline, capsules and year in review"))
+                .accessibilityIdentifier("yourStory")
+                NavigationLink {
                     History()
                 } label: {
                     summary(title: "Insights", symbol: "chart.xyaxis.line",

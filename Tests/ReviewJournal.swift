@@ -30,7 +30,17 @@ enum ReviewJournal {
             (835, "A whole month. I can see the difference in my mornings."),
             (864, "Made a plan and shared it with my sister."),
         ]
-        main.memories = events.map { Memory(date: ago($0.0), text: $0.1) }
+        main.memories = events.map {
+            Memory(date: ago($0.0), text: $0.1, revisitOnThisDay: $0.0 == 135 || $0.0 == 500 ? true : nil)
+        }
+        if let oneYearAgo = calendar.date(byAdding: .year, value: -1, to: now) {
+            main.memories?.insert(
+                Memory(
+                    date: oneYearAgo,
+                    text: "Sat by the window with warm tea and wrote down three things I wanted to carry into the new year.",
+                    revisitOnThisDay: true),
+                at: 10)
+        }
         var rest = RecoveryGoal(
             title: "Evenings offline", category: .screens, startDate: ago(123),
             bankedDays: 64, longestRunDays: 64, note: "Leave my phone charging in the kitchen.")
@@ -80,19 +90,37 @@ enum ReviewJournal {
         result.keepsakes = [
             Keepsake(
                 name: "The long way home", object: "Lantern",
-                note: "Our favorite bend in the trail. On clear mornings we can see the water.", photo: photos[0]),
+                note: "Our favorite bend in the trail. On clear mornings we can see the water.", photo: photos[0],
+                createdAt: ago(12)),
             Keepsake(
                 name: "Milo’s first morning", note: "He claimed my quilt before I even unpacked his bed.",
-                photo: photos[1], goal: main.id),
-            Keepsake(name: "Sunday pancakes", note: "Maya always saves me the crispy one.", photo: photos[2]),
+                photo: photos[1], goal: main.id, createdAt: ago(279), revisitOnThisDay: true),
+            Keepsake(
+                name: "Sunday pancakes", note: "Maya always saves me the crispy one.", photo: photos[2],
+                createdAt: ago(6)),
             Keepsake(
                 name: "Grandma’s zinnias", note: "From the last envelope of seeds she gave me.",
-                photo: photos[3], memorial: true, showInPause: false),
+                photo: photos[3], memorial: true, showInPause: false, createdAt: ago(191)),
             Keepsake(name: "A note from Sam", object: "Lantern", note: "You don’t have to have news to call."),
             Keepsake(name: "The green sketchbook", note: "One pencil and a blank page are enough.", goal: art.id),
             Keepsake(
                 name: "Bedtime ritual", note: "A real alarm clock and a library book.", goal: rest.id,
                 showInPause: false),
+        ]
+        result.timeCapsules = [
+            TimeCapsule(
+                createdAt: ago(180),
+                unlockDate: ago(2),
+                title: "A note for winter",
+                letter: "If this week feels heavy, remember how good it felt to walk the bluff trail in the morning light. You have already carried yourself through harder days.",
+                photo: photos[0],
+                goalID: main.id),
+            TimeCapsule(
+                createdAt: ago(10),
+                unlockDate: calendar.date(byAdding: .month, value: 6, to: now) ?? now.addingTimeInterval(180 * 86400),
+                title: "Next summer",
+                letter: "I hope we are still taking the long way home and drawing on Saturday mornings.",
+                goalID: main.id),
         ]
         result.supportPins = [
             .exercise("ground"), .person(result.safeContacts[0].id),
@@ -165,9 +193,11 @@ extension ReviewJournal {
         let data = try Vault.encode(sample)
         let copy = try Vault.decode(data)
         precondition(copy == sample)
-        precondition(copy.goals.count == 3 && copy.goals.flatMap { $0.memories ?? [] }.count == 20)
+        precondition(copy.goals.count == 3 && copy.goals.flatMap { $0.memories ?? [] }.count == 21)
         precondition(copy.keepsakes.compactMap(\.photo) == photos)
         precondition(copy.supportKeepsakes.allSatisfy { !$0.memorial })
+        precondition((copy.timeCapsules ?? []).count == 2)
+        precondition(!OnThisDay.items(in: copy, now: now, calendar: .current).isEmpty)
         precondition(copy.checkIns.count == 382 && copy.sessionCount == 173)
         precondition(copy.sessionCount == copy.recentSessions.count)
         precondition(copy.countsByTechnique.values.reduce(0, +) == copy.sessionCount)
@@ -175,7 +205,7 @@ extension ReviewJournal {
         precondition(week.sessions == 4 && week.checkIns == 7 && week.memories.count == 4)
         precondition(copy.checkIns.allSatisfy { $0.date <= now })
         print(
-            "Review journal verified: \(copy.checkIns.count) check-ins, \(copy.sessionCount) practices, 20 memories, 4 photos"
+            "Review journal verified: \(copy.checkIns.count) check-ins, \(copy.sessionCount) practices, 21 memories, 4 photos, 2 capsules"
         )
         if let output = ProcessInfo.processInfo.environment["GB_REVIEW_SAMPLE"] {
             try data.write(to: URL(fileURLWithPath: output), options: .atomic)

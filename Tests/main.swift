@@ -803,4 +803,121 @@ func verifyScenery() {
 }
 verifyScenery()
 
+func verifyStory() throws {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    let now = cal.date(from: DateComponents(year: 2026, month: 12, day: 27, hour: 12))!
+    let oneYearAgo = cal.date(from: DateComponents(year: 2025, month: 12, day: 27, hour: 10))!
+    let twoYearsAgo = cal.date(from: DateComponents(year: 2024, month: 12, day: 27, hour: 9))!
+    let leapDay = cal.date(from: DateComponents(year: 2024, month: 2, day: 29, hour: 10))!
+    let nonLeapFeb28 = cal.date(from: DateComponents(year: 2026, month: 2, day: 28, hour: 12))!
+    let leapFeb28 = cal.date(from: DateComponents(year: 2028, month: 2, day: 28, hour: 12))!
+
+    var goal = RecoveryGoal(title: "Morning walks", category: .custom, startDate: twoYearsAgo)
+    goal.memories = [
+        Memory(date: oneYearAgo, text: "Opted in anniversary", revisitOnThisDay: true),
+        Memory(date: twoYearsAgo, text: "Not opted in"),
+        Memory(date: leapDay, text: "Leap day victory", revisitOnThisDay: true),
+    ]
+    let sealedCapsule = TimeCapsule(
+        createdAt: oneYearAgo,
+        unlockDate: cal.date(byAdding: .month, value: 6, to: now)!,
+        title: "Future letter",
+        letter: "Keep going.",
+        goalID: goal.id)
+    let readyCapsule = TimeCapsule(
+        createdAt: twoYearsAgo,
+        unlockDate: oneYearAgo,
+        title: "Winter note",
+        letter: "Remember how far you came.",
+        voiceNote: Data(repeating: 0x42, count: 1024),
+        voiceDurationSeconds: 12,
+        goalID: goal.id)
+    var archive = Archive(goals: [goal], welcomed: true)
+    archive.keepsakes = [
+        Keepsake(
+            name: "Morning light", note: "Clear sky.", createdAt: oneYearAgo, revisitOnThisDay: true),
+        Keepsake(name: "Undated item", note: "No date."),
+    ]
+    archive.checkIns = [
+        DailyCheckIn(
+            id: UUID(), date: now.addingTimeInterval(-3600), mood: .bright, urgeLevel: 1,
+            haltFlags: [], gratitudeNote: "Cooked dinner with family", emotions: ["Grateful", "Calm"])
+    ]
+    archive.recentSessions = [
+        Practice(
+            techniqueRaw: Exercise.ground.rawValue, date: now.addingTimeInterval(-7200),
+            cyclesCompleted: 0, durationSeconds: 240, reflections: ["Felt calmer after five senses."],
+            helped: true)
+    ]
+    archive.timeCapsules = [sealedCapsule, readyCapsule]
+
+    // Round-trip encode/decode + validation bounds
+    let encoded = try Vault.encode(archive)
+    let decoded = try Vault.decode(encoded)
+    precondition(decoded == archive)
+    var oversized = archive
+    oversized.timeCapsules = [
+        TimeCapsule(
+            createdAt: now, unlockDate: now, title: "Too big", letter: "",
+            voiceNote: Data(count: TimeCapsule.maxVoiceBytes + 1), voiceDurationSeconds: 5)
+    ]
+    var rejectedOversized = false
+    do { _ = try Vault.encode(oversized) } catch { rejectedOversized = true }
+    precondition(rejectedOversized)
+
+    // Unified story timeline hides sealed capsules and includes unlocked ones + all categories
+    let timeline = StoryTimeline(archive: archive, space: .coastal, now: now, calendar: cal)
+    precondition(timeline.entries.contains { $0.kind == .memory && $0.body == "Opted in anniversary" })
+    precondition(timeline.entries.contains { $0.kind == .photo && $0.title == "Morning light" })
+    precondition(!timeline.entries.contains { $0.kind == .photo && $0.title == "Undated item" })
+    precondition(timeline.entries.contains { $0.kind == .milestone })
+    precondition(timeline.entries.contains { $0.kind == .victory && $0.body == "Cooked dinner with family" })
+    precondition(timeline.entries.contains { $0.kind == .reflection })
+    precondition(timeline.entries.contains { $0.kind == .capsule && $0.title == "Winter note" })
+    precondition(!timeline.entries.contains { $0.kind == .capsule && $0.title == "Future letter" })
+    precondition(!timeline.grouped(calendar: cal).isEmpty)
+
+    // Strictly opt-in On this day + leap-day handling + global toggle
+    let todayItems = OnThisDay.items(in: archive, now: now, calendar: cal)
+    precondition(todayItems.count == 2)
+    precondition(!todayItems.contains { $0.body == "Not opted in" })
+    let leapFallback = OnThisDay.items(in: archive, now: nonLeapFeb28, calendar: cal)
+    precondition(leapFallback.count == 1 && leapFallback[0].body == "Leap day victory")
+    let leapYearFeb28 = OnThisDay.items(in: archive, now: leapFeb28, calendar: cal)
+    precondition(leapYearFeb28.isEmpty)
+    var disabledArchive = archive
+    disabledArchive.onThisDayEnabled = false
+    precondition(OnThisDay.items(in: disabledArchive, now: now, calendar: cal).isEmpty)
+
+    // Year in review
+    let years = YearInReview.availableYears(in: archive, now: now, calendar: cal)
+    precondition(years == [2026, 2025, 2024])
+    let review2026 = YearInReview(archive: archive, year: 2026, space: .coastal, now: now, calendar: cal)
+    precondition(review2026.checkInCount == 1 && review2026.practiceCount == 1 && review2026.practiceMinutes == 4)
+    precondition(review2026.helpfulPractices.first?.id == Exercise.ground.rawValue)
+    precondition(review2026.victories.count == 1)
+
+    // Printable PDF journey book (multi-page check)
+    let manyEntries = (0..<40).map { index in
+        StoryEntry(
+            id: "pdf-\(index)",
+            date: cal.date(byAdding: .day, value: -index * 5, to: now)!,
+            kind: .memory,
+            title: "Memory \(index + 1)",
+            body: "A calm morning walk along the coast with time to notice the breeze and breathe deeply.",
+            subtitle: "Morning walks",
+            photo: nil,
+            photoID: nil,
+            goalID: goal.id,
+            sourceID: nil)
+    }
+    let pdf = JourneyBookPDF.render(
+        entries: manyEntries, title: "My journey book", subtitle: "2026 · 40 entries",
+        space: .coastal, calendar: cal)
+    precondition(pdf.count > 2000 && String(decoding: pdf.prefix(5), as: UTF8.self) == "%PDF-")
+    print("Unified Story timeline, On this day, time capsules, Year in review and PDF book passed")
+}
+try verifyStory()
+
 try ReviewJournal.verifyAndPrepare()

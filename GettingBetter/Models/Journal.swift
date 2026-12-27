@@ -294,13 +294,33 @@ func L(_ key: String) -> String {
     }
 
     @discardableResult
-    func remember(_ text: String, on date: Date, for goalID: UUID) -> Memory? {
+    func remember(_ text: String, on date: Date, for goalID: UUID, revisitOnThisDay: Bool = false) -> Memory? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, var goal = data.goals.first(where: { $0.id == goalID }) else { return nil }
-        let memory = Memory(date: date, text: trimmed)
+        let memory = Memory(date: date, text: trimmed, revisitOnThisDay: revisitOnThisDay ? true : nil)
         goal.memories = [memory] + (goal.memories ?? [])
         put(goal, in: \.goals)
         return memory
+    }
+
+    func saveCapsule(_ capsule: TimeCapsule) {
+        var next = snapshot
+        var list = next.timeCapsules ?? []
+        if let index = list.firstIndex(where: { $0.id == capsule.id }) {
+            list[index] = capsule
+        } else {
+            list.insert(capsule, at: 0)
+        }
+        next.timeCapsules = list
+        data = next
+    }
+
+    func deleteCapsule(_ id: UUID) {
+        var next = snapshot
+        var list = next.timeCapsules ?? []
+        list.removeAll { $0.id == id }
+        next.timeCapsules = list
+        data = next
     }
 
     func saveJourney(_ goal: RecoveryGoal) {

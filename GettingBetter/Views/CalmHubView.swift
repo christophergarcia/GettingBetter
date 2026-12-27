@@ -44,6 +44,11 @@ struct Tools: View {
             }
 
             NavigationLink {
+                TimeCapsulesView()
+            } label: {
+                Label(L("Time capsules"), systemImage: "envelope.fill")
+            }
+            NavigationLink {
                 PracticeHistory()
             } label: {
                 Label(L("Practice history"), systemImage: "clock.arrow.circlepath")

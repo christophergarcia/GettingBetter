@@ -1410,4 +1410,70 @@ final class GardenTests: XCTestCase {
         try assertSmooth("watch", "Breathing")
         try assertSmooth("scroll", "Practice")
     }
+
+    @MainActor func testYourStory() throws {
+        let app = reviewApp()
+        app.launchEnvironment["GARDEN_TEST_ID"] = UUID().uuidString
+        app.launchEnvironment.removeValue(forKey: "GARDEN_TEST_SPACE")
+        app.launchEnvironment.removeValue(forKey: "GARDEN_TEST_DAYS")
+        app.launch()
+
+        let homeStory = app.buttons["homeStory"]
+        XCTAssertTrue(homeStory.waitForExistence(timeout: 8))
+        homeStory.tap()
+
+        XCTAssertTrue(app.navigationBars["Your story"].waitForExistence(timeout: 6))
+        XCTAssertTrue(app.otherElements["onThisDayCard"].waitForExistence(timeout: 6)
+            || app.staticTexts["1 year ago"].waitForExistence(timeout: 6))
+        try app.performAccessibilityAudit(for: [.hitRegion, .sufficientElementDescription, .textClipped])
+
+        // Time capsules: verify ready & sealed capsules and create a new sealed capsule
+        let capsules = app.buttons["storyCapsules"]
+        XCTAssertTrue(capsules.waitForExistence(timeout: 5))
+        capsules.tap()
+        XCTAssertTrue(app.staticTexts["A note for winter"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Next summer"].waitForExistence(timeout: 5))
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Next summer'")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["openCapsuleEarly"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["I hope we are still taking the long way home and drawing on Saturday mornings."].exists)
+        goBack(in: app)
+
+        app.buttons["addCapsule"].tap()
+        let titleField = app.textFields["capsuleTitle"]
+        XCTAssertTrue(titleField.waitForExistence(timeout: 5))
+        titleField.tap()
+        titleField.typeText("Autumn check-in")
+        let letterField = app.textViews["capsuleLetter"]
+        if letterField.exists {
+            letterField.tap()
+            letterField.typeText("Remember how peaceful the coast felt.")
+        } else {
+            let textField = app.textFields["capsuleLetter"]
+            textField.tap()
+            textField.typeText("Remember how peaceful the coast felt.")
+        }
+        app.buttons["sealCapsule"].tap()
+        XCTAssertTrue(app.staticTexts["Autumn check-in"].waitForExistence(timeout: 5))
+        goBack(in: app)
+
+        // Year in review
+        let review = app.buttons["storyYearInReview"]
+        XCTAssertTrue(review.waitForExistence(timeout: 5))
+        review.tap()
+        XCTAssertTrue(app.staticTexts["Your year in review"].waitForExistence(timeout: 5))
+        app.buttons["Next"].tap()
+        XCTAssertTrue(app.staticTexts["How the year felt"].waitForExistence(timeout: 4))
+        goBack(in: app)
+
+        // Printable Journey book PDF sheet
+        let book = app.buttons["storyJourneyBook"]
+        XCTAssertTrue(book.waitForExistence(timeout: 5))
+        book.tap()
+        XCTAssertTrue(app.textFields["bookTitle"].waitForExistence(timeout: 5))
+        app.swipeUp()
+        XCTAssertTrue(app.buttons["exportJourneyBookPDF"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["exportJourneyBookPDF"].isEnabled)
+        goBack(in: app)
+        XCTAssertTrue(app.navigationBars["Your story"].waitForExistence(timeout: 5))
+    }
 }

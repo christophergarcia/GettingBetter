@@ -66,6 +66,11 @@ struct Settings: View {
             }
             Reminders()
             Privacy()
+            Toggle(
+                L("On this day"),
+                isOn: Binding(
+                    get: { journal.data.onThisDayEnabled ?? true },
+                    set: { journal.data.onThisDayEnabled = $0 }))
             Toggle(L("Sound"), isOn: $journal.data.soundEnabled)
             Toggle(L("Haptics"), isOn: $journal.data.hapticsEnabled)
             Toggle(L("Reduce stimulation"), isOn: $journal.data.quiet)
