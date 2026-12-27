@@ -119,8 +119,23 @@ struct PracticeIcon: View {
 struct PracticeHistory: View {
     @Environment(\.appClock) private var clock
     @Environment(Journal.self) private var journal
+    @State private var feedback: [Exercise: PracticeFeedback] = [:]
     var body: some View {
         List {
+            if !feedback.isEmpty {
+                Section(L("Times marked helpful / rated sessions")) {
+                    ForEach(Exercise.allCases) { exercise in
+                        if let result = feedback[exercise] {
+                            let score = result.helpful.formatted() + " / " + result.rated.formatted()
+                            LabeledContent(L(exercise.guide.title), value: score)
+                                .accessibilityElement(children: .ignore)
+                                .accessibilityLabel(L(exercise.guide.title))
+                                .accessibilityValue(score)
+                                .accessibilityIdentifier("feedback-" + exercise.rawValue)
+                        }
+                    }
+                }
+            }
             LabeledContent(L("Sessions"), value: journal.data.sessionCount.formatted())
             ForEach(journal.data.recentSessions) { session in
                 let title =
@@ -151,7 +166,13 @@ struct PracticeHistory: View {
                     }
                 }
             }
-        }.navigationTitle(L("Practice history"))
+        }
+        .task(id: journal.data.revision) {
+            let sessions = journal.data.recentSessions
+            let totals = await Task.detached { PracticeFeedback.totals(sessions) }.value
+            if !Task.isCancelled { feedback = totals }
+        }
+        .navigationTitle(L("Practice history"))
             .paperList()
     }
 }

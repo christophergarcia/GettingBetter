@@ -7,19 +7,29 @@ struct Landscape: Equatable {
     var stage = 0
     var years = 0
     var season = (Calendar.current.component(.month, from: Date()) % 12) / 3
-    var night = !(7...18).contains(Calendar.current.component(.hour, from: Date()))
-    var drizzle = Calendar.current.component(.day, from: Date()).isMultiple(of: 4)
+    var scenery = Scenery()
+    var night: Bool { scenery.sky == .night }
+    var drizzle: Bool { scenery.weather == .rain && !snowy }
+    var seasonalSnow = true
     var holiday = Holiday.ordinary
     var plots: [String] = []
     var ornaments: [String] = []
     var enrichment = 0
-    var snowy: Bool { space == .wilderness ? season == 0 : holiday == .christmas }
+    var snowy: Bool {
+        seasonalSnow && (space == .wilderness ? season == 0 : space == .garden && holiday == .christmas)
+    }
 
     func displayed(for holiday: Holiday, discreet: Bool) -> Self {
-        var result = discreet ? Landscape(space: space, season: season, night: night, drizzle: drizzle) : self
+        var result = self
+        if discreet {
+            result.stage = 0
+            result.years = 0
+            result.plots = []
+            result.ornaments = []
+            result.enrichment = 0
+        }
         result.holiday = holiday
-        // Christmas snow replaces the scheduled rain in both the scene and Relax audio.
-        if result.snowy { result.drizzle = false }
+        if result.snowy { result.scenery.weather = .clear }
         return result
     }
 }
@@ -253,6 +263,64 @@ private final class Solid {
             for p in [a, b, [0, -0.5, 0]] { points.append((p, [0, -1, 0])) }
         }
         indices = points.indices.map(UInt32.init)
+    }
+
+    // Smooth circular courses for the tapering tower and its lantern gallery.
+    static let drum = Solid(top: 1)
+    static let course = Solid(top: 0.86)
+
+    private init(top: Float) {
+        let count = 28
+        for i in 0...count {
+            let angle = Float(i) * 2 * .pi / Float(count)
+            let normal = Point3(cos(angle), 0, sin(angle))
+            let side = simd_normalize(normal + [0, (1 - top) / 2, 0])
+            points.append((normal * 0.5 + [0, -0.5, 0], side))
+            points.append((normal * (top / 2) + [0, 0.5, 0], side))
+        }
+        addGrid(from: 0, columns: 1, rows: count)
+        for cap in 0...1 {
+            let n = Point3(0, cap == 0 ? -1 : 1, 0)
+            for i in 0..<count {
+                let base = UInt32(points.count)
+                let a = i * 2 + cap
+                points.append((n * 0.5, n))
+                points.append((points[a].position, n))
+                points.append((points[a + 2].position, n))
+                indices += cap == 0 ? [base, base + 1, base + 2] : [base, base + 2, base + 1]
+            }
+        }
+    }
+
+    // Two strips share the same irregular shoreline. A narrow crest sits on the leading edge.
+    static let surf = Solid(foam: false)
+    static let froth = Solid(foam: true)
+
+    private init(foam: Bool) {
+        for arc in 0..<5 {
+            let start = points.count
+            for i in 0...28 {
+                let u = Float(i) / 28
+                let a = 0.09 + Float(arc) * 0.6 + u * 0.53
+                let swell = max(0, sin(.pi * u))
+                let r = 2.69 + 0.08 * cos(a * 9) + 0.031 * sin(a * 26)
+                let width = swell * (0.14 + 0.03 * sin(a * 17))
+                let height = swell * 0.078
+                for j in 0...2 {
+                    let d = Float(j) / 2
+                    let x = foam ? r + width * (d * 0.65 - 0.38) : r + width * (d * 2 - 0.47)
+                    let y = foam ? height * (1.06 + 0.13 * sin(d * .pi)) : height * (1 - d * d)
+                    points.append(([x * cos(a), y, 0.91 * x * sin(a)], [0, 1, 0]))
+                }
+            }
+            // Advance along the arc before moving outwards to face the sky.
+            for i in 0..<28 {
+                for j in 0..<2 {
+                    let a = UInt32(start + 3 * i + j)
+                    indices += [a, a + 3, a + 1, a + 1, a + 3, a + 4]
+                }
+            }
+        }
     }
 
     private init(rings: Int, segments: Int) {
@@ -519,6 +587,8 @@ private struct Placement {
             tick = nil
             lastTimestamp = nil
             stopReactions()
+            // Restore the ambient pose beneath any interrupted flight or leap.
+            motions.forEach { $0(time) }
             showerStart = nil
             drops.forEach { $0.isEnabled = false }
         } else if tick == nil && window != nil && !isHidden {
@@ -570,6 +640,10 @@ private struct Placement {
     }
     func shower() {
         guard tick != nil else { return }
+        if land?.space == .coastal {
+            if let tower = objects["Lighthouse"] { react(to: tower) }
+            return
+        }
         if land?.space == .wilderness {
             if let fire = objects["Campfire"] { react(to: fire) }
             return
@@ -673,11 +747,14 @@ private struct Placement {
         accents.removeAll()
         showerStart = nil
         palette.removeAll(keepingCapacity: true)
-        if l.space == .wilderness {
+        if l.space == .coastal {
+            coast(l)
+        } else if l.space == .wilderness {
             retreat(l)
         } else {
             garden(l)
         }
+        atmosphere(l)
         if l.snowy && l.holiday == .christmas { prepareSnowBursts() }
         mergeParts()
         // Place animated objects separately even if Reduce Motion keeps the display link off.
@@ -690,8 +767,6 @@ private struct Placement {
         light.light.color = snowy ? UIColor(rgb: 0xEFF6FF) : UIColor(red: 1, green: 0.90, blue: 0.78, alpha: 1)
         light.light.intensity = l.night ? 480 : 1650
         environment.lighting.intensityExponent = l.night ? -1.35 : -0.18
-        let sky = snowy ? 0x9EBEDC : (l.drizzle ? 0xBFD9DA : 0xBCE7EF)
-        environment.background = .color(UIColor(rgb: l.night ? 0x223659 : sky))
         let ground = snowy ? 0xDFEFFB : [0x9DBE96, 0xA5D960, 0x94CF55, 0xC7BE53][min(3, max(0, l.season))]
         part(island, 0x955638, [0, -0.52, 0], [6.1, 0.96, 5.6])
         part(island, 0xD09257, [0, -0.31, 0], [6.44, 0.64, 5.95])
@@ -725,24 +800,24 @@ private struct Placement {
             drop.isEnabled = false
             drops.append(drop)
         }
-        for i in 0..<7 {
-            let a = Float(i) * 0.85
-            let dot = piece(island, 0xFFF488, [2.2 * cos(a), 0.8, 1.98 * sin(a)], [0.065, 0.065, 0.065])
-            dot.model?.materials = [UnlitMaterial(color: .init(rgb: 0xFFF586))]
-            motions.append { t in dot.position.y = 0.78 + 0.32 * sin(t + a) }
-        }
         grow(l, bed: bed)
+        gardenFurniture(l.scenery.furniture)
     }
 
     private func flower(_ e: Entity, _ p: Point3, _ c: Int, full: Bool = false) {
         part(e, 0x46863E, p + [0, 0.17, 0], [0.049, 0.46, 0.049], box: true)
         part(e, 0x70B838, p + [0.09, 0.21, 0], [0.27, 0.12, 0.12], tilt: 0.64)
-        if full {
+        if land?.scenery.flowers == .lavender && c != 0xFD4162 {
+            for i in 0..<4 {
+                let w = 0.135 - 0.017 * Float(i)
+                part(e, c, p + [0, 0.38 + Float(i) * 0.075, 0], [w, 0.115, w], shape: .stone)
+            }
+        } else if full {
             for j in 0..<5 {
                 let a = Float(j) * 1.2566
                 part(e, c, p + [0.107 * cos(a), 0.42 + 0.095 * sin(a), -0.038 * sin(a)], [0.16, 0.16, 0.135])
             }
-            part(e, 0xFFC134, p + [0, 0.42, 0.09], [0.147, 0.14, 0.14])
+            part(e, land?.scenery.flowers == .sun ? 0x733825 : 0xFFC134, p + [0, 0.42, 0.09], [0.147, 0.14, 0.14])
         } else {
             part(e, c, p + [0, 0.4, 0], [0.21, 0.23, 0.19])
         }
@@ -1073,13 +1148,17 @@ private struct Placement {
 
     private func grow(_ l: Landscape, bed: Entity) {
         let s = l.stage
-        let colors = [0xFF5E73, 0xFECE38, 0xFFF8EC, 0xBB76F9]
+        let colors: [Int] = switch l.scenery.flowers {
+        case .mixed: [0xFF5E73, 0xFECE38, 0xFFF8EC, 0xBB76F9]
+        case .sun: [0xFFAD22, 0xFFDD45, 0xFFCA14, 0xFFE673]
+        case .lavender: [0xB589EE, 0x8257C8, 0xCFABFF, 0x986CEF]
+        }
         if s == 1 {
             for a: Float in [-1, 1] {
                 part(bed, 0x4BB13B, [a * 0.15, 0.39, 0], [0.47, 0.21, 0.17], tilt: a * 0.71)
             }
         }
-        if s >= 2 { flower(bed, [0, 0.18, 0], 0xFFFAF1, full: true) }
+        if s >= 2 { flower(bed, [0, 0.18, 0], l.scenery.flowers == .mixed ? 0xFFFAF1 : colors[1], full: true) }
         if s >= 3 {
             for i in 0..<(s >= 8 ? 32 : s >= 4 ? 12 : 4) {
                 let a = Float(i) * 2.4
@@ -1087,6 +1166,7 @@ private struct Placement {
                 if i % 2 == 0 { x = -x }
                 if x > 0 && s >= 7 { x *= -1 }
                 let z = 1.02 + 0.95 * sin(a)
+                if l.scenery.furniture != .none && abs(x + 1.35) < 0.76 && abs(z - 1.41) < 0.62 { continue }
                 flower(island, [x, 0.046, z], colors[i % 4], full: i % 5 == 0)
             }
         }
@@ -1285,8 +1365,8 @@ private struct Placement {
 
     private func cottage(hasBluebird: Bool, snowy: Bool) {
         let home = group("Cottage", [0, 0.08, -0.69], [2.45, 2.48, 1.78])
-        part(home, 0xFAD79B, [0, 0.76, 0], [2.27, 1.52, 1.74], box: true)
-        part(home, 0xFFDFAB, [0, 1.39, 0], [1.57, 1.57, 1.67], box: true, tilt: .pi / 4)
+        part(home, land?.scenery.paint.color ?? 0xFAD79B, [0, 0.76, 0], [2.27, 1.52, 1.74], box: true)
+        part(home, land?.scenery.paint.color ?? 0xFFDFAB, [0, 1.39, 0], [1.57, 1.57, 1.67], box: true, tilt: .pi / 4)
         part(home, 0xA65340, [0.76, 2.01, -0.28], [0.4, 1.12, 0.45], box: true)
         part(home, 0x793C3A, [0.76, 2.59, -0.28], [0.55, 0.19, 0.59], box: true)
         for i in 0..<3 {
@@ -1374,29 +1454,52 @@ extension UIColor {
 // MARK: - Wilderness
 
 private extension Diorama {
+    /// A smooth pulse that returns exactly to rest, including on interruption.
+    func onTap(_ target: Entity, duration: Float, pose: @escaping (Float, Float) -> Void) {
+        reactions[target] = { _ in
+            Reaction(duration: duration) { p in
+                pose(p, max(0, sin(.pi * p)))
+            }
+        }
+    }
+
+    /// Stagger small unlit details along a path without adding idle frame work.
+    func trail(_ target: Entity, color: Int, count: Int, size: Point3, duration: Float,
+               path: @escaping (Float, Float) -> Point3) {
+        let dots = (0..<count).map { _ in
+            let dot = piece(target, color, .zero, size)
+            dot.model?.materials = [UnlitMaterial(color: .init(rgb: color))]
+            dot.isEnabled = false
+            return dot
+        }
+        reactions[target] = { _ in
+            Reaction(duration: duration) { p in
+                for (i, dot) in dots.enumerated() {
+                    let index = Float(i) / Float(count - 1)
+                    let t = (p - 0.45 * index) / 0.55
+                    dot.isEnabled = t > 0 && t < 1
+                    if dot.isEnabled {
+                        dot.position = path(index, t)
+                        dot.scale = size * sin(.pi * t)
+                    }
+                }
+            }
+        }
+    }
+
     func retreat(_ land: Landscape) {
         let snow = land.snowy
-        let sky = land.drizzle ? 0x829DA5 : (snow ? 0xA3C0D4 : 0xA6C9D2)
-        environment.background = .color(UIColor(rgb: land.night ? 0x162C40 : sky))
         light.light.color = UIColor(rgb: land.night ? 0xBCD9FF : 0xFFEBCE)
         light.light.intensity = land.night ? 680 : 1580
         environment.lighting.intensityExponent = land.night ? -1.12 : -0.25
 
-        if !land.drizzle {
-            part(weather, land.night ? 0xFFEBC4 : 0xFFE4A6, [2.46, 2.52, -2.08],
-                 .init(repeating: 0.75), unlit: true)
-        }
-        if land.night {
-            for i in 0..<26 {
-                let a = Float(i) * 2.4
-                part(weather, 0xC3DBE8, [4.5 * cos(a), 1.4 + 1.48 * sin(a * 3.2), -3],
-                     .init(repeating: 0.033), unlit: true, shape: .stone)
-            }
-        }
         // Lake, glacial rock and a wooded peninsula. The water stays below the dock.
         part(island, 0x384453, [0, -0.53, 0], [6.38, 1.14, 5.89])
         part(island, 0x52616B, [0, -0.39, 0], [6.62, 0.81, 6.07])
         let lake = group("Alpine lake", [1.81, -0.03, 0.59], [2.12, 0.16, 3.1])
+        trail(lake, color: 0xD1FFFF, count: 9, size: [0.29, 0.034, 0.073], duration: 1.7) { i, t in
+            [0.22 + 0.18 * sin(15 * i), 0.12 - 0.08 * i, -0.6 + i + t * 0.44]
+        }
         part(lake, 0x358791, [-0.8, -0.14, -0.22], [4.46, 0.49, 4.82])
         part(island, 0x87755B, [-0.81, -0.18, -0.14], [4.9, 0.69, 5.85])
         let shore = [0xD4E4EE, 0x809765, 0x718359, 0xAE7B49][land.season]
@@ -1413,6 +1516,9 @@ private extension Diorama {
             part(island, 0x83C0C5, p, [0.16 + 0.09 * Float(i % 3), 0.015, 0.05], shape: .stone)
         }
         let peaks = group("Ridgeline", [0, 0, -1.79], [3.6, 2.3, 1.09])
+        trail(peaks, color: 0xFEF6DC, count: 8, size: [0.36, 0.14, 0.14], duration: 2.4) { i, t in
+            [-1.8 + 2.8 * i + t, 2.43 + 0.15 * sin(i * 9), 0.56]
+        }
         for (x, z, h, w) in [(-1.35, 0.19, 2.24, 2.6), (-0.38, 0, 2.69, 3.2),
                              (1.76, 0.71, 1.88, 2.6), (0.87, 0.08, 3.03, 2.89)] as [(Float, Float, Float, Float)] {
             let depth = w * 0.72
@@ -1473,12 +1579,18 @@ private extension Diorama {
             let a = 0.48 + Float(i) * 0.25
             let marker = group(id, [2.89 * cos(a), 0, 2.65 * sin(a)], [0.42, 0.43, 0.38])
             if id.hasPrefix("Rose") {
+                onTap(marker, duration: 0.92) { p, lift in
+                    marker.orientation = simd_quatf(angle: lift * 0.23 * sin(4 * .pi * p), axis: [0, 0, 1])
+                }
                 for j in 0..<3 {
                     let width = 0.35 - Float(j) * 0.065
                     part(marker, [0x59606B, 0x9D9384, 0xE3CFB2][j], [0, 0.07 + 0.12 * Float(j), 0],
                          [width, 0.16, width], shape: .stone)
                 }
             } else {
+                trail(marker, color: 0xFFE99C, count: 4, size: .init(repeating: 0.09), duration: 1.4) { i, t in
+                    [0.18 * sin(i * 8), 0.46 + t * 0.45, 0.15]
+                }
                 part(marker, 0x69472F, [0, 0.24, 0], [0.06, 0.47, 0.06], shape: .board)
                 part(marker, 0xFFD988, [0, 0.44, 0], [0.15, 0.19, 0.15], unlit: true, shape: .board)
                 part(marker, 0x354457, [0, 0.58, 0], [0.32, 0.16, 0.32], shape: .peak)
@@ -1497,6 +1609,9 @@ private extension Diorama {
 
     func pine(_ name: String, _ position: Point3, height h: Float, snow: Bool) {
         let tree = group(name, position, [h * 0.39, h, h * 0.39])
+        onTap(tree, duration: 1.4) { p, lift in
+            tree.orientation = simd_quatf(angle: 0.16 * lift * sin(4 * .pi * p), axis: [0, 0, 1])
+        }
         part(tree, 0x664733, [0, h * 0.2, 0], [h * 0.08, h * 0.4, h * 0.08], shape: .board)
         for i in 0..<3 {
             let w = h * (0.56 - 0.09 * Float(i))
@@ -1513,6 +1628,9 @@ private extension Diorama {
 
     func cabin(_ land: Landscape, snow: Bool) {
         let house = group("Lakeside cabin", [-0.66, 0.19, -0.29], [1.86, 1.78, 1.45])
+        trail(house, color: 0xFFDC85, count: 5, size: [0.09, 0.1, 0.09], duration: 1.9) { i, t in
+            [0.43 * sin(8 * i + t), 0.5 + t, 1.04 + 0.25 * t]
+        }
         let wood = 0x9C5A34, frame = 0x503225
         let glass = land.night ? 0xFFCA70 : 0x9AC4C7
         part(house, frame, [0, 0.03, 0.11], [2.03, 0.16, 1.74], shape: .board)
@@ -1601,6 +1719,9 @@ private extension Diorama {
     func waterfront(_ stage: Int) {
         guard stage >= 6 else { return }
         let dock = group("Fishing dock", [1.45, 0.08, 0.49], [1.56, 0.33, 0.72])
+        trail(dock, color: 0x9BD6DD, count: 5, size: [0.085, 0.14, 0.08], duration: 1.3) { i, t in
+            [0.83 + 0.28 * t, 0.38 * sin(t * .pi), i * 0.5 - 0.25]
+        }
         for i in 0..<9 {
             part(dock, i % 2 == 0 ? 0xAE7546 : 0xCF9159, [Float(i - 4) * 0.173, 0.14, 0],
                  [0.16, 0.085, 0.66], shape: .board)
@@ -1612,6 +1733,10 @@ private extension Diorama {
         }
         if stage >= 8 {
             let boat = group("Canoe", [1.81, 0.12, 1.1], [1.29, 0.19, 0.39])
+            onTap(boat, duration: 1.6) { p, lift in
+                boat.position.x = 1.81 + 0.24 * lift
+                boat.orientation = simd_quatf(angle: 0.17 * sin(4 * .pi * p) * lift, axis: [1, 0, 0])
+            }
             part(boat, 0xBF4F25, [0, 0.027, 0], [1.34, 0.24, 0.44])
             part(boat, 0x442F26, [0, 0.122, 0], [1.12, 0.08, 0.33])
             for x: Float in [-0.27, 0.27] {
@@ -1645,6 +1770,9 @@ private extension Diorama {
         }
         if stage >= 7 {
             let eagle = group("Eagle", .zero, [0.87, 0.21, 0.34], parent: weather)
+            onTap(eagle, duration: 1.5) { p, lift in
+                eagle.orientation *= simd_quatf(angle: 0.74 * lift, axis: [0, 0, 1])
+            }
             part(eagle, 0x372D2A, [0, 0.07, 0], [0.16, 0.16, 0.46])
             part(eagle, 0xFAFAE9, [0, 0.109, 0.17], .init(repeating: 0.16))
             part(eagle, 0xEDAE3B, [0, 0.096, 0.266], [0.089, 0.063, 0.11])
@@ -1659,12 +1787,19 @@ private extension Diorama {
         }
         if stage >= 10 {
             let bear = group("Black bear", [0.95, 0.11, -0.47], [0.93, 0.7, 0.53])
+            let head = Entity()
+            bear.addChild(head)
+            head.position = [0.2, 0.45, 0]
+            onTap(bear, duration: 1.8) { p, lift in
+                let sniff = lift * (0.54 + 0.17 * sin(6 * .pi * p))
+                head.orientation = simd_quatf(angle: sniff, axis: [0, 0, 1])
+            }
             let fur = 0x392D2A
             part(bear, fur, [0, 0.4, 0], [0.75, 0.55, 0.46])
-            part(bear, fur, [0.33, 0.53, 0], [0.42, 0.41, 0.4])
-            part(bear, 0xB58965, [0.51, 0.46, 0], [0.21, 0.15, 0.21])
+            part(head, fur, [0.13, 0.08, 0], [0.42, 0.41, 0.4])
+            part(head, 0xB58965, [0.31, 0.01, 0], [0.21, 0.15, 0.21])
             for side: Float in [-1, 1] {
-                part(bear, fur, [0.26, 0.7, 0.13 * side], .init(repeating: 0.16))
+                part(head, fur, [0.06, 0.25, 0.13 * side], .init(repeating: 0.16))
                 for x: Float in [-0.22, 0.21] {
                     part(bear, fur, [x, 0.18, side * 0.13], [0.186, 0.38, 0.19])
                 }
@@ -1674,6 +1809,9 @@ private extension Diorama {
 
     func lookout() {
         let tower = group("Lookout tower", [2.03, 0.04, -0.77], [0.63, 1.89, 0.63])
+        trail(tower, color: 0xFFF293, count: 7, size: .init(repeating: 0.14), duration: 1.6) { i, t in
+            [0.37 * cos(i * 6.28), 1.55 + 0.09 * sin(t * .pi), 0.37 * sin(i * 6.28)]
+        }
         for x: Float in [-0.2, 0.2] {
             for z: Float in [-0.2, 0.2] {
                 part(tower, 0x63341D, [x, 0.68, z], [0.086, 1.42, 0.09], shape: .board)
@@ -1682,5 +1820,473 @@ private extension Diorama {
         part(tower, 0x784C31, [0, 1.37, 0], [0.72, 0.17, 0.72], shape: .board)
         part(tower, 0xFFD38D, [0, 1.55, 0], [0.45, 0.24, 0.45], unlit: true, shape: .board)
         part(tower, 0x354359, [0, 1.85, 0], [1, 0.44, 1], shape: .peak)
+    }
+}
+
+private extension Diorama {
+    func coast(_ l: Landscape) {
+        light.light.color = UIColor(rgb: l.night ? 0xB2D7FF : 0xFFF1DC)
+        light.light.intensity = l.night ? 730 : 1680
+        environment.lighting.intensityExponent = l.night ? -1.0 : -0.2
+        part(island, 0x174563, [0, -0.63, 0], [6.67, 1.07, 6.12])
+        part(island, 0x146982, [0, -0.47, 0], [6.85, 0.89, 6.26])
+        part(island, 0x249FB0, [0, -0.31, 0], [6.9, 0.71, 6.32])
+        part(island, 0x4DC9C2, [-0.45, -0.19, -0.12], [5.43, 0.53, 5.0])
+        part(island, 0xFFDC95, [-0.58, -0.085, -0.36], [4.64, 0.58, 4.15])
+        part(island, 0x8A7766, [-0.86, 0.09, -0.74], [3.57, 0.84, 2.82])
+        for i in 0..<25 {
+            let a = Float(i) * 2 * .pi / 25
+            let h = 0.46 + 0.26 * cos(3 * a) + 0.08 * sin(11 * a)
+            let p: Point3 = [-0.85 + 1.58 * cos(a), h * 0.35, -0.74 + 1.22 * sin(a)]
+            part(
+                island, [0x655B57, 0x8D7966, 0xAE9171][i % 3], p, [0.7, h, 0.54], tilt: 0.16 * sin(a), shape: .stone
+            )
+        }
+        part(island, l.season == 3 ? 0xD8A254 : 0x97BD67, [-0.84, 0.38, -0.73], [3.26, 0.42, 2.57])
+        for i in 0..<6 {
+            let a = Float(i)
+            part(
+                island, 0xF7DAA1, [-0.96 + a * 0.086, 0.56 - a * a * 0.011, 0.02 + a * 0.132],
+                [0.31, 0.075, 0.16], shape: .stone)
+        }
+        lighthouse()
+        surf(l)
+        let s = l.stage
+        do {
+            let pools = group("Tide pools", [0.67, 0.12, 0.78], [1.3, 0.28, 0.91])
+            splash(in: pools)
+            for i in 0..<(s >= 1 ? 2 : 1) {
+                let p: Point3 = i == 0 ? [0, 0, 0] : [0.48, -0.035, 0.39]
+                part(pools, 0x356B74, p, [0.93, 0.18, 0.74])
+                part(pools, 0x61E1D4, p + [0, 0.065, 0], [0.81, 0.10, 0.6])
+                for j in 0..<9 {
+                    let a = Float(j) * 0.698
+                    part(
+                        pools, j % 2 == 0 ? 0x657887 : 0xA4907E,
+                        p + [0.43 * cos(a), 0.04, 0.35 * sin(a)], [0.28, 0.22, 0.25], shape: .stone)
+                }
+            }
+        }
+        if s >= 3 {
+            for i in 0..<9 {
+                let p: Point3 = [-1.83 + Float(i % 3) * 0.12, 0.21, 0.4 + Float(i / 3) * 0.15]
+                part(
+                    island, i % 2 == 0 ? 0x588045 : 0x96AD43, p, [0.1, 0.52, 0.11], tilt: 0.55 * sin(Float(i)),
+                    shape: .peak)
+            }
+        }
+        if s >= 4 {
+            let star = group("Starfish", [-0.33, 0.21, 1.03], [0.47, 0.2, 0.45])
+            onTap(star, duration: 1.15) { p, lift in
+                star.position.y = 0.21 + 0.18 * lift
+                star.orientation = simd_quatf(angle: p == 1 ? 0 : .pi * 2 * p * p * (3 - 2 * p), axis: [0, 1, 0])
+            }
+            for i in 0..<5 {
+                let a = Float(i) * 1.257
+                part(star, 0xFB734F, [0.13 * cos(a), 0.045, 0.13 * sin(a)], [0.16, 0.085, 0.16], shape: .stone)
+            }
+            part(star, 0xFB824F, [0, 0.06, 0], [0.26, 0.11, 0.26])
+        }
+        if s >= 5 {
+            let crab = group("Shore crab", [-1.31, 0.16, 0.99], [0.65, 0.32, 0.4])
+            part(crab, 0xDC4F30, [0, 0.12, 0], [0.43, 0.24, 0.28])
+            let claws = Entity()
+            crab.addChild(claws)
+            onTap(crab, duration: 0.98) { p, lift in
+                claws.position.y = lift * (0.16 + 0.08 * sin(6 * .pi * p))
+                crab.orientation = simd_quatf(angle: 0.21 * lift * sin(4 * .pi * p), axis: [0, 1, 0])
+            }
+            for side: Float in [-1, 1] {
+                part(crab, 0x232E39, [side * 0.085, 0.235, 0.07], .init(repeating: 0.061))
+                part(claws, 0xFF634A, [side * 0.24, 0.2, 0.11], [0.17, 0.17, 0.15])
+                for j in -1...1 {
+                    part(
+                        crab, 0xD43B23, [side * 0.18, 0.08, Float(j) * 0.076], [0.2, 0.052, 0.044],
+                        tilt: -side * 0.5, shape: .stone)
+                }
+            }
+            motions.append { t in crab.position.x = -1.31 + 0.14 * sin(t * 1.2) }
+        }
+        if s >= 6 {
+            let pier = group("Jetty", [1.53, 0.11, -0.38], [2.1, 0.4, 0.64])
+            trail(pier, color: 0xE5FFFF, count: 10, size: [0.2, 0.06, 0.12], duration: 1.55) { i, t in
+                [i * 1.86 - 0.93, -0.06 + 0.14 * sin(.pi * t), 0.39 + t * 0.26]
+            }
+            for i in 0..<11 {
+                let x = Float(i - 5) * 0.19
+                part(pier, i % 2 == 0 ? 0xC68A56 : 0xE5B57D, [x, 0.22, 0], [0.18, 0.083, 0.66], shape: .board)
+                if i % 5 == 0 {
+                    for z: Float in [-0.29, 0.29] {
+                        part(pier, 0x674539, [x, 0.076, z], [0.086, 0.72, 0.086], shape: .drum)
+                    }
+                }
+            }
+        }
+        if s >= 7 { sailboat(at: [2.28, 0, 0.79], scale: 1, color: 0xE15034) }
+        if s >= 8 { seal() }
+        if s >= 9 {
+            let house = group("Keeper’s cottage", [0.11, 0.44, -0.91], [0.96, 0.85, 0.86])
+            trail(house, color: 0xFFF7BC, count: 4, size: [0.19, 0.21, 0.04], duration: 1.8) { i, _ in
+                [cos(i * 3 * .pi) * 0.25, 0.35, 0.414]
+            }
+            part(house, 0xFFE9C2, [0, 0.32, 0], [0.88, 0.64, 0.75], box: true)
+            part(house, 0xA73E32, [0, 0.65, 0], [1.13, 0.62, 1.1], shape: .peak)
+            part(house, 0x29445B, [0, 0.23, 0.383], [0.18, 0.46, 0.04], shape: .board)
+            for x: Float in [-0.25, 0.25] {
+                part(house, 0xFFD36F, [x, 0.35, 0.385], [0.18, 0.2, 0.04], unlit: true, shape: .board)
+            }
+        }
+        if s >= 10 {
+            for i in 0..<3 {
+                let h = Float(i + 1) * 0.42
+                part(
+                    island, 0x556574, [1.2 + Float(i) * 0.37, h * 0.32, -1.7], [0.72, h, 0.78], tilt: -0.19,
+                    shape: .stone)
+            }
+        }
+        if s >= 11 {
+            for i in 0..<4 {
+                let buoy = piece(island, i % 2 == 0 ? 0xFF6637 : 0xFFECC7, [0, 0, 0], [0.119, 0.17, 0.119])
+                buoy.position = [1.27 + 0.31 * Float(i), 0, 2.15 - 0.18 * Float(i)]
+                motions.append { t in buoy.position.y = 0.01 + 0.046 * sin(t * 2 + Float(i)) }
+            }
+        }
+        if s >= 12 {
+            pine("Clifftop pines", [-2, 0.33, -0.87], height: 1.41, snow: false)
+            pine("Clifftop pines", [-2.28, 0.24, -0.42], height: 0.88, snow: false)
+        }
+        if s >= 13 {
+            sailboat(at: [0.37, 0, -2.43], scale: 0.62, color: 0xFFE061)
+            sailboat(at: [-2.84, 0, 0.41], scale: 0.7, color: 0x60ABA1)
+        }
+        for i in 0..<12 {
+            let a = Float(i) * 0.235 + 0.29
+            let p: Point3 = [2.88 * cos(a), 0.05, 2.61 * sin(a)]
+            let foam = piece(island, 0xF8F4D7, p, [0.158, 0.038, 0.077])
+            foam.isEnabled = i < l.enrichment
+            accents.append(foam)
+            if s >= 14 {
+                part(island, 0xFFC555, p + [0, 0.08, 0], .init(repeating: 0.093), unlit: true)
+            }
+        }
+        for (i, id) in (l.plots + l.ornaments).enumerated() {
+            let a = 0.21 + Float(i) * 0.175
+            let p: Point3 = [2.19 * cos(a), 0.05, 1.83 * sin(a)]
+            let marker = group(id, p, [0.28, 0.33, 0.28])
+            onTap(marker, duration: 1.35) { p, lift in
+                marker.position.y = 0.05 + lift * (0.1 + 0.08 * sin(5 * .pi * p))
+                marker.orientation = simd_quatf(angle: 0.38 * lift * sin(4 * .pi * p), axis: [0, 0, 1])
+            }
+            part(marker, 0xFBEEBC, [0, 0.09, 0], [0.22, 0.26, 0.22], shape: .drum)
+            part(marker, i < l.plots.count ? 0xE74E35 : 0x145876, [0, 0.19, 0], [0.23, 0.09, 0.23], shape: .drum)
+        }
+        precipitation(l)
+    }
+
+    func lighthouse() {
+        let tower = group("Lighthouse", [-0.96, 0.49, -0.54], [1, 3.06, 1])
+        let navy = 0x20384A
+        for i in 0..<4 {
+            let width = 1.05 * pow(Float(0.86), Float(i))
+            part(
+                tower, i % 2 == 0 ? 0xFFF4DB : 0xD94535, [0, 0.27 + Float(i) * 0.51, 0],
+                [width, 0.52, width], shape: .course)
+        }
+        for i in 0..<3 {
+            part(
+                tower, navy, [0, 0.82 + Float(i) * 0.51, 0.417 - Float(i) * 0.056], [0.105, 0.207, 0.08], box: true)
+        }
+        part(tower, navy, [0, 0.311, 0.49], [0.275, 0.54, 0.135], box: true)
+        part(tower, navy, [0, 2.09, 0], [1.07, 0.13, 1.07], shape: .drum)
+        part(tower, navy, [0, 2.36, 0], [1.02, 0.035, 1.02], shape: .drum)
+        for i in 0..<12 {
+            let a = Float(i) * 0.524
+            part(tower, navy, [0.49 * cos(a), 2.25, 0.49 * sin(a)], [0.026, 0.22, 0.026], shape: .board)
+            if i % 2 == 0 {
+                part(tower, navy, [0.295 * cos(a), 2.42, 0.295 * sin(a)], [0.046, 0.53, 0.046], shape: .board)
+            }
+        }
+        let lamp = Entity()
+        tower.addChild(lamp)
+        lamp.position.y = 2.45
+        part(lamp, 0xFFE38A, [0, 0, 0], [0.545, 0.45, 0.545], unlit: true, shape: .drum)
+        part(tower, 0xBD3D31, [0, 2.84, 0], [0.91, 0.43, 0.91], shape: .peak)
+        part(tower, navy, [0, 3.07, 0], .init(repeating: 0.116))
+        let beam = Entity()
+        lamp.addChild(beam)
+        var glow = UnlitMaterial(color: UIColor(rgb: 0xFFF49E))
+        glow.blending = .transparent(opacity: .init(floatLiteral: 0.31))
+        for side: Float in [-1, 1] {
+            let ray = ModelEntity(mesh: Solid.peak.mesh, materials: [glow])
+            ray.orientation = simd_quatf(angle: side * .pi / 2, axis: [0, 0, 1])
+            ray.position.x = side * 0.91
+            ray.scale = [0.53, 1.82, 0.53]
+            beam.addChild(ray)
+        }
+        motions.append { t in beam.orientation = simd_quatf(angle: t * 0.64, axis: [0, 1, 0]) }
+        reactions[tower] = { _ in
+            Reaction(duration: 2.2) { p in
+                let glow = max(0, sin(.pi * p))
+                beam.scale = .init(repeating: 1 + glow * 0.91)
+                lamp.scale = .init(repeating: 1 + glow * 0.23)
+            }
+        }
+    }
+
+    func surf(_ land: Landscape) {
+        // Each breaker is one merged crest, rolling up the curved beach and receding.
+        for row in 0..<3 {
+            let crest = Entity()
+            island.addChild(crest)
+            part(crest, 0x64D8D3, .zero, .one, shape: .surf)
+            part(crest, 0xE2FFFF, .zero, .one, shape: .froth)
+            crest.orientation = simd_quatf(angle: Float(row) * 0.14, axis: [0, 1, 0])
+            let speed: Float = land.scenery.weather == .wind ? 0.26 : 0.152
+            motions.append { t in
+                let p = (t * speed + Float(row) / 3).truncatingRemainder(dividingBy: 1)
+                let rise = sin(p * .pi)
+                crest.scale = [1.075 - p * 0.33, max(0.001, rise), 1.075 - p * 0.33]
+                crest.position.y = -0.21 + 0.225 * p + 0.089 * rise
+            }
+        }
+    }
+
+    func sailboat(at p: Point3, scale: Float, color: Int) {
+        let boat = group("Sailboat", p, [0.71, 1.26, 0.63])
+        let hull = Entity()
+        boat.addChild(hull)
+        onTap(boat, duration: 2) { p, lift in
+            hull.orientation = simd_quatf(angle: 0.65 * lift, axis: [0, 1, 0])
+            hull.position.x = scale * 0.32 * lift * sin(2 * .pi * p)
+        }
+        hull.scale = .init(repeating: scale)
+        part(hull, color, [0, 0.13, 0], [0.92, 0.32, 0.41])
+        part(hull, 0x643D2C, [0, 0.7, 0], [0.04, 1.2, 0.04], shape: .drum)
+        part(hull, 0xFFF4D8, [-0.17, 0.79, 0], [0.45, 0.83, 0.14], tilt: -0.28, shape: .peak)
+        part(hull, 0xFFD56B, [0.19, 0.66, 0], [0.35, 0.63, 0.12], tilt: 0.37, shape: .peak)
+        motions.append { t in
+            boat.position.y = 0.049 * sin(t * 1.53 + p.x)
+            boat.orientation = simd_quatf(angle: 0.085 * sin(t * 1.53 + p.x), axis: [0, 0, 1])
+        }
+    }
+
+    func seal() {
+        let seal = group("Harbor seal", [-0.15, 0, 2.19], [0.85, 0.58, 0.53])
+        onTap(seal, duration: 1.35) { p, lift in
+            seal.position.y += 0.48 * lift
+            seal.orientation = simd_quatf(angle: 0.8 * lift * cos(.pi * p), axis: [0, 0, 1])
+        }
+        part(seal, 0x526982, [0, 0.12, 0], [0.84, 0.45, 0.46])
+        part(seal, 0x6D8499, [0.28, 0.34, 0], [0.4, 0.41, 0.39])
+        part(seal, 0xCFD6CA, [0.31, 0.3, 0.17], [0.21, 0.15, 0.112])
+        part(seal, 0x172D45, [0.31, 0.345, 0.22], .init(repeating: 0.054))
+        for side: Float in [-1, 1] {
+            part(seal, 0x172D45, [0.308 + side * 0.088, 0.392, 0.159], .init(repeating: 0.048))
+            part(seal, 0x536A81, [-0.44, 0.19, side * 0.085], [0.22, 0.34, 0.085], tilt: 0.55)
+        }
+        motions.append { t in seal.position.y = 0.028 + 0.06 * sin(t * 1.31) }
+    }
+}
+
+private extension Diorama {
+    func atmosphere(_ l: Landscape) {
+        let sky = l.scenery.sky
+        let mist = l.scenery.weather == .fog
+        let wind = l.scenery.weather == .wind
+        let twilight = sky == .dusk || sky == .dawn
+        let colors: [Int]
+        if l.night {
+            colors = mist ? [0x37485F, 0x698295, 0x294456] : [0x101D40, 0x375585, 0x152E4A]
+        } else if mist {
+            colors = [0x95ADBD, 0xE5EAE7, 0x90ABAE]
+        } else if l.drizzle {
+            colors = [0x567796, 0xB5D1DB, 0x86ABAE]
+        } else if sky == .dawn {
+            colors = [0x848FCF, 0xFFCBAC, 0xFFDDB4]
+        } else if sky == .dusk {
+            colors = [0x7567AD, 0xFF9879, 0xFFCE87]
+        } else if l.snowy {
+            colors = [0x709CC6, 0xD6EBF8, 0xAEC6DA]
+        } else {
+            colors = [0x55ADDF, 0xBFE9ED, 0x8DCDCE]
+        }
+        environment.background = .color(UIColor(rgb: colors[1]))
+        if twilight && !l.drizzle && !mist {
+            light.light.color = UIColor(rgb: sky == .dawn ? 0xFFD3AE : 0xFFBB89)
+            light.light.intensity = 1250
+        }
+        skyGradient(colors)
+        if !mist && !l.drizzle {
+            let x: Float = sky == .dawn ? -2.71 : 2.71
+            part(
+                weather, l.night ? 0xFFF5D8 : 0xFFE7A2, [x, twilight ? 1.79 : 2.5, -2.18],
+                .init(repeating: twilight ? 1.04 : 0.72), unlit: true)
+        }
+        if l.night {
+            for i in 0..<58 {
+                let a = Float(i) * 2.4
+                let p: Point3 = [5.6 * cos(a), 0.33 + 2.61 * sin(a * 3.2), -4.5]
+                part(weather, 0xFFF5DA, p, .init(repeating: i % 5 == 0 ? 0.061 : 0.034), unlit: true, shape: .stone)
+            }
+        }
+        if (l.night || twilight) && l.space != .coastal && !l.drizzle {
+            for i in 0..<7 {
+                let a = Float(i) * 0.89
+                let firefly = piece(island, 0xFFF889, [0, 0, 0], .init(repeating: 0.066))
+                firefly.model?.materials = [UnlitMaterial(color: .init(rgb: 0xFFF586))]
+                motions.append { t in
+                    firefly.position = [
+                        2.36 * cos(a + t * 0.12), 0.86 + 0.27 * sin(t + a), 1.84 * sin(a + t * 0.12),
+                    ]
+                    firefly.scale = .init(repeating: 0.05 + 0.031 * sin(a * 3 + t * 1.48))
+                }
+            }
+        }
+        if l.scenery.weather == .rainbow {
+            for (i, color) in [0xFF8876, 0xFFBE68, 0xFFE58D, 0x82DEAE, 0x7CC3FF, 0xAB99EB].enumerated() {
+                let r = 3.59 - Float(i) * 0.094
+                for j in 0...48 {
+                    let a = .pi * Float(j) / 48
+                    part(
+                        weather, color, [r * cos(a), r * sin(a) - 0.92, -3.55], [0.275, 0.108, 0.05],
+                        tilt: a - .pi / 2, unlit: true, shape: .board)
+                }
+            }
+        }
+        if mist || wind || l.drizzle || twilight {
+            for i in 0..<(mist ? 6 : 3) {
+                let cloud = Entity()
+                weather.addChild(cloud)
+                let f = Float(i)
+                let x: Float = (i % 2 == 0 ? -1 : 1) * (2.13 + 0.42 * f)
+                cloud.position = [x, mist ? 0.13 * f : 1.79 + 0.41 * sin(f * 4), -3.4 + 0.44 * f]
+                for j in -2...2 {
+                    let k = Float(j)
+                    let h: Float = mist ? 0.32 : (0.51 - 0.13 * abs(k))
+                    part(
+                        cloud, l.night ? 0x52688D : mist ? 0xD6E0E3 : twilight ? 0xFFD5B3 : 0xD9EAF2,
+                        [0.34 * k, 0, 0], [mist ? 2.58 : 0.86, h, 0.36], unlit: true, shape: .stone)
+                }
+                motions.append { t in
+                    cloud.position.x = x + (wind ? 1.67 : 0.52) * sin(t * (wind ? 0.34 : 0.12) + f)
+                }
+            }
+        }
+        if wind {
+            for i in 0..<9 {
+                let leaf = piece(
+                    weather, l.space == .coastal ? 0xF1FFFF : 0xDBA353, [0, 0, 0], [0.19, 0.036, 0.083])
+                let f = Float(i) * 1.63
+                motions.append { t in
+                    let x = (t * 1.4 + f).truncatingRemainder(dividingBy: 8) - 4
+                    leaf.position = [x, 0.92 + 0.48 * sin(x + f), 1.65 * cos(f)]
+                    leaf.orientation = simd_quatf(angle: t * 2 + f, axis: [0, 0, 1])
+                }
+            }
+        }
+        if l.space == .coastal {
+            flock("Gulls", count: l.stage >= 2 && !l.night ? 3 : 1, white: true)
+        } else if l.night {
+            owl()
+        } else if !l.drizzle && !l.snowy {
+            flock(l.season == 3 ? "Geese" : "Swallows", count: l.season == 3 ? 3 : 2, white: false)
+        }
+    }
+
+    // A camera-facing sky stays behind the island through rotation, zoom and resizing.
+    func skyGradient(_ colors: [Int]) {
+        camera.children.removeAll()
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 2, height: 256), format: format)
+        let image = renderer.image { ctx in
+            let stops = colors.map { UIColor(rgb: $0).cgColor } as CFArray
+            if let gradient = CGGradient(
+                colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: stops, locations: [0, 0.39, 1])
+            {
+                ctx.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 0, y: 256), options: [])
+            }
+        }
+        guard let cg = image.cgImage,
+            let texture = try? TextureResource(
+                image: cg, options: .init(semantic: .color, compression: .none, mipmapsMode: .none))
+        else { return }
+        var material = UnlitMaterial(color: .white)
+        material.color = .init(tint: .white, texture: .init(texture))
+        let sky = ModelEntity(mesh: .generatePlane(width: 128, height: 27), materials: [material])
+        sky.position.z = -40
+        camera.addChild(sky)
+    }
+
+    func flock(_ name: String, count: Int, white: Bool) {
+        for i in 0..<count {
+            let bird = group(name, [0, 0, 0], [0.77, 0.24, 0.34], parent: weather)
+            if white {
+                onTap(bird, duration: 1.6) { p, lift in
+                    bird.position.y -= 0.78 * lift
+                    bird.orientation *= simd_quatf(angle: 0.7 * lift * cos(.pi * p), axis: [1, 0, 0])
+                }
+            }
+            let color = white ? 0xFFF9E9 : 0x34485A
+            part(bird, color, [0, 0, 0], [0.12, 0.12, 0.34], shape: .stone)
+            part(bird, 0xED9B31, [0, 0.023, 0.18], [0.056, 0.044, 0.11], shape: .stone)
+            let phase = Float(i) * 0.82
+            for side: Float in [-1, 1] {
+                let wing = Entity()
+                bird.addChild(wing)
+                part(wing, color, [side * 0.15, 0, 0], [0.35, 0.055, 0.158], shape: .stone)
+                part(
+                    wing, 0x344356, [side * 0.357, -0.045, -0.045], [0.21, 0.045, 0.11], tilt: -side * 0.47,
+                    shape: .stone)
+                motions.append { t in
+                    wing.orientation = simd_quatf(
+                        angle: side * (0.27 + 0.31 * sin(4 * t + phase)), axis: [0, 0, 1])
+                }
+            }
+            motions.append { t in
+                let a = t * 0.26 + phase + 0.58
+                bird.position = [3.04 * cos(a), 2.46 + 0.21 * sin(t + phase), 1.24 * sin(a) - 1.52]
+                bird.orientation = simd_quatf(angle: atan2(-3.04 * sin(a), 1.24 * cos(a)), axis: [0, 1, 0])
+            }
+        }
+    }
+
+    func owl() {
+        let owl = group("Owl", [-1.01, 0.16, 2.15], [0.43, 0.57, 0.42])
+        part(owl, 0x87563F, [0, 0.26, 0], [0.41, 0.54, 0.38], shape: .stone)
+        part(owl, 0xFFCE83, [0, 0.2, 0.09], [0.28, 0.34, 0.23], shape: .stone)
+        for side: Float in [-1, 1] {
+            part(owl, 0x82513F, [0.12 * side, 0.49, 0], [0.17, 0.22, 0.19], tilt: -side * 0.29, shape: .peak)
+            part(owl, 0xFFDF8F, [0.085 * side, 0.39, 0.148], .init(repeating: 0.17), unlit: true, shape: .stone)
+            part(owl, 0x1E2636, [0.085 * side, 0.39, 0.213], .init(repeating: 0.08), shape: .stone)
+        }
+        motions.append { t in owl.orientation = simd_quatf(angle: 0.56 * sin(t * 0.88), axis: [0, 1, 0]) }
+    }
+
+    func gardenFurniture(_ style: Scenery.Furniture) {
+        guard style != .none else { return }
+        let bench = group(style.rawValue, [-1.35, 0.12, 1.41], [1.11, 0.75, 0.67])
+        bench.orientation = simd_quatf(angle: 0.43, axis: [0, 1, 0])
+        for side: Float in [-1, 1] {
+            for z: Float in [-0.18, 0.18] {
+                part(bench, 0x5A3B35, [side * 0.39, 0.17, z], [0.087, 0.43, 0.083], shape: .board)
+            }
+        }
+        for i in 0..<3 {
+            part(bench, 0xCC7948, [0, 0.37, Float(i - 1) * 0.18], [1.14, 0.09, 0.17], shape: .board)
+        }
+        if style == .bench {
+            for side: Float in [-1, 1] {
+                part(bench, 0x5A3B35, [side * 0.39, 0.53, -0.23], [0.087, 0.49, 0.083], shape: .board)
+            }
+            part(bench, 0xFFA971, [0, 0.66, -0.21], [1.14, 0.22, 0.085], shape: .board)
+        } else {
+            for side: Float in [-1, 1] {
+                part(bench, 0x955233, [0, 0.2, side * 0.39], [1.15, 0.083, 0.177], shape: .board)
+                part(bench, 0x5A3B35, [side * 0.39, 0.16, 0], [0.083, 0.072, 0.86], shape: .board)
+            }
+            part(bench, 0xF3C04A, [0, 0.51, 0], [0.18, 0.2, 0.18], shape: .drum)
+        }
     }
 }

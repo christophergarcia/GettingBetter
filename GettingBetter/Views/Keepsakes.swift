@@ -6,13 +6,19 @@ extension Landscape {
     @MainActor init(_ journal: Journal, now: Date) {
         self.init()
         space = journal.space
+        let calendar = Calendar.current
+        season = (calendar.component(.month, from: now) % 12) / 3
+        var hour = calendar.component(.hour, from: now)
         #if targetEnvironment(simulator)
         if journal.preview || journal.vault.defaults !== UserDefaults.standard {
             let values = ProcessInfo.processInfo.environment
             if let s = values["GARDEN_TEST_SEASON"].flatMap(Int.init), (0...3).contains(s) { season = s }
-            if let hour = values["GARDEN_TEST_HOUR"].flatMap(Int.init) { night = !(7...18).contains(hour) }
+            hour = values["GARDEN_TEST_HOUR"].flatMap(Int.init) ?? hour
         }
         #endif
+        let choices = space == .minimal ? Scenery() : journal.scenery
+        seasonalSnow = choices.weather == .automatic
+        scenery = choices.resolved(hour: hour, day: calendar.ordinality(of: .day, in: .year, for: now) ?? 1)
         let data = journal.data
         let active = journal.active
         if let goal = active {

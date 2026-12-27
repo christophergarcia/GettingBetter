@@ -35,11 +35,18 @@ func L(_ key: String) -> String {
     @ObservationIgnored private var writing = false
     @ObservationIgnored private var changedWhileWriting = false
     enum Destination: Hashable { case garden, journey, tools, plan }
+    var welcomeBack = false
     var destination = Destination.garden
     // Appearance belongs to this device. Switching never rewrites or syncs the journal.
     var space: HomeSpace = .garden {
         didSet {
             if !preview && space != oldValue { vault.defaults.set(space.rawValue, forKey: "homeSpace") }
+        }
+    }
+    var scenery = Scenery() {
+        didSet {
+            guard !preview, scenery != oldValue else { return }
+            vault.defaults.set(try? JSONEncoder().encode(scenery), forKey: "scenery")
         }
     }
     var selected: UUID?
@@ -49,10 +56,15 @@ func L(_ key: String) -> String {
     }
     init(vault: Vault = .local) {
         defer {
+            if !preview, let bytes = self.vault.defaults.data(forKey: "scenery"),
+               let saved = try? JSONDecoder().decode(Scenery.self, from: bytes) {
+                scenery = saved
+            }
             if !preview, let stored = self.vault.defaults.string(forKey: "homeSpace") {
                 space = HomeSpace(rawValue: stored) ?? .garden
             }
             #if targetEnvironment(simulator)
+            if Self.testing["GARDEN_REVIEW_TAB"] == "plan" { destination = .plan }
             if preview || self.vault.defaults !== UserDefaults.standard,
                 let raw = Self.testing["GARDEN_TEST_SPACE"], let style = HomeSpace(rawValue: raw)
             {
@@ -97,9 +109,29 @@ func L(_ key: String) -> String {
             #if targetEnvironment(simulator) || GARDEN_DEVICE_TEST
             let isNew = seedSampleIfNew && !FileManager.default.fileExists(atPath: target.file.path)
             #endif
+            #if targetEnvironment(simulator) || (GB_PHONE_REVIEW && os(iOS))
+            // Seed once, before open() creates an empty vault. Never alter an existing journal.
+            #if targetEnvironment(simulator)
+            // UI tests get the same default in temporary storage unless they request a specific fixture.
+            let review = target.file == Vault.local.file || (seedSampleIfNew && Self.sampleDays == nil)
+            #else
+            let review = target.file == Vault.local.file
+            #endif
+            if review && !FileManager.default.fileExists(atPath: target.file.path) {
+                guard let url = Bundle.main.url(forResource: "ReviewJournal", withExtension: "json") else {
+                    throw CocoaError(.fileNoSuchFile)
+                }
+                let sample = try Vault.decode(Data(contentsOf: url))
+                try target.write(sample)
+                target.defaults.set(HomeSpace.coastal.rawValue, forKey: "homeSpace")
+            }
+            #endif
             snapshot = try target.open()
             #if targetEnvironment(simulator) || GARDEN_DEVICE_TEST
             if isNew, let days = Self.sampleDays, days >= 0 {
+                if Self.testing["GARDEN_TEST_RETURN"] == "1" {
+                    target.defaults.set(Date().addingTimeInterval(-8 * 86400), forKey: "lastVisit")
+                }
                 snapshot = Self.sample(days: days)
                 try target.write(snapshot)
             }
@@ -199,6 +231,7 @@ func L(_ key: String) -> String {
                     date: now.addingTimeInterval(-86400 * Double(index)), cyclesCompleted: 3, durationSeconds: 240,
                     reflections: ["A quiet moment."])
             }
+            result.sessionCount = result.recentSessions.count
         }
         #endif
         return result

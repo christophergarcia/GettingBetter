@@ -18,6 +18,14 @@ struct Journey: View {
                 .accessibilityLabel(L("Insights"))
                 .accessibilityValue(L("Check-ins") + ", " + data.checkIns.count.formatted())
                 NavigationLink {
+                    ReflectionView()
+                } label: {
+                    summary(title: "Weekly reflection", symbol: "calendar", metric: "Last seven days")
+                }
+                .accessibilityLabel(L("Weekly reflection"))
+                .accessibilityValue(L("Last seven days"))
+                .accessibilityIdentifier("weeklyReflection")
+                NavigationLink {
                     PracticeHistory()
                 } label: {
                     summary(title: "Practice history", symbol: "wind",
@@ -61,7 +69,7 @@ struct Journey: View {
         .sheet(item: $editing) { GoalEditor(goal: $0) }
     }
 
-    private func summary(title: String, symbol: String, metric: String, count: Int) -> some View {
+    private func summary(title: String, symbol: String, metric: String, count: Int? = nil) -> some View {
         let layout = type.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
             : AnyLayout(HStackLayout(spacing: 14))
@@ -73,7 +81,7 @@ struct Journey: View {
                 .background(Color.fern.opacity(0.1), in: .circle)
             VStack(alignment: .leading, spacing: 3) {
                 Text(L(title)).font(.headline)
-                Text(L(metric) + " · " + count.formatted())
+                Text(L(metric) + (count.map { " · " + $0.formatted() } ?? ""))
                     .font(.subheadline).foregroundStyle(Color.primary.opacity(0.72))
             }
         }
@@ -269,5 +277,66 @@ struct GoalDetails: View {
             .navigationTitle(goal.title)
             .paperList()
             .toolbar { Button(L("Edit")) { edit = goal } }
+    }
+}
+
+private struct ReflectionView: View {
+    @Environment(Journal.self) private var journal
+    @Environment(\.calendar) private var calendar
+    @State private var week: WeeklyReflection?
+
+    var body: some View {
+        List {
+            if let week {
+                Section {
+                    LabeledContent(L("Check-ins"), value: week.checkIns.formatted())
+                    LabeledContent(L("Sessions"), value: week.sessions.formatted())
+                    LabeledContent(L("Personal milestones"), value: week.memories.count.formatted())
+                } header: {
+                    Text((week.start..<week.end).formatted(.interval.day().month()))
+                        .font(.headline).foregroundStyle(Color.fern)
+                }
+                if !week.moods.isEmpty {
+                    Section(L("How I felt")) {
+                        ForEach(MoodRating.allCases) { mood in
+                            if let count = week.moods[mood] {
+                                LabeledContent {
+                                    Text(count.formatted())
+                                } label: {
+                                    Label(L(mood.label), systemImage: mood.icon)
+                                }
+                            }
+                        }
+                    }
+                }
+                if !week.memories.isEmpty {
+                    Section(L("Personal milestones")) {
+                        ForEach(week.memories) { memory in
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(memory.date.formatted(date: .abbreviated, time: .omitted))
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                                Text(memory.text)
+                            }
+                        }
+                    }
+                }
+                if week.checkIns == 0 && week.sessions == 0 && week.memories.isEmpty {
+                    Text(L("Your check-ins, practices and memories from the last seven days will appear here."))
+                }
+            } else {
+                ProgressView()
+            }
+        }
+        .paperList()
+        .navigationTitle(L("Weekly reflection"))
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: journal.data.revision) {
+            let snapshot = journal.data
+            let calendar = calendar
+            let result = await Task.detached {
+                WeeklyReflection(snapshot, now: Date(), calendar: calendar)
+            }.value
+            if !Task.isCancelled { week = result }
+        }
     }
 }

@@ -65,6 +65,7 @@ private extension HomeSpace {
         switch self {
         case .garden: "Grow flowers and meet seasonal visitors."
         case .wilderness: "Tend a fire and build a lakeside retreat."
+        case .coastal: "Light a lighthouse and watch the tide roll in."
         case .minimal: "See your time and milestones at a glance."
         }
     }
@@ -79,7 +80,35 @@ struct SpaceArt: View {
         switch space {
         case .garden: GardenArt()
         case .wilderness: mountainLake
+        case .coastal: coastline
         case .minimal: marker
+        }
+    }
+
+    private var coastline: some View {
+        Canvas { c, size in
+            let w = size.width, h = size.height
+            let sky = Gradient(colors: [Color(hex: 0x649CBF), Color(hex: 0xFFD7A4)])
+            c.fill(
+                Path(CGRect(origin: .zero, size: size)),
+                with: .linearGradient(sky, startPoint: .zero, endPoint: CGPoint(x: 0, y: h * 0.64)))
+            c.fill(
+                Path(ellipseIn: CGRect(x: w * 0.59, y: h * 0.23, width: h * 0.28, height: h * 0.28)),
+                with: .color(Color(hex: 0xFFF2BC)))
+            func shape(_ color: UInt32, _ points: [(CGFloat, CGFloat)]) {
+                var path = Path()
+                path.addLines(points.map { CGPoint(x: $0.0 * w, y: $0.1 * h) })
+                path.closeSubpath()
+                c.fill(path, with: .color(Color(hex: color)))
+            }
+            shape(0x207E94, [(0, 0.61), (1, 0.61), (1, 1), (0, 1)])
+            shape(0x244859, [(0, 0.57), (0.34, 0.52), (0.52, 0.58), (0.65, 0.78), (0, 0.86)])
+            shape(0xFFF8DF, [(0.21, 0.58), (0.26, 0.19), (0.36, 0.19), (0.41, 0.58)])
+            shape(0xD7523D, [(0.227, 0.45), (0.24, 0.34), (0.38, 0.34), (0.393, 0.45)])
+            shape(0x1B394C, [(0.2, 0.21), (0.31, 0.09), (0.42, 0.21)])
+            shape(0xF6AC4E, [(0.26, 0.22), (0.36, 0.22), (0.36, 0.29), (0.26, 0.29)])
+            shape(0x5FD0CB, [(0, 0.76), (0.34, 0.72), (0.74, 0.82), (1, 0.74), (1, 1), (0, 1)])
+            shape(0xF9F6DB, [(0.42, 0.87), (0.72, 0.91), (1, 0.82), (0.75, 0.95)])
         }
     }
 

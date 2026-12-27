@@ -36,6 +36,11 @@ if [[ "$mode" != --full ]]; then
     export TEST_RUNNER_GARDEN_SKIP_TIMING=1
     xcodebuild -scheme "GettingBetter" -configuration Debug -destination "platform=iOS Simulator,id=$device" \
         -parallel-testing-enabled NO -derivedDataPath "$derived" -resultBundlePath "$results/app.xcresult" \
+        -only-testing:GardenUITests/GardenTests/testPersonalSupport \
+        -only-testing:GardenUITests/GardenTests/testWeeklyReflection \
+        -only-testing:GardenUITests/GardenTests/testCoastalScenery \
+        -only-testing:GardenUITests/GardenTests/testCoastalHeaderWhileScrolling \
+        -only-testing:GardenUITests/GardenTests/testReviewJournal \
         -only-testing:GardenUITests/GardenTests/testGarden \
         -only-testing:GardenUITests/GardenTests/testTwoQuickCheckIns \
         -only-testing:GardenUITests/GardenTests/testMinimalMoments \

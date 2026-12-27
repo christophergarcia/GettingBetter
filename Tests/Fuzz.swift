@@ -149,18 +149,25 @@ private struct Campaign {
                     id: UUID(), date: base.addingTimeInterval(Double(delta)), mood: MoodRating(rawValue: number(6)),
                     urgeLevel: level, haltFlags: marked ? [flag] : [], gratitudeNote: ""))
         }
-        let stats = Insights(entries: entries, calendar: cal)
+        let now = cal.date(byAdding: .day, value: 13, to: base) ?? base
+        let stats = Insights(entries: entries, now: now, calendar: cal)
         let sorted = entries.sorted { $0.date > $1.date }
         let day = sorted.filter { cal.isDate($0.date, inSameDayAs: base) }
         let moods = sorted.compactMap { $0.mood?.rawValue }
+        let today = cal.startOfDay(for: now)
+        let recentStart = cal.date(byAdding: .day, value: -6, to: today) ?? today
+        let previousStart = cal.date(byAdding: .day, value: -13, to: today) ?? recentStart
+        let recentMoods = sorted.filter { $0.date >= recentStart && $0.date <= now }.compactMap { $0.mood?.rawValue }
+        let previousMoods = sorted.filter { $0.date >= previousStart && $0.date < recentStart }.compactMap { $0.mood?.rawValue }
         try check(
             stats.entries(on: base).elementsEqual(day) && stats.hasMood == !moods.isEmpty
-                && (stats.comparison != nil) == (moods.count >= 10),
+                && (stats.comparison != nil) == (!recentMoods.isEmpty && !previousMoods.isEmpty),
             "day lookup \(base) \(cal.timeZone.identifier) dates \(entries.map(\.date))")
         if let comparison = stats.comparison {
             try check(
-                comparison.recent == Double(moods[0..<5].reduce(0, +)) / 5
-                    && comparison.previous == Double(moods[5..<10].reduce(0, +)) / 5, "mood order \(moods)")
+                comparison.recent == Double(recentMoods.reduce(0, +)) / Double(recentMoods.count)
+                    && comparison.previous == Double(previousMoods.reduce(0, +)) / Double(previousMoods.count),
+                "mood windows recent \(recentMoods) previous \(previousMoods)")
         }
         let rated = entries.filter { $0.urgeLevel != nil }
         let yes = rated.filter { !$0.haltFlags.isEmpty }.compactMap(\.urgeLevel)
@@ -203,6 +210,22 @@ private struct Campaign {
             influence: choices.random.nextBool() ? note : nil)
         archive.checkIns.append(entry)
         archive.keepsakes = [Keepsake(name: note, photo: Data(repeating: UInt8(level), count: number(256)))]
+        let calendar = calendars[level % calendars.count]
+        let hour = calendar.component(.hour, from: entry.date)
+        let day = calendar.ordinality(of: .day, in: .year, for: entry.date) ?? 1
+        let conditions = Scenery().resolved(hour: hour, day: day)
+        try check(conditions.sky != .automatic && conditions.weather != .automatic &&
+                  conditions.resolved(hour: (hour+1)%24, day: day+1) == conditions,
+                  "unexpected conditions day \(day), hour \(hour)")
+        let pin = SupportPin.keepsake(archive.keepsakes[0].id)
+        archive.setPinned(pin, true)
+        archive.setPinned(pin, level > 0)
+        try check((archive.supportPins?.contains(pin) == true) == (level > 0), "pin level \(level)")
+        let feedback: Bool? = level == 0 ? nil : level.isMultiple(of: 2)
+        archive.recentSessions = [Practice(techniqueRaw: "halt", date: entry.date, cyclesCompleted: 0,
+                                           durationSeconds: 1, helped: feedback)]
+        let summary = WeeklyReflection(archive, now: entry.date, calendar: calendars[level % calendars.count])
+        try check(summary.sessions == 1 && summary.checkIns >= 1, "missing current entry \(entry.date)")
         archive.waterCount = number(1_000_000)
         let restored = try Vault.decode(Vault.encode(archive))
         try check(archive == restored, "archive round trip level \(level) note \(note.debugDescription)")
@@ -212,7 +235,7 @@ private struct Campaign {
 }
 
 extension Campaign {
-    @MainActor func journalSequence() throws {
+    @MainActor func journalSequence(reviews: Campaign) throws {
         let name = UUID().uuidString
         let root = FileManager.default.temporaryDirectory.appending(path: name)
         let defaults = UserDefaults(suiteName: name)!
@@ -221,6 +244,15 @@ extension Campaign {
             defaults.removePersistentDomain(forName: name)
             try? FileManager.default.removeItem(at: root)
         }
+        let now = reviews.date()
+        let zone = reviews.pick(calendars)
+        let review = ReviewJournal.make(now: now, calendar: zone, photos: (1...4).map { Data([UInt8($0)]) })
+        let copy = try Vault.decode(Vault.encode(review))
+        try check(copy == review && copy.checkIns.count == 382 && copy.recentSessions.count == 173,
+                  "sample journal round trip at \(now), zone \(zone.timeZone.identifier)")
+        let week = WeeklyReflection(review, now: now, calendar: zone)
+        try check(week.checkIns == 7 && week.sessions == 4 && week.memories.count == 4,
+                  "review date \(now), zone \(zone.timeZone.identifier)")
         var journal = Journal(vault: vault)
         var expected = [RecoveryGoal]()
         enum Action: CaseIterable { case add, edit, remove, switchSpace, reopen, reset, rejectSave }
@@ -274,17 +306,18 @@ extension Campaign {
         let groups = Campaign(seed: seed &+ 1)
         let timelines = Campaign(seed: seed &+ 2)
         let choices = Campaign(seed: seed &+ 3)
+        let reviews = Campaign(seed: seed &+ 4)
         let full = ProcessInfo.processInfo.environment["GARDEN_FUZZ_FULL"] == "1"
         let suites: [(String, Int, () throws -> Void)] = full ? [
             ("milestones", 30_000, { try milestone(timelines: timelines) }), ("restarts", 15_000, restart),
             ("reminders", 5_000, { try reminders(groups: groups) }), ("insights", 20_000, insights),
             ("counters", 25_000, counter), ("archives", 5_000, { try archive(choices: choices) }),
-            ("journal sequences", 40, journalSequence),
+            ("journal sequences", 40, { try journalSequence(reviews: reviews) }),
         ] : [
             ("milestones", 1_500, { try milestone(timelines: timelines) }), ("restarts", 750, restart),
             ("reminders", 250, { try reminders(groups: groups) }), ("insights", 1_000, insights),
             ("counters", 1_250, counter), ("archives", 250, { try archive(choices: choices) }),
-            ("journal sequences", 10, journalSequence),
+            ("journal sequences", 10, { try journalSequence(reviews: reviews) }),
         ]
         var count = 0
         for (name, cases, test) in suites {

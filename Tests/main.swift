@@ -129,7 +129,7 @@ let observations = (0..<10).map { i -> DailyCheckIn in
         urgeLevel: i < 5 ? 8 : 2, haltFlags: i < 5 ? [.tired] : [], gratitudeNote: "")
 }
 precondition(Insights(entries: Array(observations.prefix(9))).association == nil)
-precondition(Insights(entries: observations).comparison?.recent == 4)
+precondition(Insights(entries: observations).comparison?.previous == 2)
 precondition(Insights(entries: observations).association == .tired)
 
 // Seed 20261224. With six entries per group, 11/6 qualifies against 5/6 exactly.
@@ -171,10 +171,43 @@ func verifyDayLookup() {
     }
     precondition(Insights(entries: sameDay).association == nil)
     let mixed = Insights(entries: sameDay + observations.reversed())
-    precondition(mixed.hasMood && mixed.comparison?.recent == 4)
+    precondition(mixed.hasMood && mixed.comparison?.previous == 2)
     precondition(mixed.association == .tired)
 }
 verifyDayLookup()
+
+func verifySevenDayComparison() {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    // Span the spring daylight-saving change on March 8, 2026.
+    let now = calendar.date(from: DateComponents(year: 2026, month: 3, day: 12, hour: 15))!
+    let today = calendar.startOfDay(for: now)
+    let recentStart = calendar.date(byAdding: .day, value: -6, to: today)!
+    let previousStart = calendar.date(byAdding: .day, value: -13, to: today)!
+    func entry(_ date: Date, _ mood: MoodRating?) -> DailyCheckIn {
+        DailyCheckIn(id: UUID(), date: date, mood: mood, urgeLevel: nil, haltFlags: [], gratitudeNote: "")
+    }
+    let entries = [
+        entry(now.addingTimeInterval(60), .rough), // Future entry ignored.
+        entry(now, .bright), // 5 in last 7 days.
+        entry(recentStart, .okay), // 3 at exact start of last 7 days -> mean 4.0.
+        entry(recentStart.addingTimeInterval(-1), .heavy), // 2 at end of previous 7 days.
+        entry(previousStart, .steady), // 4 at exact start of previous 7 days -> mean 3.0.
+        entry(previousStart.addingTimeInterval(-1), .rough), // Older than 14 days ignored.
+        entry(now, nil), // Check-in without mood ignored.
+    ]
+    let stats = Insights(entries: entries, now: now, calendar: calendar)
+    precondition(stats.recentMood == .steady)
+    precondition(stats.comparison?.recent == 4.0 && stats.comparison?.previous == 3.0)
+    precondition(stats.trend == .brighter)
+
+    let recentOnly = Insights(entries: [entry(now, .bright)], now: now, calendar: calendar)
+    precondition(recentOnly.hasMood && recentOnly.recentMood == .bright && recentOnly.comparison == nil && recentOnly.trend == nil)
+
+    let oldOnly = Insights(entries: [entry(previousStart.addingTimeInterval(-86_400), .heavy)], now: now, calendar: calendar)
+    precondition(oldOnly.hasMood && oldOnly.recentMood == .heavy && oldOnly.comparison == nil && oldOnly.trend == nil)
+}
+verifySevenDayComparison()
 print("Insight thresholds, comparisons and daylight-saving day lookup passed")
 precondition(Exercise.allCases.count == 12)
 let toolGroups = Exercise.Group.allCases
@@ -238,7 +271,7 @@ print("12 tool definitions and reference formats passed")
     precondition(reopened.data.goals[1].stage(at: Date()) == 1 && second.accumulated >= 3800)
     precondition(journal.space == .garden)
     let original = journal.data
-    for space in [HomeSpace.wilderness, .minimal, .garden] {
+    for space in [HomeSpace.wilderness, .coastal, .minimal, .garden] {
         precondition(space.labels(streakFree: false).count == Growth.steps.count + 1)
         journal.space = space
         journal.flush()
@@ -246,6 +279,10 @@ print("12 tool definitions and reference formats passed")
         precondition(next.space == space && journal.selected == first.id)
         precondition(next.data == original && journal.data == original)
     }
+    journal.scenery = Scenery(sky: .dusk, weather: .fog, flowers: .sun, paint: .blue, furniture: .bench)
+    precondition(Journal(vault: vault).scenery == journal.scenery && journal.data == original)
+    defaults.set(Data([0]), forKey: "scenery")
+    precondition(Journal(vault: vault).scenery == Scenery())
     precondition(HomeSpace.minimal.labels(streakFree: true) == ["Growing at my pace"])
     defaults.set("unrecognized", forKey: "homeSpace")
     precondition(Journal(vault: vault).space == .garden)
@@ -670,3 +707,100 @@ verifyClock()
 #if GARDEN_FUZZ
 MainActor.assumeIsolated { runFuzzTests() }
 #endif
+
+func verifyPersonalSupport() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "America/Los_Angeles")!
+    let now = calendar.date(from: DateComponents(year: 2026, month: 3, day: 10, hour: 12))!
+    let start = calendar.date(from: DateComponents(year: 2026, month: 3, day: 4))!
+    var data = Archive()
+    let keepsake = Keepsake(name: "Hidden", showInPause: false)
+    data.keepsakes = [keepsake]
+    let pins: Set<SupportPin> = [.memory(UUID()), .exercise("ground"), .person(UUID()), .plan(UUID()), .keepsake(keepsake.id)]
+    for pin in pins {
+        data.setPinned(pin, true)
+        data.setPinned(pin, true)
+    }
+    var goal = RecoveryGoal(title: "Test", category: .custom)
+    goal.memories = [Memory(date: start, text: "First"), Memory(date: now, text: "Last"),
+                     Memory(date: start.addingTimeInterval(-1), text: "Old")]
+    data.goals = [goal]
+    for (date, helped) in [(now, true), (start, false), (now.addingTimeInterval(1), nil)] {
+        data.recentSessions.append(Practice(techniqueRaw: "ground", date: date, cyclesCompleted: 0,
+                                            durationSeconds: 30, helped: helped))
+        data.checkIns.append(DailyCheckIn(id: UUID(), date: date, mood: helped == false ? nil : .steady,
+                                         urgeLevel: nil, haltFlags: [], gratitudeNote: ""))
+    }
+    let restored = try Vault.decode(Vault.encode(data))
+    precondition(restored.supportPins == pins && restored.supportKeepsakes.isEmpty)
+    data.keepsakes[0].showInPause = true
+    precondition(data.supportKeepsakes.first?.id == keepsake.id)
+    for pin in pins { data.setPinned(pin, false) }
+    precondition(data.supportPins == nil)
+    let feedback = PracticeFeedback.totals(restored.recentSessions)
+    precondition(feedback[.ground]?.helpful == 1 && feedback[.ground]?.rated == 2)
+    let week = WeeklyReflection(restored, now: now, calendar: calendar)
+    precondition(week.checkIns == 2 && week.sessions == 2 && week.moods == [.steady: 1])
+    precondition(week.memories.map(\.text) == ["Last", "First"])
+    precondition(!WeeklyReflection.isReturning(nil, now: now))
+    precondition(!WeeklyReflection.isReturning(now.addingTimeInterval(-604799), now: now))
+    precondition(WeeklyReflection.isReturning(now.addingTimeInterval(-604800), now: now))
+    print("Support pins, feedback, weekly DST boundaries and return threshold passed")
+}
+try verifyPersonalSupport()
+
+#if GARDEN_BENCHMARK
+func verifyReflectionBudget() {
+    let now = Date()
+    var data = Archive()
+    data.checkIns = (0..<3000).map { _ in
+        DailyCheckIn(id: UUID(), date: now, mood: .okay, urgeLevel: nil, haltFlags: [], gratitudeNote: "")
+    }
+    data.recentSessions = (0..<3000).map { _ in
+        Practice(techniqueRaw: "halt", date: now, cyclesCompleted: 0, durationSeconds: 30, helped: true)
+    }
+    let elapsed = ContinuousClock().measure {
+        let week = WeeklyReflection(data, now: now, calendar: .current)
+        let feedback = PracticeFeedback.totals(data.recentSessions)
+        precondition(week.sessions == 3000 && week.checkIns == 3000 && feedback[.halt]?.helpful == 3000)
+    }
+    print("Weekly reflection and feedback, 3000 check-ins and 3000 practices: \(elapsed), budget 50 ms")
+    precondition(elapsed < .milliseconds(50))
+}
+verifyReflectionBudget()
+#endif
+
+func verifyScenery() {
+    let choices = Scenery()
+    var forecasts: Set<Scenery.Weather> = []
+    for day in 1...366 {
+        for hour in 0..<24 {
+            let conditions = choices.resolved(hour: hour, day: day)
+            forecasts.insert(conditions.weather)
+            let expected: Scenery.Sky = (5...6).contains(hour) ? .dawn :
+                (7...16).contains(hour) ? .day : (17...18).contains(hour) ? .dusk : .night
+            precondition(conditions.sky == expected)
+            precondition(conditions.weather != .rainbow || expected != .night)
+        }
+    }
+    precondition(forecasts == Set(Scenery.Weather.allCases.filter { $0 != .automatic }))
+    precondition(Set(HomeSpace.coast).count == Growth.steps.count + 1)
+    for night in [true, false] {
+        for space in HomeSpace.allCases {
+            func ambient(_ weather: Scenery.Weather) -> GardenAmbience {
+                GardenAmbience(space: space, season: 1, night: night, weather: weather)
+            }
+            precondition(ambient(.rain) == (night ? .rainNight : .rainDay))
+            precondition(ambient(.fog) == .fog && ambient(.wind) == .wind)
+            if space == .coastal {
+                precondition(ambient(.clear) == (night ? .surfNight : .surf))
+            } else {
+                precondition(ambient(.clear) == (night ? .clearNight : .sunnyDay))
+            }
+        }
+    }
+    print("All 8,784 seasonal clock and weather combinations and ambient profiles passed")
+}
+verifyScenery()
+
+try ReviewJournal.verifyAndPrepare()

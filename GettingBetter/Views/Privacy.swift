@@ -174,6 +174,10 @@ struct Privacy: View {
                 #endif
                 try journal.adopt(Archive())
                 journal.space = .garden
+                journal.scenery = Scenery()
+                journal.vault.defaults.removeObject(forKey: "scenery")
+                journal.welcomeBack = false
+                journal.vault.defaults.removeObject(forKey: "lastVisit")
                 for name in ["daily", "kind", "milestones", "protect"] {
                     UserDefaults.standard.removeObject(forKey: name)
                 }

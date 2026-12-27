@@ -3,29 +3,6 @@ import AudioToolbox
 import Foundation
 import UIKit
 
-enum GardenAmbience: Equatable {
-    case rainDay
-    case rainNight
-    case sunnyDay
-    case autumnDay
-    case winterDay
-    case clearNight
-
-    init(season: Int, night: Bool, drizzle: Bool) {
-        if drizzle {
-            self = night ? .rainNight : .rainDay
-        } else if night {
-            self = .clearNight
-        } else if season == 3 {
-            self = .autumnDay
-        } else if season == 0 {
-            self = .winterDay
-        } else {
-            self = .sunnyDay
-        }
-    }
-}
-
 final class SoundManager {
     static let shared = SoundManager()
 
@@ -541,6 +518,18 @@ final class SoundManager {
                         let lpCut: Double
                         let hpCut: Double
                         switch active {
+                        case .surf, .surfNight:
+                            lpCut = active == .surf ? 1720 : 980
+                            hpCut = 104
+                            voice.cachedBedLevel = active == .surf ? 1.31 : 1.08
+                        case .wind:
+                            lpCut = 850
+                            hpCut = 125
+                            voice.cachedBedLevel = 1.1
+                        case .fog:
+                            lpCut = 430
+                            hpCut = 112
+                            voice.cachedBedLevel = 0.55
                         case .rainDay:
                             lpCut = 2250.0; hpCut = 280.0; voice.cachedBedLevel = 1.05
                         case .rainNight:
@@ -561,6 +550,14 @@ final class SoundManager {
 
                     let swell: Double
                     switch active {
+                    case .surf, .surfNight:
+                        // Slow wash and retreat, phase-modulated so successive waves differ.
+                        let cycle = twoPi * 0.152 * t + 0.42 * sin(0.33 * t)
+                        swell = 0.56 + 0.32 * sin(cycle) - 0.105 * sin(2 * cycle)
+                    case .wind:
+                        swell = 0.59 + 0.27 * sin(0.76 * t) + 0.13 * sin(1.81 * t)
+                    case .fog:
+                        swell = 0.68 + 0.15 * sin(0.39 * t)
                     case .rainDay:
                         swell = 0.88 + 0.12 * (0.6 * sin(twoPi * 0.055 * t) + 0.4 * sin(twoPi * 0.037 * t))
                     case .rainNight:
@@ -582,6 +579,8 @@ final class SoundManager {
 
                     var detail = 0.0
                     switch active {
+                    case .wind, .fog, .surf, .surfNight:
+                        break
                     case .rainDay, .rainNight:
                         let nightRain = active == .rainNight
                         detail += voice.drop0.sample(rate: rate, night: nightRain, pink: pink, rng: &voice.rng)

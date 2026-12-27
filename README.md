@@ -1,6 +1,8 @@
 # Getting Better
 
-A free, open-source recovery companion for iPhone. Choose a cottage garden, a mountain retreat or a simple progress overview. Start today or enter a date from your past. Your milestones stay with you through setbacks and time away.
+[Product roadmap](PRODUCT_ROADMAP.md) · [Release readiness](ROADMAP.md)
+
+A free, open-source recovery companion for iPhone. Choose a cottage garden, a mountain retreat, a coast or a simple progress overview. Start today or enter a date from your past. Your milestones stay with you through setbacks and time away.
 
 <p align="center">
 <img src="Screenshots/garden.png" width="30%" alt="Snowman and blossom tree beside a snowy cottage with a bluebird on its roof">
@@ -14,11 +16,25 @@ Choose a home screen when you first open the app or go to **Settings → Choose 
 
 - **Garden** — Turn the island, zoom in, water your plants or take a quiet break. Tap a tree to shake loose leaves or petals, or tap the rabbit for one of four reactions. A turkey takes the rabbit’s place during U.S. Thanksgiving week. During Christmas week, a snowman visits and snow falls around the cottage. Tap the visitors to discover a wing flap or a wave. The bluebird, pond and cottage respond to taps too. Open the collection without gestures. Tap the milestone below your journey to revisit a celebration or preview an anonymous card.
 - **Wilderness** — Turn the mountain landscape, tend the campfire and watch for wildlife. Your milestones add details like a fishing dock, a canoe and a lookout tower. Winter brings snow to the peaks and pines.
+- **Coastal** — Turn the island, light the beacon and watch gulls glide above rolling surf. Tide pools, a shore crab, a jetty, sailboats, a harbor seal and other discoveries appear as your journey grows.
 - **Minimal** — Drag across **Moments** to revisit dated memories, milestones and [good news from around the world](Docs/WORLD_MOMENTS.md). The line spans your journey through today and rises once per date with a moment. Tap **+** to save a memory. The arrows reach every entry, even on the same day. Hiding home details or choosing streak-free tracking hides the graph. Relax offers a stationary point of focus with optional ambient sound.
 
-During Christmas week, tap an object in Garden or Wilderness to shake loose a little snow. Reduce Motion and Reduce stimulation turn this effect off.
+### Scenery and sound
+
+Use **Settings → Scenery** or the horizon button in **Relax**. Automatic uses local time for sunrise (5–7 am), daylight, sunset (5–7 pm) and night. Simulated weather changes in three-hour blocks, with occasional rainbows after rain. No network or location access is needed. Seasonal snow takes priority in automatic mode. Select any weather to override it.
+
+Choose the cottage color, flowers and outdoor furniture in Garden. These settings stay on this device. At dusk look for fireflies, at night an owl and stars, and in autumn migrating geese. In Relax, turn on ambient sound for surf, rain, wind or seasonal sounds. It stops on exit or when the app goes into the background.
+
+During Christmas week, tap a snow-covered object in Garden or Wilderness to shake loose a little snow. Reduce Motion and Reduce stimulation stop ambient animation and tap effects.
 
 [Check-in example](Screenshots/check.png) · [Support screen](Screenshots/support.png) · [Tools](Screenshots/tools.png) · [Try the tour](https://cmgarcia.com/gettingbetter/#tour)
+
+## What works for me
+
+- Open **I’m struggling now → Personalize support** to pin exercises, trusted people, coping plans, visible keepsakes or dated memories below immediate help. Switch an item off to unpin it.
+- At the end of a practice, optionally answer **Did this help?** Tap the selected answer again to clear it. Save the practice to include it in **Journey → Practice history**, where each score shows helpful answers out of all rated sessions for that exercise.
+- Open **Journey → Weekly reflection** for today and the previous six calendar days across all journeys. It includes check-ins, mood ratings, practices and personal milestones.
+- After seven days away, the home screen offers a dismissible welcome. The visit time stays on this device.
 
 ## Other tabs
 
@@ -47,7 +63,9 @@ Getting Better offers self-guided support. It cannot diagnose, provide treatment
 
 Run [`Tests/verify.sh`](Tests/verify.sh) from the project root with a single iPhone Simulator booted. With multiple devices, pass the desired Simulator UDID as the first argument. The command runs the full host tests, builds for Release testing, runs the UI, accessibility and performance tests, then checks the metrics in the new Xcode result bundle. Tested with Xcode 27 and Python 3.
 
-The review opens a 370-day overview at standard and accessibility text sizes, checks the Check In target, and runs the scrolling workload against a 3,000-day garden. The rendering tests use an 8.3 ms frame budget. The Minimal test sweeps across 3,000 memories over 9,000 days and back, twice, with no overruns or missed frames allowed. A list may record up to two expected overruns when creating the first offscreen rows. A missed frame or a repeat-scroll overrun still fails the list test. The scene complexity check limits models and triangles and logs timing separately. Use `GARDEN_FUZZ_SEED` to replay both logic and UI journeys.
+The review opens a 370-day overview at standard and accessibility text sizes, checks the Check In target, and runs the scrolling workload against a 3,000-day garden. The rendering tests use an 8.3 ms frame budget. The Minimal test sweeps across 3,000 memories over 9,000 days and back, twice, with no overruns or missed frames allowed. A list may record up to two expected overruns when creating the first offscreen rows. A missed frame or a repeat-scroll overrun still fails the list test. The scene complexity check allows fewer than 150 models and 500,000 triangles. Coastal turning and first and repeated scrolls also require zero late frames and zero overruns of 8.3 ms. Use `GARDEN_FUZZ_SEED` to replay both logic and UI journeys.
+
+The optimized host benchmark in `Tests/run.sh --full` allows 50 ms to summarize 3,000 check-ins and 3,000 rated practices together.
 
 The Simulator limits are 8 seconds to usable content and 9 seconds for the first and each repeated fast swipe pair, including XCTest waits. The check also requires at least two recorded measurements of each metric. Peak physical memory must stay at or below 160 MB and scroll plus deceleration at or below 3.4 seconds. These regression limits depend on the fixture and device. Screen-reader review and physical-device profiling remain separate.
 
@@ -66,3 +84,11 @@ Open GettingBetter.xcodeproj, choose the shared GettingBetter scheme and run on 
 [Development guide](Docs/ARCHITECTURE.md) · [Status](DEVELOPMENT_STATUS.md) · [Privacy and security](Docs/PRIVACY.md) · [Evidence and resources](Docs/EVIDENCE.md) · [Accessibility](Docs/ACCESSIBILITY.md) · [Assets](Docs/ASSETS.md) · [Contributing](CONTRIBUTING.md) · [Roadmap](ROADMAP.md) · [Draft release](Docs/RELEASE.md) · [Website source](Website/index.html)
 
 [MIT license](LICENSE)
+
+## Reviewing Getting Better in Simulator
+
+Run `Tests/review.sh` with one iPhone Simulator booted, or pass its UDID. Use `REVIEW_TAB=plan Tests/review.sh` to start in My Plan. The script installs the regular Getting Better app in place and preserves its journal and preferences.
+
+Both Debug and Release Simulator builds start in Coastal with three journeys, 382 check-ins, 173 practices, 20 memories and four [keepsake photos](Tests/ReviewPhotos/README.md). The build phase creates the sample from [ReviewJournal.swift](Tests/ReviewJournal.swift). The app seeds the local Simulator journal once per installation and preserves edits across launches and rebuilds. It leaves the original Garden journal untouched and disables iCloud sync in Simulator.
+
+UI tests use isolated temporary journals or in-memory fixtures. Set `GARDEN_TEST_DAYS=-1` in the scheme’s launch environment to preview onboarding without changing the saved sample. Remove that variable to return to the populated journal. Normal device builds exclude the sample.

@@ -55,6 +55,8 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		230FCBD4319ABB10E2D3A412 /* ReviewJournal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewJournal.swift; sourceTree = "<group>"; };
+		FE23EF8BF514FE20D5EE9C11 /* ReviewPhotos */ = {isa = PBXFileReference; lastKnownFileType = folder; path = ReviewPhotos; sourceTree = "<group>"; };
 		5FB04BE3EAA2FE2119F1CBC4 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = "Localizable.xcstrings"; path = "GettingBetter/Localizable.xcstrings"; sourceTree = SOURCE_ROOT; };
 		390BA20E6620C65BE7DE80DC /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; name = "InfoPlist.xcstrings"; path = "GettingBetter/InfoPlist.xcstrings"; sourceTree = SOURCE_ROOT; };
 		487A01539E6E7DCCC596B2CE /* Privacy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Privacy.swift"; path = "GettingBetter/Views/Privacy.swift"; sourceTree = SOURCE_ROOT; };
@@ -114,12 +116,23 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		312235B2B351AD27A8EF871D /* Sample Journal */ = {
+			isa = PBXGroup;
+			children = (
+				230FCBD4319ABB10E2D3A412 /* ReviewJournal.swift */,
+				FE23EF8BF514FE20D5EE9C11 /* ReviewPhotos */,
+			);
+			name = "Sample Journal";
+			path = Tests;
+			sourceTree = "<group>";
+		};
 		2C7D1DA619E8A2A6AC96C22E = {
 			isa = PBXGroup;
 			children = (
 				5BAF57943B36AF3653233A6D /* GettingBetter */,
 				C52D5431B61452279983A1FF /* Products */,
 				BA3A3B519B61E26D0D8DEA91 /* Frameworks */,
+				312235B2B351AD27A8EF871D /* Sample Journal */,
 				057A4A8AE7AFEA89F08BE506 /* GardenTests.swift */,
 			);
 			sourceTree = "<group>";
@@ -387,7 +400,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
                 CODE_SIGN_ENTITLEMENTS = GettingBetter/GettingBetter.entitlements;
-				CURRENT_PROJECT_VERSION = 20;
+				CURRENT_PROJECT_VERSION = 21;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GettingBetter/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -395,8 +408,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5.2;
+				MARKETING_VERSION = 1.7;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter;
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]" = "$(inherited) LOCAL_ONLY";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;
@@ -427,7 +441,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
                 CODE_SIGN_ENTITLEMENTS = GettingBetter/GettingBetter.entitlements;
-				CURRENT_PROJECT_VERSION = 20;
+				CURRENT_PROJECT_VERSION = 21;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GettingBetter/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -435,8 +449,9 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.5.2;
+				MARKETING_VERSION = 1.7;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter;
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]" = "$(inherited) LOCAL_ONLY";
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
 				SUPPORTS_MACCATALYST = NO;

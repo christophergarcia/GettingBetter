@@ -52,6 +52,23 @@
         }
       }
     },
+    "A little heavier lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A little heavier lately"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un poco más pesado últimamente"
+          }
+        }
+      }
+    },
     "A moment I appreciated": {
       "extractionState": "manual",
       "localizations": {
@@ -579,6 +596,23 @@
         }
       }
     },
+    "At a glance": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At a glance"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De un vistazo"
+          }
+        }
+      }
+    },
     "Authentication unavailable or canceled.": {
       "extractionState": "manual",
       "localizations": {
@@ -592,6 +626,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Autenticación no disponible o cancelada."
+          }
+        }
+      }
+    },
+    "Automatic": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automático"
+          }
+        }
+      }
+    },
+    "Automatic follows your local clock and changes the weather without using your location.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic follows your local clock and changes the weather without using your location."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El modo automático sigue tu hora local y cambia el clima sin usar tu ubicación."
           }
         }
       }
@@ -630,6 +698,40 @@
         }
       }
     },
+    "Beach grass": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beach grass"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hierba de playa"
+          }
+        }
+      }
+    },
+    "Beacon lit": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Beacon lit"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faro encendido"
+          }
+        }
+      }
+    },
     "Before": {
       "extractionState": "manual",
       "localizations": {
@@ -660,6 +762,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Activación conductual"
+          }
+        }
+      }
+    },
+    "Bench": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bench"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Banco"
           }
         }
       }
@@ -813,6 +932,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Radiante"
+          }
+        }
+      }
+    },
+    "Buoys": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buoys"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Boyas"
           }
         }
       }
@@ -987,6 +1123,40 @@
         }
       }
     },
+    "Check in whenever you like to notice patterns in your mood and look back on past days.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check in whenever you like to notice patterns in your mood and look back on past days."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registra cómo estás cuando quieras para notar patrones en tu ánimo y revisar días pasados."
+          }
+        }
+      }
+    },
+    "Check in with a mood during both the last 7 days and the previous 7 days to compare.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check in with a mood during both the last 7 days and the previous 7 days to compare."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registra tu ánimo en los últimos 7 días y en los 7 días anteriores para compararlos."
+          }
+        }
+      }
+    },
     "Check notification permissions in Settings.": {
       "extractionState": "manual",
       "localizations": {
@@ -1000,6 +1170,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Revisa los permisos de notificaciones en Ajustes."
+          }
+        }
+      }
+    },
+    "Check-in": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check-in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registro"
           }
         }
       }
@@ -1085,6 +1272,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Elegir una copia"
+          }
+        }
+      }
+    },
+    "Choose a date": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a date"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elegir una fecha"
           }
         }
       }
@@ -1191,6 +1395,23 @@
         }
       }
     },
+    "Clifftop pines": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clifftop pines"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinos del acantilado"
+          }
+        }
+      }
+    },
     "Close": {
       "extractionState": "manual",
       "localizations": {
@@ -1238,6 +1459,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Falta la copia de iCloud. Se pausó la sincronización para evitar recuperar datos borrados."
+          }
+        }
+      }
+    },
+    "Coast": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coast"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costa"
+          }
+        }
+      }
+    },
+    "Coastal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coastal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Costa"
           }
         }
       }
@@ -1412,6 +1667,23 @@
         }
       }
     },
+    "Cornflower": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cornflower"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Azul aciano"
+          }
+        }
+      }
+    },
     "Cottage": {
       "extractionState": "manual",
       "localizations": {
@@ -1425,6 +1697,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Casita"
+          }
+        }
+      }
+    },
+    "Cottage color": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cottage color"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color de la casa"
           }
         }
       }
@@ -1684,6 +1973,23 @@
         }
       }
     },
+    "Daylight": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daylight"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día"
+          }
+        }
+      }
+    },
     "Days saved from earlier runs": {
       "extractionState": "manual",
       "localizations": {
@@ -1850,6 +2156,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Farol de rocío"
+          }
+        }
+      }
+    },
+    "Did this help? (Optional)": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Did this help? (Optional)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Te ayudó? (Opcional)"
           }
         }
       }
@@ -2262,6 +2585,23 @@
         }
       }
     },
+    "Feeling a bit brighter lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feeling a bit brighter lately"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un poco más radiante últimamente"
+          }
+        }
+      }
+    },
     "Finances": {
       "extractionState": "manual",
       "localizations": {
@@ -2415,6 +2755,23 @@
         }
       }
     },
+    "Fishing fleet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fishing fleet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flota pesquera"
+          }
+        }
+      }
+    },
     "Five years": {
       "extractionState": "manual",
       "localizations": {
@@ -2432,6 +2789,23 @@
         }
       }
     },
+    "Flowers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flowers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flores"
+          }
+        }
+      }
+    },
     "Focus": {
       "extractionState": "manual",
       "localizations": {
@@ -2445,6 +2819,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Enfoque"
+          }
+        }
+      }
+    },
+    "Fog": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fog"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niebla"
           }
         }
       }
@@ -2602,6 +2993,23 @@
         }
       }
     },
+    "Geese": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geese"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gansos"
+          }
+        }
+      }
+    },
     "Gently raise your eyebrows. Let your face soften.": {
       "extractionState": "manual",
       "localizations": {
@@ -2704,6 +3112,23 @@
         }
       }
     },
+    "Gulls": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gulls"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gaviotas"
+          }
+        }
+      }
+    },
     "HALT": {
       "extractionState": "manual",
       "localizations": {
@@ -2734,6 +3159,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vibración"
+          }
+        }
+      }
+    },
+    "Harbor lights": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harbor lights"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luces del puerto"
+          }
+        }
+      }
+    },
+    "Harbor seal": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harbor seal"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foca común"
           }
         }
       }
@@ -2823,6 +3282,40 @@
         }
       }
     },
+    "Holding steady lately": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holding steady lately"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manteniéndote estable últimamente"
+          }
+        }
+      }
+    },
+    "Honey": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Honey"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Miel"
+          }
+        }
+      }
+    },
     "Hopeful": {
       "extractionState": "manual",
       "localizations": {
@@ -2836,6 +3329,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esperanza"
+          }
+        }
+      }
+    },
+    "How I felt": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How I felt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cómo me sentí"
           }
         }
       }
@@ -3112,6 +3622,23 @@
         }
       }
     },
+    "Jetty": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jetty"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muelle"
+          }
+        }
+      }
+    },
     "Journey": {
       "extractionState": "manual",
       "localizations": {
@@ -3142,6 +3669,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Cronología del camino"
+          }
+        }
+      }
+    },
+    "Jump to latest check-in": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jump to latest check-in"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ir al último registro"
           }
         }
       }
@@ -3193,6 +3737,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conservar la local"
+          }
+        }
+      }
+    },
+    "Keeper’s cottage": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeper’s cottage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Casa del farero"
           }
         }
       }
@@ -3265,6 +3826,74 @@
         }
       }
     },
+    "Last 14": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 14"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimos 14"
+          }
+        }
+      }
+    },
+    "Last 30": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 30"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimos 30"
+          }
+        }
+      }
+    },
+    "Last 60": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 60"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimos 60"
+          }
+        }
+      }
+    },
+    "Last 7 days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last 7 days"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimos 7 días"
+          }
+        }
+      }
+    },
     "Last five ratings": {
       "extractionState": "manual",
       "localizations": {
@@ -3278,6 +3907,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Últimas cinco valoraciones"
+          }
+        }
+      }
+    },
+    "Last seven days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last seven days"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Últimos siete días"
+          }
+        }
+      }
+    },
+    "Lavender": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lavender"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lavanda"
           }
         }
       }
@@ -3312,6 +3975,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Levanta un poco los hombros y déjalos caer."
+          }
+        }
+      }
+    },
+    "Light a lighthouse and watch the tide roll in.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light a lighthouse and watch the tide roll in."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enciende un faro y observa cómo sube la marea."
+          }
+        }
+      }
+    },
+    "Light beacon": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light beacon"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encender faro"
+          }
+        }
+      }
+    },
+    "Lighthouse": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lighthouse"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faro"
           }
         }
       }
@@ -3707,6 +4421,23 @@
         }
       }
     },
+    "My coast": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My coast"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi costa"
+          }
+        }
+      }
+    },
     "My future": {
       "extractionState": "manual",
       "localizations": {
@@ -3843,6 +4574,23 @@
         }
       }
     },
+    "Next day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día siguiente"
+          }
+        }
+      }
+    },
     "Next moment": {
       "extractionState": "manual",
       "localizations": {
@@ -3873,6 +4621,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nicotina y vapeo"
+          }
+        }
+      }
+    },
+    "Night": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Night"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noche"
+          }
+        }
+      }
+    },
+    "No": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No"
+          }
+        }
+      }
+    },
+    "No check-ins on this day.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No check-ins on this day."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay registros en este día."
+          }
+        }
+      }
+    },
+    "None": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguno"
           }
         }
       }
@@ -4251,6 +5067,23 @@
         }
       }
     },
+    "Outdoor furniture": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Outdoor furniture"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muebles de jardín"
+          }
+        }
+      }
+    },
     "Overview": {
       "extractionState": "manual",
       "localizations": {
@@ -4264,6 +5097,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Resumen"
+          }
+        }
+      }
+    },
+    "Owl": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Owl"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Búho"
           }
         }
       }
@@ -4370,6 +5220,23 @@
         }
       }
     },
+    "Personalize support": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalize support"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personalizar apoyo"
+          }
+        }
+      }
+    },
     "Phone": {
       "extractionState": "manual",
       "localizations": {
@@ -4383,6 +5250,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Teléfono"
+          }
+        }
+      }
+    },
+    "Picnic table": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picnic table"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mesa de pícnic"
+          }
+        }
+      }
+    },
+    "Pin items to the top of Support.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin items to the top of Support."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fija elementos en la parte superior de Apoyo."
           }
         }
       }
@@ -4502,6 +5403,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vista previa de la tarjeta"
+          }
+        }
+      }
+    },
+    "Previous 7 days": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous 7 days"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "7 días anteriores"
+          }
+        }
+      }
+    },
+    "Previous day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día anterior"
           }
         }
       }
@@ -4659,6 +5594,57 @@
         }
       }
     },
+    "Rain": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rain"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lluvia"
+          }
+        }
+      }
+    },
+    "Rainbow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rainbow"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arcoíris"
+          }
+        }
+      }
+    },
+    "Range": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Range"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rango"
+          }
+        }
+      }
+    },
     "Rate from 0 to 10": {
       "extractionState": "manual",
       "localizations": {
@@ -4689,6 +5675,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "Todo listo"
+          }
+        }
+      }
+    },
+    "Recent mood": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent mood"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ánimo reciente"
+          }
+        }
+      }
+    },
+    "Recent mood check-ins from Rough to Bright.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recent mood check-ins from Rough to Bright."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Registros de ánimo recientes de Difícil a Radiante."
           }
         }
       }
@@ -4897,6 +5917,23 @@
         }
       }
     },
+    "Reset scenery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset scenery"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restablecer paisaje"
+          }
+        }
+      }
+    },
     "Retreat": {
       "extractionState": "manual",
       "localizations": {
@@ -5050,6 +6087,23 @@
         }
       }
     },
+    "Sailboat": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sailboat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Velero"
+          }
+        }
+      }
+    },
     "Save": {
       "extractionState": "manual",
       "localizations": {
@@ -5097,6 +6151,91 @@
           "stringUnit": {
             "state": "translated",
             "value": "Guardar práctica"
+          }
+        }
+      }
+    },
+    "Saved": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado"
+          }
+        }
+      }
+    },
+    "Saved to your plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved to your plan"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Guardado en tu plan"
+          }
+        }
+      }
+    },
+    "Scenery": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scenery"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paisaje"
+          }
+        }
+      }
+    },
+    "Sea stacks": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sea stacks"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Farallones"
+          }
+        }
+      }
+    },
+    "Seafoam": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seafoam"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verde mar"
           }
         }
       }
@@ -5271,6 +6410,23 @@
         }
       }
     },
+    "Shore crab": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shore crab"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cangrejo de playa"
+          }
+        }
+      }
+    },
     "Show during a pause": {
       "extractionState": "manual",
       "localizations": {
@@ -5390,6 +6546,23 @@
         }
       }
     },
+    "Snow": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Snow"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieve"
+          }
+        }
+      }
+    },
     "Snowman": {
       "extractionState": "manual",
       "localizations": {
@@ -5454,6 +6627,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Te espera algo nuevo."
+          }
+        }
+      }
+    },
+    "Something to notice": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Something to notice"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Algo para notar"
           }
         }
       }
@@ -5556,6 +6746,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Corona de estrellas"
+          }
+        }
+      }
+    },
+    "Starfish": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Starfish"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estrella de mar"
           }
         }
       }
@@ -5811,6 +7018,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sombrero de sol"
+          }
+        }
+      }
+    },
+    "Sunflowers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunflowers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Girasoles"
+          }
+        }
+      }
+    },
+    "Sunrise": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunrise"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Amanecer"
+          }
+        }
+      }
+    },
+    "Sunset": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunset"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atardecer"
+          }
+        }
+      }
+    },
+    "Swallows": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Swallows"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Golondrinas"
           }
         }
       }
@@ -6185,6 +7460,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tres años"
+          }
+        }
+      }
+    },
+    "Tide pools": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tide pools"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pozas de marea"
+          }
+        }
+      }
+    },
+    "Time of day": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time of day"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Momento del día"
+          }
+        }
+      }
+    },
+    "Times marked helpful / rated sessions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Times marked helpful / rated sessions"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Veces que te ayudó / sesiones valoradas"
           }
         }
       }
@@ -6614,6 +7940,23 @@
         }
       }
     },
+    "Urges were often higher when you noted this.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Urges were often higher when you noted this."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los impulsos solían ser más altos cuando anotaste esto."
+          }
+        }
+      }
+    },
     "Water": {
       "extractionState": "manual",
       "localizations": {
@@ -6627,6 +7970,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "Regar"
+          }
+        }
+      }
+    },
+    "Weather": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weather"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clima"
+          }
+        }
+      }
+    },
+    "Weekly reflection": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Weekly reflection"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reflexión semanal"
+          }
+        }
+      }
+    },
+    "Welcome back. Take today at your own pace.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome back. Take today at your own pace."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué bueno verte de nuevo. Hoy, ve a tu ritmo."
           }
         }
       }
@@ -6886,6 +8280,40 @@
         }
       }
     },
+    "Wildflowers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wildflowers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flores silvestres"
+          }
+        }
+      }
+    },
+    "Wind": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wind"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viento"
+          }
+        }
+      }
+    },
     "Woodland": {
       "extractionState": "manual",
       "localizations": {
@@ -6971,6 +8399,40 @@
         }
       }
     },
+    "Yes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sí"
+          }
+        }
+      }
+    },
+    "Yesterday": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yesterday"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayer"
+          }
+        }
+      }
+    },
     "You can pause here, reach out or choose one small step.": {
       "extractionState": "manual",
       "localizations": {
@@ -7022,6 +8484,23 @@
         }
       }
     },
+    "Your check-ins, practices and memories from the last seven days will appear here.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your check-ins, practices and memories from the last seven days will appear here."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aquí verás tus registros, prácticas y recuerdos de los últimos siete días."
+          }
+        }
+      }
+    },
     "Your earlier progress and garden stay with you. You can begin again whenever you choose.": {
       "extractionState": "manual",
       "localizations": {
@@ -7052,6 +8531,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Conservas todo tu progreso anterior. Puedes volver a empezar cuando quieras."
+          }
+        }
+      }
+    },
+    "Your insights will grow here": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your insights will grow here"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tus tendencias crecerán aquí"
           }
         }
       }

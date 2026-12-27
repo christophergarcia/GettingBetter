@@ -10,6 +10,7 @@ struct PracticeView: View {
     @State private var index = 0
     @State private var flags: [String] = []
     @State private var answers: [String]
+    @State private var helped: Bool?
     @State private var saved = false
     @State private var before: Int?
     @State private var after: Int?
@@ -80,6 +81,13 @@ struct PracticeView: View {
                     }
                 }
                 if !staged || index == guide.prompts.count - 1 {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(L("Did this help? (Optional)")).font(.headline)
+                        HStack(spacing: 12) {
+                            feedback(true, L("Yes"))
+                            feedback(false, L("No"))
+                        }
+                    }
                     Button {
                         finish()
                     } label: {
@@ -165,6 +173,18 @@ struct PracticeView: View {
         default: "Is there a way to make room for rest?"
         }
     }
+    private func feedback(_ value: Bool, _ label: String) -> some View {
+        Button {
+            helped = helped == value ? nil : value
+        } label: {
+            Label(label, systemImage: helped == value ? "checkmark.circle.fill" : "circle")
+                .frame(minWidth: 64, minHeight: 44)
+        }
+        .buttonStyle(.bordered)
+        .accessibilityAddTraits(helped == value ? .isSelected : [])
+        .accessibilityIdentifier(value ? "helpedYes" : "helpedNo")
+    }
+
     private func finish() {
         guard ready, !saved else { return }
         saved = true
@@ -184,7 +204,7 @@ struct PracticeView: View {
         copy.recentSessions.insert(
             Practice(
                 techniqueRaw: exercise.rawValue, cyclesCompleted: cycles,
-                durationSeconds: seconds, reflections: notes), at: 0)
+                durationSeconds: seconds, reflections: notes, helped: helped), at: 0)
         // Preserve new sessions even when an imported aggregate counter is already at its limit.
         copy.countsByTechnique[exercise.rawValue] = Archive.increment(copy.countsByTechnique[exercise.rawValue] ?? 0)
         copy.sessionCount = Archive.increment(copy.sessionCount)

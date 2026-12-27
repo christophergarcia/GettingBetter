@@ -5,34 +5,57 @@ struct Support: View {
     @Environment(\.dynamicTypeSize) private var type
 
     var body: some View {
-        let pauseKeepsakes = journal.data.keepsakes.filter(\.showInPause)
+        let data = journal.data
+        let pins = data.supportPins ?? []
+        let visible = data.supportKeepsakes
+        let others = visible.filter { !pins.contains(.keepsake($0.id)) }
         ScrollView {
-            VStack(alignment: .leading, spacing: 15) {
+            LazyVStack(alignment: .leading, spacing: 15) {
                 header
                 QuickHelp().panel()
-                if journal.active != nil {
-                    encouragement
-                }
-                toolsSection
-                if !pauseKeepsakes.isEmpty || !journal.data.reasonsWhy.isEmpty {
-                    reasonsSection(pauseKeepsakes)
-                }
-                if !journal.data.safeContacts.isEmpty {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        sectionHeader("Trusted people", icon: "person.2.fill")
-                        ForEach(journal.data.safeContacts) { PersonRow(contact: $0).panel() }
-                    }
-                }
-                if !journal.data.ifThenPlans.isEmpty {
-                    LazyVStack(alignment: .leading, spacing: 10) {
-                        sectionHeader("Coping plans", icon: "list.bullet.clipboard")
-                        ForEach(journal.data.ifThenPlans) { plan in
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(plan.cue).font(.headline)
-                                Text(plan.action).foregroundStyle(Color.primary.opacity(0.72))
+                NavigationLink {
+                    SupportPreferences()
+                } label: {
+                    HStack {
+                        Label(L("Personalize support"), systemImage: "pin")
+                        Spacer()
+                        Image(systemName: "chevron.right").accessibilityHidden(true)
+                    }.font(.headline).frame(minHeight: 44)
+                }.accessibilityIdentifier("personalize")
+                if !pins.isEmpty {
+                    ForEach(Exercise.allCases.filter { pins.contains(.exercise($0.rawValue)) }) { exercise in
+                        NavigationLink {
+                            PracticeView(exercise: exercise)
+                        } label: {
+                            HStack {
+                                PracticeIcon(exercise: exercise)
+                                Text(L(exercise.guide.title)).font(.headline)
+                                Spacer()
+                                Image(systemName: "chevron.right").accessibilityHidden(true)
                             }.panel()
+                        }.buttonStyle(.plain).accessibilityIdentifier("pinned-" + exercise.rawValue)
+                    }
+                    people(data.safeContacts.filter { pins.contains(.person($0.id)) })
+                    plans(data.ifThenPlans.filter { pins.contains(.plan($0.id)) })
+                    ForEach(visible.filter { pins.contains(.keepsake($0.id)) }) { KeepsakeDetail(item: $0).panel() }
+                    ForEach(data.goals) { goal in
+                        ForEach((goal.memories ?? []).filter { pins.contains(.memory($0.id)) }) { memory in
+                            Label(memory.text, systemImage: "bookmark").panel()
                         }
                     }
+                }
+                if journal.active != nil { encouragement }
+                toolsSection
+                if !others.isEmpty || !data.reasonsWhy.isEmpty { reasonsSection(others) }
+                let contacts = data.safeContacts.filter { !pins.contains(.person($0.id)) }
+                if !contacts.isEmpty {
+                    sectionHeader("Trusted people", icon: "person.2.fill")
+                    people(contacts)
+                }
+                let responses = data.ifThenPlans.filter { !pins.contains(.plan($0.id)) }
+                if !responses.isEmpty {
+                    sectionHeader("Coping plans", icon: "list.bullet.clipboard")
+                    plans(responses)
                 }
             }
             .frame(maxWidth: 680, alignment: .leading)
@@ -43,6 +66,19 @@ struct Support: View {
         }
         .paperNavBar()
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func people(_ contacts: [SafeContact]) -> some View {
+        ForEach(contacts) { PersonRow(contact: $0).panel() }
+    }
+
+    private func plans(_ responses: [IfThenPlan]) -> some View {
+        ForEach(responses) { plan in
+            VStack(alignment: .leading, spacing: 4) {
+                Text(plan.cue).font(.headline)
+                Text(plan.action).foregroundStyle(Color.primary.opacity(0.72))
+            }.panel()
+        }
     }
 
     private var header: some View {
@@ -88,27 +124,15 @@ struct Support: View {
         .background(Color.fern.opacity(0.09), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
     }
 
-    private var toolsSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
+    @ViewBuilder private var toolsSection: some View {
+        let exercises = [Exercise.ground, .breathe, .urge, .kind].filter {
+            journal.data.supportPins?.contains(.exercise($0.rawValue)) != true
+        }
+        if !exercises.isEmpty {
             sectionHeader("Tools", icon: "wind")
-            if type.isAccessibilitySize {
-                VStack(spacing: 12) {
-                    toolTile(.ground)
-                    toolTile(.breathe)
-                    toolTile(.urge)
-                    toolTile(.kind)
-                }
-            } else {
-                VStack(spacing: 12) {
-                    HStack(spacing: 12) {
-                        toolTile(.ground)
-                        toolTile(.breathe)
-                    }
-                    HStack(spacing: 12) {
-                        toolTile(.urge)
-                        toolTile(.kind)
-                    }
-                }
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12),
+                                     count: type.isAccessibilitySize ? 1 : 2), spacing: 12) {
+                ForEach(exercises) { toolTile($0) }
             }
         }
     }
@@ -272,5 +296,57 @@ struct Directory: View {
             }
         }.navigationTitle(L("Professional resources")).navigationBarTitleDisplayMode(.inline)
         .paperList()
+    }
+}
+
+private struct SupportPreferences: View {
+    @Environment(Journal.self) private var journal
+
+    var body: some View {
+        let data = journal.data
+        let visible = data.supportKeepsakes
+        List {
+            Section {
+                ForEach(Exercise.allCases) { exercise in
+                    pin(.exercise(exercise.rawValue), L(exercise.guide.title))
+                        .accessibilityIdentifier("pin-" + exercise.rawValue)
+                }
+            } header: {
+                Text(L("Pin items to the top of Support."))
+                    .font(.body).textCase(nil).foregroundStyle(.primary)
+            }
+            if !data.safeContacts.isEmpty {
+                Section(L("Trusted people")) {
+                    ForEach(data.safeContacts) { pin(.person($0.id), $0.name) }
+                }
+            }
+            if !data.ifThenPlans.isEmpty {
+                Section(L("Coping plans")) {
+                    ForEach(data.ifThenPlans) { pin(.plan($0.id), $0.cue + " · " + $0.action) }
+                }
+            }
+            if !visible.isEmpty {
+                Section(L("What matters to me")) {
+                    ForEach(visible) { pin(.keepsake($0.id), $0.name) }
+                }
+            }
+            ForEach(data.goals) { goal in
+                if let memories = goal.memories, !memories.isEmpty {
+                    Section(goal.title) {
+                        ForEach(memories) { pin(.memory($0.id), $0.text) }
+                    }
+                }
+            }
+        }
+        .paperList()
+        .navigationTitle(L("Personalize support"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func pin(_ item: SupportPin, _ title: String) -> some View {
+        Toggle(title, isOn: Binding(
+            get: { journal.data.supportPins?.contains(item) == true },
+            set: { journal.data.setPinned(item, $0) }
+        )).frame(minHeight: 44)
     }
 }

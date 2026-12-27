@@ -7,6 +7,7 @@ struct Practice: Codable, Identifiable, Equatable {
     var cyclesCompleted: Int
     var durationSeconds: Int
     var reflections: [String]?
+    var helped: Bool?
 }
 
 struct Keepsake: Codable, Identifiable, Equatable {
@@ -22,6 +23,7 @@ struct Keepsake: Codable, Identifiable, Equatable {
 
 struct Archive: Codable, Equatable {
     var version = 1
+    var supportPins: Set<SupportPin>?
     var revision = UUID()
     var goals: [RecoveryGoal] = []
     var checkIns: [DailyCheckIn] = []
@@ -134,9 +136,18 @@ struct Archive: Codable, Equatable {
 struct Vault: @unchecked Sendable {
     let file: URL
     let defaults: UserDefaults
+    #if targetEnvironment(simulator) || (GB_PHONE_REVIEW && os(iOS))
+    #if !LOCAL_ONLY
+    #error("Sample journals require LOCAL_ONLY so sample data cannot sync.")
+    #endif
+    static let local = Vault(
+        file: URL.applicationSupportDirectory.appending(path: "GBReview/history.json"),
+        defaults: UserDefaults(suiteName: "GBPhoneReview")!)
+    #else
     static let local = Vault(
         file: URL.applicationSupportDirectory.appending(path: "Garden/history.json"),
         defaults: .standard)
+    #endif
 
     static func decode(_ data: Data) throws -> Archive {
         let value = try JSONDecoder().decode(Archive.self, from: data)
@@ -194,5 +205,66 @@ enum SyncDecision: Equatable {
         if local == previous { return .download }
         if remote == previous { return .upload }
         return .conflict
+    }
+}
+
+// Pins reference the live records. Never copy private text or photos into preferences.
+enum SupportPin: Codable, Hashable {
+    case exercise(String), person(UUID), plan(UUID), keepsake(UUID), memory(UUID)
+}
+
+extension Archive {
+    // A pin must never override the visibility choice in the keepsake editor.
+    var supportKeepsakes: [Keepsake] { keepsakes.filter(\.showInPause) }
+
+    mutating func setPinned(_ pin: SupportPin, _ enabled: Bool) {
+        var pins = supportPins ?? []
+        if enabled { pins.insert(pin) } else { pins.remove(pin) }
+        supportPins = pins.isEmpty ? nil : pins
+    }
+}
+
+struct WeeklyReflection {
+    var checkIns = 0
+    var sessions = 0
+    var moods: [MoodRating: Int] = [:]
+    var memories: [Memory] = []
+    let start: Date
+    let end: Date
+
+    init(_ data: Archive, now: Date, calendar: Calendar) {
+        let today = calendar.startOfDay(for: now)
+        start = calendar.date(byAdding: .day, value: -6, to: today) ?? today
+        end = now
+        let range = start...now
+        for entry in data.checkIns where range.contains(entry.date) {
+            checkIns += 1
+            if let mood = entry.mood { moods[mood, default: 0] += 1 }
+        }
+        for session in data.recentSessions where range.contains(session.date) { sessions += 1 }
+        for goal in data.goals {
+            memories.append(contentsOf: (goal.memories ?? []).filter { range.contains($0.date) })
+        }
+        memories.sort { $0.date > $1.date }
+    }
+
+    static func isReturning(_ previous: Date?, now: Date) -> Bool {
+        guard let previous else { return false }
+        return now.timeIntervalSince(previous) >= 7 * 86400
+    }
+}
+
+struct PracticeFeedback {
+    var rated = 0
+    var helpful = 0
+
+    static func totals(_ sessions: [Practice]) -> [Exercise: PracticeFeedback] {
+        var results: [Exercise: PracticeFeedback] = [:]
+        for practice in sessions {
+            guard let helped = practice.helped, let exercise = Exercise(rawValue: practice.techniqueRaw) else { continue }
+            results[exercise, default: PracticeFeedback()].rated += 1
+            if helped { results[exercise]?.helpful += 1 }
+        }
+        return results
     }
 }

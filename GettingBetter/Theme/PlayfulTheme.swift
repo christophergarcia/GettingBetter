@@ -90,12 +90,13 @@ enum Holiday: String {
 }
 
 enum HomeSpace: String, CaseIterable {
-    case garden, wilderness, minimal
+    case garden, wilderness, coastal, minimal
 
     var name: String {
         switch self {
         case .garden: "Garden"
         case .wilderness: "Wilderness"
+        case .coastal: "Coastal"
         case .minimal: "Minimal"
         }
     }
@@ -104,6 +105,7 @@ enum HomeSpace: String, CaseIterable {
         switch self {
         case .garden: "Garden"
         case .wilderness: "Retreat"
+        case .coastal: "Coast"
         case .minimal: "Overview"
         }
     }
@@ -112,6 +114,7 @@ enum HomeSpace: String, CaseIterable {
         switch self {
         case .garden: "My garden"
         case .wilderness: "My retreat"
+        case .coastal: "My coast"
         case .minimal: "Overview"
         }
     }
@@ -120,14 +123,20 @@ enum HomeSpace: String, CaseIterable {
         switch self {
         case .garden: "leaf.fill"
         case .wilderness: "mountain.2"
+        case .coastal: "water.waves"
         case .minimal: "rectangle.grid.1x2"
         }
     }
 
     var collection: String { self == .minimal ? "Milestones" : "Collection" }
-    var supportIcon: String { self == .garden ? "heart.fill" : "lifepreserver" }
+    var supportIcon: String { "lifepreserver" }
 
-    // All three views use the existing preserved stages, including after a restart.
+    // All spaces use the existing preserved stages, including after a restart.
+    static let coast = [
+        "Lighthouse", "Tide pools", "Gulls", "Beach grass", "Starfish", "Shore crab", "Jetty",
+        "Sailboat", "Harbor seal", "Keeper’s cottage", "Sea stacks", "Buoys", "Clifftop pines",
+        "Fishing fleet", "Harbor lights",
+    ]
     static let trail = [
         "Campfire", "Trail markers", "Pine sapling", "Firewood", "Porch lantern", "Deer",
         "Fishing dock", "Eagle", "Canoe", "Lakeside cabin", "Black bear", "Pine forest",
@@ -143,6 +152,7 @@ enum HomeSpace: String, CaseIterable {
         switch self {
         case .garden: Growth.labels
         case .wilderness: Self.trail
+        case .coastal: Self.coast
         case .minimal: streakFree ? ["Growing at my pace"] : Self.milestones
         }
     }
@@ -157,6 +167,10 @@ enum HomeSpace: String, CaseIterable {
             dark
                 ? .init(fern: 0xA5D7C1, berry: 0xF3B377, paper: 0x101E21, card: 0x1C3032)
                 : .init(fern: 0x1B5146, berry: 0x934520, paper: 0xF1F3EF, card: 0xFFFFFF)
+        case .coastal:
+            dark
+                ? .init(fern: 0x83DFEB, berry: 0xFFB28F, paper: 0x0D1B29, card: 0x172C3C)
+                : .init(fern: 0x07566B, berry: 0x953C27, paper: 0xEFF6F7, card: 0xFFFFFF)
         case .minimal:
             dark
                 ? .init(fern: 0xB6CDF8, berry: 0xDEE4F0, paper: 0x101318, card: 0x1D2129)
@@ -413,4 +427,83 @@ extension View {
                 .modifier(ScrollDedication(isList: true))
         }
     #endif
+}
+
+/// Local visual choices, independent of recovery dates and the synced journal.
+struct Scenery: Codable, Equatable {
+    enum Sky: String, CaseIterable, Codable {
+        case automatic = "Automatic", dawn = "Sunrise", day = "Daylight", dusk = "Sunset", night = "Night"
+    }
+    enum Weather: String, CaseIterable, Codable {
+        case automatic = "Automatic", clear = "Clear", rain = "Rain", fog = "Fog", wind = "Wind", rainbow = "Rainbow"
+    }
+    enum Flowers: String, CaseIterable, Codable {
+        case mixed = "Wildflowers", sun = "Sunflowers", lavender = "Lavender"
+    }
+    enum Paint: String, CaseIterable, Codable {
+        case honey = "Honey", mint = "Seafoam", blue = "Cornflower"
+        var color: Int { self == .honey ? 0xFAD79B : self == .mint ? 0x80D6B5 : 0x87BAEF }
+    }
+    enum Furniture: String, CaseIterable, Codable {
+        case none = "None", bench = "Bench", table = "Picnic table"
+    }
+    var sky = Sky.automatic
+    var weather = Weather.automatic
+    var flowers = Flowers.mixed
+    var paint = Paint.honey
+    var furniture = Furniture.none
+
+    func resolved(hour: Int, day: Int) -> Self {
+        var result = self
+        if sky == .automatic {
+            switch hour {
+            case 5...6: result.sky = .dawn
+            case 7...16: result.sky = .day
+            case 17...18: result.sky = .dusk
+            default: result.sky = .night
+            }
+        }
+        if weather == .automatic {
+            // A repeatable local forecast. A clearing shower can leave a daytime rainbow.
+            switch (day * 5 + hour / 3) % 13 {
+            case 0, 6: result.weather = .rain
+            case 1: result.weather = result.sky == .night ? .clear : .rainbow
+            case 3: result.weather = .fog
+            case 5, 9: result.weather = .wind
+            default: result.weather = .clear
+            }
+        }
+        return result
+    }
+}
+
+enum GardenAmbience: Equatable {
+    case rainDay
+    case rainNight
+    case sunnyDay
+    case autumnDay
+    case winterDay
+    case clearNight
+
+    case surf, surfNight, wind, fog
+
+    init(space: HomeSpace, season: Int, night: Bool, weather: Scenery.Weather) {
+        if weather == .wind { self = .wind; return }
+        if weather == .fog { self = .fog; return }
+        if space == .coastal && weather != .rain {
+            self = night ? .surfNight : .surf
+            return
+        }
+        if weather == .rain {
+            self = night ? .rainNight : .rainDay
+        } else if night {
+            self = .clearNight
+        } else if season == 3 {
+            self = .autumnDay
+        } else if season == 0 {
+            self = .winterDay
+        } else {
+            self = .sunnyDay
+        }
+    }
 }

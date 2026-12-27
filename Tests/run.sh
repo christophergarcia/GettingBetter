@@ -17,6 +17,11 @@ trap 'rm -rf "$work"' EXIT
 # A build phase inherits the iOS SDK. The standalone checks run on the Mac.
 export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
 xcrun --sdk macosx swiftc "${flags[@]}" -D GARDEN_MODEL_TESTS -target "$(uname -m)-apple-macosx15.0" \
-    GettingBetter/Models/*.swift GettingBetter/Theme/PlayfulTheme.swift Tests/main.swift -o "$work/check"
+    GettingBetter/Models/*.swift GettingBetter/Theme/PlayfulTheme.swift Tests/ReviewJournal.swift Tests/main.swift -o "$work/check"
+if [[ "${PLATFORM_NAME:-}" == iphonesimulator || ( "${PLATFORM_NAME:-}" == iphoneos && " ${SWIFT_ACTIVE_COMPILATION_CONDITIONS:-} " == *" GB_PHONE_REVIEW "* ) ]] &&
+   [[ -n "${TARGET_BUILD_DIR:-}" && -n "${UNLOCALIZED_RESOURCES_FOLDER_PATH:-}" ]]; then
+    export GB_REVIEW_SAMPLE="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/ReviewJournal.json"
+    mkdir -p "$(dirname "$GB_REVIEW_SAMPLE")"
+fi
 TZ=America/Los_Angeles "$work/check"
 python3 Tests/catalog.py

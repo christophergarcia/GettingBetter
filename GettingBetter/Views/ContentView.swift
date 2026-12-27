@@ -2,6 +2,21 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(Journal.self) private var journal
+    @Environment(\.scenePhase) private var phase
+
+    private func recordVisit(_ state: ScenePhase) {
+        guard !journal.preview, journal.readable, journal.data.welcomed else { return }
+        let defaults = journal.vault.defaults
+        let now = Date()
+        if state == .active {
+            let previous = defaults.object(forKey: "lastVisit") as? Date
+            if WeeklyReflection.isReturning(previous, now: now) { journal.welcomeBack = true }
+        } else if state == .background {
+            journal.welcomeBack = false
+        } else { return }
+        defaults.set(now, forKey: "lastVisit")
+    }
+
     var body: some View {
         @Bindable var journal = journal
         TabView(selection: $journal.destination) {
@@ -21,7 +36,8 @@ struct ContentView: View {
             ) {
                 NavigationStack { MyPlan() }
             }
-        }.onChange(of: journal.data.goals.map(ReminderScheduleKey.init)) {
+        }.onChange(of: phase, initial: true) { _, state in recordVisit(state) }
+        .onChange(of: journal.data.goals.map(ReminderScheduleKey.init)) {
             if !journal.preview { Task { _ = await Reminders.refresh(journal.data.goals) } }
         }
     }
@@ -40,6 +56,14 @@ struct Settings: View {
             } label: {
                 LabeledContent(L("Choose your space"), value: L(journal.space.name))
             }.accessibilityIdentifier("chooseSpace")
+            if journal.space != .minimal {
+                NavigationLink {
+                    Form { SceneryControls() }
+                        .navigationTitle(L("Scenery")).paperList()
+                } label: {
+                    Label(L("Scenery"), systemImage: "sun.horizon")
+                }.accessibilityIdentifier("scenery")
+            }
             Reminders()
             Privacy()
             Toggle(L("Sound"), isOn: $journal.data.soundEnabled)
@@ -65,7 +89,8 @@ struct Relax: View {
         let land = Landscape(journal, now: now)
         let displayed = land.displayed(for: holiday, discreet: journal.data.discreet)
         let ambience = GardenAmbience(
-            season: displayed.season, night: displayed.night, drizzle: displayed.drizzle)
+            space: displayed.space, season: displayed.season, night: displayed.night,
+            weather: displayed.scenery.weather)
         ZStack(alignment: .top) {
             if journal.space == .minimal {
                 Color(hex: 0x25364D).ignoresSafeArea()
@@ -103,7 +128,17 @@ struct Relax: View {
                 .accessibilityLabel(L("Close"))
 
                 Spacer()
-
+                if journal.space != .minimal {
+                    Menu {
+                        SceneryControls()
+                    } label: {
+                        Image(systemName: "sun.horizon").font(.headline)
+                            .frame(width: 48, height: 48)
+                            .foregroundStyle(Color.fern)
+                            .background(Color.cardSurface.opacity(0.94), in: Circle())
+                    }.accessibilityLabel(L("Scenery"))
+                    Spacer()
+                }
                 Button {
                     playing.toggle()
                     SoundManager.shared.updateAmbience(playing ? ambience : nil)
@@ -147,5 +182,34 @@ struct Relax: View {
             }
         }
         .onDisappear { SoundManager.shared.silencePad() }
+    }
+}
+
+private struct SceneryControls: View {
+    @Environment(Journal.self) private var journal
+    var body: some View {
+        @Bindable var journal = journal
+        Section {
+            choice(L("Time of day"), $journal.scenery.sky)
+            choice(L("Weather"), $journal.scenery.weather)
+        } footer: {
+            Text(L("Automatic follows your local clock and changes the weather without using your location."))
+        }
+        if journal.space == .garden {
+            Section(L("Garden")) {
+                choice(L("Cottage color"), $journal.scenery.paint)
+                choice(L("Flowers"), $journal.scenery.flowers)
+                choice(L("Outdoor furniture"), $journal.scenery.furniture)
+            }
+        }
+        Button(L("Reset scenery")) { journal.scenery = Scenery() }
+    }
+
+    private func choice<T: CaseIterable & RawRepresentable & Hashable>(
+        _ title: String, _ value: Binding<T>
+    ) -> some View where T.RawValue == String {
+        Picker(title, selection: value) {
+            ForEach(Array(T.allCases), id: \.self) { option in Text(L(option.rawValue)).tag(option) }
+        }.pickerStyle(.menu)
     }
 }
