@@ -237,11 +237,32 @@ struct SafeContact: Codable, Identifiable, Equatable {
     var name: String
     var relation: String
     var phone: String
+    var messageDraft: String?
 
     init(id: UUID = UUID(), name: String, relation: String, phone: String) {
         self.id = id
         self.name = name
         self.relation = relation
         self.phone = phone
+    }
+}
+
+struct SupportNote: Codable, Identifiable, Equatable {
+    enum Kind: String, Codable { case setback, difficultDate }
+
+    var id = UUID()
+    let kind: Kind
+    var day: DateComponents
+    var subject = ""
+    var response = ""
+
+    init(kind: Kind, date: Date = Date()) {
+        self.kind = kind
+        day = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: date)
+    }
+
+    var date: Date {
+        get { Calendar(identifier: .gregorian).date(from: day) ?? .now }
+        set { day = Calendar(identifier: .gregorian).dateComponents([.year, .month, .day], from: newValue) }
     }
 }

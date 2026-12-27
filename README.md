@@ -31,6 +31,9 @@ During Christmas week, tap a snow-covered object in Garden or Wilderness to shak
 
 ## What works for me
 
+- Open **I’m struggling now → One step at a time** for quiet prompts at your own pace. The last step shows your first coping action if you have one.
+- Choose **Prepare a message** under a trusted person to save a draft. On supported devices, **Review in Messages** opens the composer. Only you can send it.
+- Use **My Plan → Reflections and difficult dates** to plan ahead or reflect on a setback. Entries stay in your journal without scheduling notifications or changing any journey dates.
 - Open **I’m struggling now → Personalize support** to pin exercises, trusted people, coping plans, visible keepsakes or dated memories below immediate help. Switch an item off to unpin it.
 - At the end of a practice, optionally answer **Did this help?** Tap the selected answer again to clear it. Save the practice to include it in **Journey → Practice history**, where each score shows helpful answers out of all rated sessions for that exercise.
 - Open **Journey → Weekly reflection** for today and the previous six calendar days across all journeys. It includes check-ins, mood ratings, practices and personal milestones.

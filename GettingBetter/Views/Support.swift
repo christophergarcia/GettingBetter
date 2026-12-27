@@ -12,6 +12,10 @@ struct Support: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 15) {
                 header
+                NavigationLink { QuietSupport() } label: {
+                    Label(L("One step at a time"), systemImage: "leaf")
+                        .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
+                }.buttonStyle(.borderedProminent)
                 QuickHelp().panel()
                 NavigationLink {
                     SupportPreferences()

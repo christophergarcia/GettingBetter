@@ -56,6 +56,7 @@ struct Archive: Codable, Equatable {
     var ifThenPlans: [IfThenPlan] = []
     var safeContacts: [SafeContact] = []
     var keepsakes: [Keepsake] = []
+    var supportNotes: [SupportNote]?
     var timeCapsules: [TimeCapsule]?
     var onThisDayEnabled: Bool?
     var soundEnabled = false

@@ -27,6 +27,7 @@
 		DD88ECA02FB24AF008AC30B0 /* RecoveryTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD88ECA02FB24AF008AC30A0 /* RecoveryTimeline.swift */; };
 		DD88ECA02FB24AF008AC30B3 /* Story.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD88ECA02FB24AF008AC30A3 /* Story.swift */; };
 		DD88ECA02FB24AF008AC30B4 /* StoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD88ECA02FB24AF008AC30A4 /* StoryView.swift */; };
+		DC88ECA02FB24AF008AC30B4 /* SupportTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC88ECA02FB24AF008AC30A4 /* SupportTools.swift */; };
 		DD88ECA02FB24AF008AC30B5 /* TimeCapsuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD88ECA02FB24AF008AC30A5 /* TimeCapsuleView.swift */; };
 		DD88ECA02FB24AF008AC30B6 /* YearInReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD88ECA02FB24AF008AC30A6 /* YearInReviewView.swift */; };
 		0341872970B194EAE20076C8 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D27CB9A2EE04552B6193ABA2 /* ContentView.swift */; };
@@ -81,6 +82,7 @@
 		DD88ECA02FB24AF008AC30A0 /* RecoveryTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecoveryTimeline.swift"; path = "GettingBetter/Models/RecoveryTimeline.swift"; sourceTree = SOURCE_ROOT; };
 		DD88ECA02FB24AF008AC30A3 /* Story.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Story.swift"; path = "GettingBetter/Models/Story.swift"; sourceTree = SOURCE_ROOT; };
 		DD88ECA02FB24AF008AC30A4 /* StoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StoryView.swift"; path = "GettingBetter/Views/StoryView.swift"; sourceTree = SOURCE_ROOT; };
+		DC88ECA02FB24AF008AC30A4 /* SupportTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SupportTools.swift"; path = "GettingBetter/Views/SupportTools.swift"; sourceTree = SOURCE_ROOT; };
 		DD88ECA02FB24AF008AC30A5 /* TimeCapsuleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TimeCapsuleView.swift"; path = "GettingBetter/Views/TimeCapsuleView.swift"; sourceTree = SOURCE_ROOT; };
 		DD88ECA02FB24AF008AC30A6 /* YearInReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "YearInReviewView.swift"; path = "GettingBetter/Views/YearInReviewView.swift"; sourceTree = SOURCE_ROOT; };
 		057A4A8AE7AFEA89F08BE506 /* GardenTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; name = GardenTests.swift; path = UITests/GardenTests.swift; sourceTree = "<group>"; };
@@ -169,6 +171,7 @@
 				DD88ECA02FB24AF008AC30A0 /* RecoveryTimeline.swift */,
 				DD88ECA02FB24AF008AC30A3 /* Story.swift */,
 				DD88ECA02FB24AF008AC30A4 /* StoryView.swift */,
+				DC88ECA02FB24AF008AC30A4 /* SupportTools.swift */,
 				DD88ECA02FB24AF008AC30A5 /* TimeCapsuleView.swift */,
 				DD88ECA02FB24AF008AC30A6 /* YearInReviewView.swift */,
 				3AE654C8D851E082EDCD7D69 /* CottageScene.swift */,
@@ -342,6 +345,7 @@
 				DD88ECA02FB24AF008AC30B0 /* RecoveryTimeline.swift in Sources */,
 				DD88ECA02FB24AF008AC30B3 /* Story.swift in Sources */,
 				DD88ECA02FB24AF008AC30B4 /* StoryView.swift in Sources */,
+				DC88ECA02FB24AF008AC30B4 /* SupportTools.swift in Sources */,
 				DD88ECA02FB24AF008AC30B5 /* TimeCapsuleView.swift in Sources */,
 				DD88ECA02FB24AF008AC30B6 /* YearInReviewView.swift in Sources */,
 				0E10454B54D9D2334881C821 /* CottageScene.swift in Sources */,
@@ -416,7 +420,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
                 CODE_SIGN_ENTITLEMENTS = GettingBetter/GettingBetter.entitlements;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GettingBetter/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -424,7 +428,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.8;
+				MARKETING_VERSION = 1.9;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter;
 				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]" = "$(inherited) LOCAL_ONLY";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -457,7 +461,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
                 CODE_SIGN_ENTITLEMENTS = GettingBetter/GettingBetter.entitlements;
-				CURRENT_PROJECT_VERSION = 22;
+				CURRENT_PROJECT_VERSION = 23;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GettingBetter/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -465,7 +469,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.8;
+				MARKETING_VERSION = 1.9;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter;
 				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]" = "$(inherited) LOCAL_ONLY";
 				PRODUCT_NAME = "$(TARGET_NAME)";

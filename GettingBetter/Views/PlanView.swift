@@ -31,6 +31,11 @@ struct MyPlan: View {
                 }.font(.headline).frame(minHeight: 44)
             }
             Section {
+                NavigationLink { SupportNotes() } label: {
+                    Label(L("Reflections and difficult dates"), systemImage: "calendar")
+                }
+            }
+            Section {
                 ForEach(data.keepsakes) { item in
                     Button {
                         editing = item
@@ -227,6 +232,7 @@ struct PersonRow: View {
         VStack(alignment: .leading) {
             Text(contact.name).font(.headline)
             if !subtitle.isEmpty { Text(subtitle) }
+            DraftButton(contact: contact)
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 30) { actions }.fixedSize(horizontal: true, vertical: false)
                 VStack(alignment: .leading, spacing: 8) { actions }

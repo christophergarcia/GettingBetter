@@ -53,6 +53,20 @@ func verifyMigration() throws {
     precondition(first.totalCycles == 22 && first.totalMinutes == 34)
     precondition(!first.hapticsEnabled && first.countsByTechnique["box"] == 11 && first.discoveries.count == 4)
     precondition(defaults.data(forKey: "gb_goals") == nil)
+    precondition(first.supportNotes == nil && first.safeContacts[0].messageDraft == nil)
+    var updated = first
+    updated.safeContacts[0].messageDraft = "Can we talk?"
+    var reflection = SupportNote(kind: .setback, date: date)
+    reflection.subject = "A hard afternoon"
+    reflection.response = "Call a friend"
+    var upcoming = SupportNote(kind: .difficultDate)
+    upcoming.subject = "Anniversary"
+    updated.supportNotes = [reflection, upcoming]
+    try vault.write(updated)
+    let reopened = try vault.open()
+    precondition(reopened.goals == first.goals && reopened.supportNotes == updated.supportNotes)
+    precondition(reopened.safeContacts == updated.safeContacts)
+    precondition(Calendar.current.isDate(reflection.date, inSameDayAs: date))
     try Data([1]).write(to: vault.file)
     precondition((try? vault.open()) == nil)
     print("Migration, verification, relaunch and corruption checks passed")
