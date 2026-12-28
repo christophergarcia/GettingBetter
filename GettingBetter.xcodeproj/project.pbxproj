@@ -47,6 +47,10 @@
 		DD88ECA02FB24AF008AC30B2 /* MomentsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD88ECA02FB24AF008AC30A2 /* MomentsView.swift */; };
 		89EA540A638F48A683A738DE /* SpacePicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = 690A77AECB62445F98BCE4D7 /* SpacePicker.swift */; };
 		FEBD835DE3F9EF470A46D712 /* BreathTechnique.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1407D02B281922BEF60A7A94 /* BreathTechnique.swift */; };
+		AA2000000000000000000001 = {isa = PBXBuildFile; fileRef = AA2000000000000000000003; };
+		AA2000000000000000000002 = {isa = PBXBuildFile; fileRef = AA2000000000000000000003; };
+		AA1000000000000000000001 /* GardenWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000002; };
+		AA1000000000000000000003 /* GardenWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = AA1000000000000000000004; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -58,6 +62,18 @@
 			remoteInfo = GettingBetter;
 		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AA100000000000000000000B /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (AA1000000000000000000003, );
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		230FCBD4319ABB10E2D3A412 /* ReviewJournal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewJournal.swift; sourceTree = "<group>"; };
@@ -105,6 +121,9 @@
 		D644AFBB5A54E9F05256CDF1 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; name = Info.plist; path = GettingBetter/Info.plist; sourceTree = SOURCE_ROOT; };
 		DB2322F06546538A9B8C29CF /* GettingBetterApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GettingBetterApp.swift; path = GettingBetter/GettingBetterApp.swift; sourceTree = SOURCE_ROOT; };
 		F6ADF08FD012926F8704A51C /* GettingBetter.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GettingBetter.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		AA2000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = RecoveryClock.swift; path = GettingBetter/Models/RecoveryClock.swift; sourceTree = SOURCE_ROOT; };
+		AA1000000000000000000002 /* GardenWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GardenWidget/GardenWidget.swift; sourceTree = "<group>"; };
+		AA1000000000000000000004 /* GardenWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; path = GardenWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -140,6 +159,7 @@
 			isa = PBXGroup;
 			children = (
 				5BAF57943B36AF3653233A6D /* GettingBetter */,
+				AA1000000000000000000002 /* GardenWidget.swift */,
 				C52D5431B61452279983A1FF /* Products */,
 				BA3A3B519B61E26D0D8DEA91 /* Frameworks */,
 				312235B2B351AD27A8EF871D /* Sample Journal */,
@@ -166,6 +186,7 @@
 				F1A3E0C27B5D4E8896A1D202 /* FrameBudget.swift */,
 				A0618482F89F9A245EEE3FEC /* Keepsakes.swift */,
 				5EA5D0E1E83141B8D64F8B0F /* Journal.swift */,
+				AA2000000000000000000003 /* RecoveryClock.swift */,
 				09B263947152B780FC4C0ED6 /* Growth.swift */,
 				DD88ECA02FB24AF008AC30A1 /* WorldMoments.swift */,
 				DD88ECA02FB24AF008AC30A0 /* RecoveryTimeline.swift */,
@@ -213,6 +234,7 @@
 			isa = PBXGroup;
 			children = (
 				F6ADF08FD012926F8704A51C /* GettingBetter.app */,
+				AA1000000000000000000004 /* GardenWidget.appex */,
 				8EE107B95FAC11FC8AA6DFB1 /* GardenUITests.xctest */,
 			);
 			name = Products;
@@ -247,15 +269,28 @@
 				9321D7087B103EEBE626391F /* Sources */,
 				EF509478986639DC9CE1C4CD /* Frameworks */,
 				FDB6FECA8E86E5622E1E8F6A /* Resources */,
+				AA100000000000000000000B /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				AA100000000000000000000A,
 			);
 			name = GettingBetter;
 			productName = GettingBetter;
 			productReference = F6ADF08FD012926F8704A51C /* GettingBetter.app */;
 			productType = "com.apple.product-type.application";
+		};
+		AA1000000000000000000006 /* GardenWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AA1000000000000000000007;
+			buildPhases = (AA1000000000000000000005, );
+			buildRules = ();
+			dependencies = ();
+			name = GardenWidget;
+			productName = GardenWidget;
+			productReference = AA1000000000000000000004;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -281,6 +316,7 @@
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
+				AA1000000000000000000006 /* GardenWidget */,
 				ED3F2989BE5EC3668E43EDDE /* GettingBetter */,
 				2A00E6FDB27E623A4FE7F76C /* GardenUITests */,
 			);
@@ -340,6 +376,7 @@
 				F1A3E0C27B5D4E8896A1D201 /* FrameBudget.swift in Sources */,
 				67B3E7E0AF46D5C3DBA53939 /* Keepsakes.swift in Sources */,
 				C014BBDA04DBB16CDD2C26D4 /* Journal.swift in Sources */,
+				AA2000000000000000000001 /* RecoveryClock.swift in Sources */,
 				B39F0FBF06E261EC00BA53D4 /* Growth.swift in Sources */,
 				DD88ECA02FB24AF008AC30B1 /* WorldMoments.swift in Sources */,
 				DD88ECA02FB24AF008AC30B0 /* RecoveryTimeline.swift in Sources */,
@@ -372,6 +409,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		AA1000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (AA1000000000000000000001, AA2000000000000000000002, ); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -381,6 +419,7 @@
 			target = ED3F2989BE5EC3668E43EDDE /* GettingBetter */;
 			targetProxy = B6E4ABB59D6DC4C6A3E21FA6 /* PBXContainerItemProxy */;
 		};
+		AA100000000000000000000A = {isa = PBXTargetDependency; target = AA1000000000000000000006; };
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
@@ -420,7 +459,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
                 CODE_SIGN_ENTITLEMENTS = GettingBetter/GettingBetter.entitlements;
-				CURRENT_PROJECT_VERSION = 23;
+				CURRENT_PROJECT_VERSION = 24;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GettingBetter/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -428,7 +467,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.9;
+				MARKETING_VERSION = 1.10;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter;
 				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]" = "$(inherited) LOCAL_ONLY";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -461,7 +500,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
                 CODE_SIGN_ENTITLEMENTS = GettingBetter/GettingBetter.entitlements;
-				CURRENT_PROJECT_VERSION = 23;
+				CURRENT_PROJECT_VERSION = 24;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GettingBetter/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -469,7 +508,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.9;
+				MARKETING_VERSION = 1.10;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter;
 				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]" = "$(inherited) LOCAL_ONLY";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -497,6 +536,50 @@
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
+		};
+		AA1000000000000000000008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 24;
+				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = GardenWidget/GardenWidget.entitlements;
+				INFOPLIST_FILE = GardenWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				MARKETING_VERSION = 1.10;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter.GardenWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		AA1000000000000000000009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 24;
+				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = GardenWidget/GardenWidget.entitlements;
+				INFOPLIST_FILE = GardenWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
+				MARKETING_VERSION = 1.10;
+				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter.GardenWidget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
@@ -528,6 +611,7 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		AA1000000000000000000007 = {isa = XCConfigurationList; buildConfigurations = (AA1000000000000000000008, AA1000000000000000000009, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
 /* End XCConfigurationList section */
 	};
 	rootObject = 37CF4E7B6E0A93694A2A3BB0 /* Project object */;

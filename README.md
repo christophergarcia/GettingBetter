@@ -39,7 +39,15 @@ During Christmas week, tap a snow-covered object in Garden or Wilderness to shak
 - Open **Journey → Weekly reflection** for today and the previous six calendar days across all journeys. It includes check-ins, mood ratings, practices and personal milestones.
 - After seven days away, the home screen offers a dismissible welcome. The visit time stays on this device.
 
+## iPhone shortcuts
+
+Add **Take a pause** to the Home Screen or Lock Screen. Tap the leaf to relax, the checkmark to check in or the microphone to open a memory. Recording starts only when you choose **Record voice note**. The circular Lock Screen widget opens Relax. These shortcuts display no journal data.
+
+On builds with App Groups enabled, add the small **Recovery time** widget to see the active journey’s elapsed days. For journeys with a start time, it shows minutes and then hours during the first day. App lock, hidden home details and streak-free tracking replace the count with a quiet message.
+
 ## Your story
+
+- Tap **+** to record up to two minutes of audio with a memory. Optionally choose **Transcribe on this iPhone** to append editable text when on-device recognition is available. Save with or without text. Search **Your story** for words in the saved text and tap **Play voice note** to listen.
 
 - Open **Your story** from any space or the **Journey** tab to browse memories, dated photo keepsakes, milestones, personal victories, practice reflections and unlocked time capsules in one chronological timeline.
 - Opt specific memories or keepsakes into **On this day** to revisit them privately on future anniversaries (controlled in Settings → On this day).

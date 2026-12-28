@@ -48,6 +48,7 @@ struct StoryEntry: Identifiable, Equatable, Sendable {
     let photoID: UUID?
     let goalID: UUID?
     let sourceID: UUID?
+    var voiceNote: Data?
 }
 
 /// Unified chronological story aggregating memories, photos, milestones, victories, reflections, and unlocked capsules.
@@ -86,7 +87,7 @@ struct StoryTimeline: Sendable {
                         photo: nil,
                         photoID: nil,
                         goalID: goal.id,
-                        sourceID: memory.id))
+                        sourceID: memory.id, voiceNote: memory.voiceNote))
             }
 
             if goal.tracking != .gentle {
@@ -217,8 +218,11 @@ struct StoryTimeline: Sendable {
         return entries.filter { $0.kind == kind }
     }
 
-    func grouped(by kind: StoryEntry.Kind? = nil, calendar: Calendar = .current) -> [MonthGroup] {
-        let items = filtered(by: kind)
+    func grouped(by kind: StoryEntry.Kind? = nil, calendar: Calendar = .current, search: String = "") -> [MonthGroup] {
+        let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
+        let items = filtered(by: kind).filter {
+            query.isEmpty || $0.title.localizedStandardContains(query) || $0.body.localizedStandardContains(query)
+        }
         var groups: [MonthGroup] = []
         var currentKey: String?
         var currentDate = Date()

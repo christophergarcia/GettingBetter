@@ -30,29 +30,19 @@ Keep discoveries permanently unlocked through setbacks. Respect Reduce Motion an
 - Create a private, illustrated year in review.
 - Export selected memories and milestones as a printable PDF journey book.
 
-## 1.9 — Support when it matters
+## 1.9 — Support when it matters (implemented in build 23)
 
 - Offer a low-stimulation “I’m having a hard time” mode with one action at a time.
 - Prepare messages for trusted people. The user decides when to send them.
 - Record and reflect on a setback without changing recovery dates.
 - Plan privately for difficult anniversaries, holidays and other dates.
 
-## Longer-term ideas
+## 1.10 — Widgets and voice journaling (build 24)
 
-| Priority | Idea |
-| --- | --- |
-| High | Discreet Home Screen and Lock Screen widgets |
-| High | Interactive garden widget |
-| High | Voice journaling with on-device transcription |
-| Medium | Apple Watch breathing and grounding exercises |
-| Medium | Dedicated iPad experience |
-| Medium | Additional languages |
-| Low | Apple Vision Pro immersive environments |
+- Home Screen and Lock Screen widgets with discreet shortcuts to Relax, check-ins and memories. Keep journal data out of shortcut snapshots. Offer a separate Recovery time widget for the active journey on builds with App Groups.
+- Voice journaling in memories with playback, optional on-device transcription and search.
 
-## Suggested priorities across releases
+## Next on iPhone
 
-1. Personalized support and exercise feedback
-2. Day and night cycles and dynamic weather
-3. Weekly reflections
-4. A unified life timeline
-5. The Coastal environment
+- Explore watering an interactive garden widget without exposing private progress.
+- Expand language support.

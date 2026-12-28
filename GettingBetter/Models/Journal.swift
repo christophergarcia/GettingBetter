@@ -294,10 +294,13 @@ func L(_ key: String) -> String {
     }
 
     @discardableResult
-    func remember(_ text: String, on date: Date, for goalID: UUID, revisitOnThisDay: Bool = false) -> Memory? {
+    func remember(_ text: String, on date: Date, for goalID: UUID, revisitOnThisDay: Bool = false, voiceNote: Data? = nil) -> Memory? {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty, var goal = data.goals.first(where: { $0.id == goalID }) else { return nil }
-        let memory = Memory(date: date, text: trimmed, revisitOnThisDay: revisitOnThisDay ? true : nil)
+        if let voiceNote, !(1...TimeCapsule.maxVoiceBytes).contains(voiceNote.count) { return nil }
+        guard !trimmed.isEmpty || voiceNote != nil,
+            var goal = data.goals.first(where: { $0.id == goalID }) else { return nil }
+        let memory = Memory(date: date, text: trimmed.isEmpty ? L("Voice recording") : trimmed,
+                            revisitOnThisDay: revisitOnThisDay ? true : nil, voiceNote: voiceNote)
         goal.memories = [memory] + (goal.memories ?? [])
         put(goal, in: \.goals)
         return memory

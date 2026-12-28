@@ -4,55 +4,47 @@ import UniformTypeIdentifiers
 struct YearInReviewView: View {
     @Environment(Journal.self) private var journal
     @Environment(\.calendar) private var calendar
-    @Environment(\.accessibilityReduceMotion) private var reduced
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     @State private var selectedYear: Int = Calendar.current.component(.year, from: Date())
     @State private var years: [Int] = []
     @State private var review: YearInReview?
-    @State private var page = 0
     @State private var showBook = false
     @State private var bookEntries: [StoryEntry] = []
 
-    private var cardCount: Int {
-        guard let review, !review.isEmpty else { return 1 }
-        return 5
-    }
-
     var body: some View {
-        VStack(spacing: 12) {
-            if years.count > 1 {
-                Picker(L("Year"), selection: $selectedYear) {
-                    ForEach(years, id: \.self) { year in
-                        Text(String(year)).tag(year)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 18)
-                .padding(.top, 8)
-            }
-
+        Group {
             if let review {
-                if review.isEmpty {
-                    emptyView(year: review.year)
-                } else {
-                    TabView(selection: $page) {
-                        coverCard(review).tag(0)
-                        feelingsCard(review).tag(1)
-                        practicesCard(review).tag(2)
-                        highlightsCard(review).tag(3)
-                        closingCard(review).tag(4)
+                ScrollView {
+                    VStack(spacing: 16) {
+                        if years.count > 1 {
+                            if years.count > 4 || typeSize.isAccessibilitySize {
+                                yearPicker.pickerStyle(.menu)
+                            } else {
+                                yearPicker.pickerStyle(.segmented)
+                            }
+                        }
+                        if review.isEmpty {
+                            emptyView(year: review.year)
+                        } else {
+                            coverCard(review)
+                            feelingsCard(review)
+                            practicesCard(review)
+                            if !review.milestones.isEmpty || !review.memories.isEmpty ||
+                                !review.photos.isEmpty || !review.victories.isEmpty {
+                                highlightsCard(review)
+                            }
+                            closingCard(review)
+                        }
                     }
-                    .tabViewStyle(.page(indexDisplayMode: .never))
-                    .animation(reduced || journal.data.quiet ? nil : .easeInOut(duration: 0.25), value: page)
-
-                    pageControls
-                        .padding(.horizontal, 18)
-                        .padding(.bottom, 12)
+                    .frame(maxWidth: 560)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .frame(maxWidth: .infinity)
                 }
+                .id(review.year)
             } else {
-                Spacer()
                 ProgressView()
-                Spacer()
             }
         }
         .paperNavBar()
@@ -82,35 +74,14 @@ struct YearInReviewView: View {
             if selectedYear != result.1 { selectedYear = result.1 }
             review = result.2
             bookEntries = result.3
-            page = 0
         }
     }
 
-    private var pageControls: some View {
-        HStack {
-            Button {
-                if page > 0 { page -= 1 }
-            } label: {
-                Label(L("Previous"), systemImage: "chevron.left")
-                    .frame(minHeight: 44)
+    private var yearPicker: some View {
+        Picker(L("Year"), selection: $selectedYear) {
+            ForEach(years, id: \.self) { year in
+                Text(String(year)).tag(year)
             }
-            .disabled(page == 0)
-
-            Spacer()
-            Text("\(page + 1) / \(cardCount)")
-                .font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(L("Card") + " \(page + 1) / \(cardCount)")
-            Spacer()
-
-            Button {
-                if page + 1 < cardCount { page += 1 }
-            } label: {
-                Label(L("Next"), systemImage: "chevron.right")
-                    .labelStyle(.titleAndIcon)
-                    .frame(minHeight: 44)
-            }
-            .disabled(page + 1 >= cardCount)
         }
     }
 
@@ -122,49 +93,36 @@ struct YearInReviewView: View {
                 .accessibilityHidden(true)
             Text(L("Nothing recorded yet for") + " \(year)")
                 .font(.title3.bold())
+                .accessibilityAddTraits(.isHeader)
                 .multilineTextAlignment(.center)
             Text(L("Check-ins, practices, memories and milestones from this year will appear here privately."))
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
         }
-        .padding(24)
         .panel()
-        .padding(18)
-        .frame(maxHeight: .infinity)
     }
 
     private func cardShell<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                content()
-            }
-            .frame(maxWidth: 560, alignment: .leading)
-            .padding(22)
+        VStack(alignment: .leading, spacing: 14, content: content)
             .panel()
-            .padding(.horizontal, 18)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity)
-        }
+    }
+
+    private var statsLayout: AnyLayout {
+        typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 8))
     }
 
     private func coverCard(_ r: YearInReview) -> some View {
-        cardShell {
+        VStack(alignment: .leading, spacing: 14) {
             SpaceArt(space: journal.space)
-                .frame(height: 180)
-                .clipShape(.rect(cornerRadius: 18))
-                .drawingGroup()
+                .frame(height: 112)
+                .clipShape(.rect(cornerRadius: 20))
                 .accessibilityHidden(true)
-            Text(String(r.year))
-                .font(.largeTitle.bold())
-                .foregroundStyle(Color.fern)
             Text(L("Your year in review"))
                 .font(.title2.bold())
-            Text(L("A private reflection on the moments you showed up for yourself."))
-                .font(.body)
-                .foregroundStyle(.secondary)
-            Divider()
-            HStack(spacing: 16) {
+                .accessibilityAddTraits(.isHeader)
+            statsLayout {
                 statBlock(value: r.checkInCount.formatted(), label: L("Check-ins"))
                 statBlock(value: r.practiceCount.formatted(), label: L("Practices"))
                 statBlock(value: r.memories.count.formatted(), label: L("Memories"))
@@ -172,42 +130,47 @@ struct YearInReviewView: View {
         }
     }
 
-    private func feelingsCard(_ r: YearInReview) -> some View {
+    @ViewBuilder private func feelingsCard(_ r: YearInReview) -> some View {
         cardShell {
             Label(L("How the year felt"), systemImage: "sun.max.fill")
                 .font(.title3.bold())
+                .accessibilityAddTraits(.isHeader)
                 .foregroundStyle(Color.fern)
             if r.moodCounts.isEmpty {
                 Text(L("No mood ratings recorded this year."))
                     .foregroundStyle(.secondary)
             } else {
-                let total = max(1, r.moodCounts.reduce(0) { $0 + $1.count })
-                VStack(alignment: .leading, spacing: 10) {
+                let peak = max(1, r.moodCounts.map(\.count).max() ?? 1)
+                Grid(alignment: .leading, horizontalSpacing: 12, verticalSpacing: 12) {
                     ForEach(r.moodCounts) { item in
-                        VStack(alignment: .leading, spacing: 4) {
-                            HStack {
-                                Text(L(item.label)).font(.subheadline.weight(.medium))
-                                Spacer()
-                                Text(item.count.formatted()).font(.subheadline).foregroundStyle(.secondary)
+                        GridRow {
+                            Text(L(item.label))
+                            if !typeSize.isAccessibilitySize {
+                                GeometryReader { proxy in
+                                    Capsule().fill(Color.fern.opacity(0.12))
+                                        .overlay(alignment: .leading) {
+                                            Capsule().fill(Color.fern)
+                                                .frame(width: proxy.size.width * CGFloat(item.count) / CGFloat(peak))
+                                        }
+                                }
+                                .frame(height: 9)
+                                .accessibilityHidden(true)
                             }
-                            GeometryReader { proxy in
-                                Capsule()
-                                    .fill(Color.fern.opacity(0.14))
-                                    .overlay(alignment: .leading) {
-                                        Capsule()
-                                            .fill(Color.fern)
-                                            .frame(width: max(8, proxy.size.width * CGFloat(item.count) / CGFloat(total)))
-                                    }
-                            }
-                            .frame(height: 8)
-                            .accessibilityHidden(true)
+                            Text(item.count.formatted())
+                                .monospacedDigit().fontWeight(.semibold)
+                                .gridColumnAlignment(.trailing)
                         }
+                        .accessibilityElement(children: .combine)
                     }
                 }
+                .font(.subheadline)
             }
-            if !r.topEmotions.isEmpty {
-                Divider()
-                Text(L("Most noticed emotions")).font(.headline)
+        }
+        if !r.topEmotions.isEmpty {
+            cardShell {
+                Label(L("Most noticed emotions"), systemImage: "heart.fill")
+                    .font(.headline).foregroundStyle(Color.fern)
+                    .accessibilityAddTraits(.isHeader)
                 ForEach(r.topEmotions) { item in
                     LabeledContent(L(item.label), value: item.count.formatted())
                 }
@@ -219,12 +182,13 @@ struct YearInReviewView: View {
         cardShell {
             Label(L("What helped"), systemImage: "wind")
                 .font(.title3.bold())
+                .accessibilityAddTraits(.isHeader)
                 .foregroundStyle(Color.fern)
             if r.practiceCount == 0 {
                 Text(L("No practices recorded this year."))
                     .foregroundStyle(.secondary)
             } else {
-                HStack(spacing: 16) {
+                statsLayout {
                     statBlock(value: r.practiceCount.formatted(), label: L("Sessions"))
                     statBlock(value: r.practiceMinutes.formatted(), label: L("Minutes"))
                 }
@@ -243,6 +207,7 @@ struct YearInReviewView: View {
         cardShell {
             Label(L("Milestones and memories"), systemImage: "sparkles")
                 .font(.title3.bold())
+                .accessibilityAddTraits(.isHeader)
                 .foregroundStyle(Color.fern)
             if !r.milestones.isEmpty {
                 Text(L("Milestones")).font(.headline)
@@ -292,11 +257,6 @@ struct YearInReviewView: View {
 
     private func closingCard(_ r: YearInReview) -> some View {
         cardShell {
-            SpaceArt(space: journal.space)
-                .frame(height: 150)
-                .clipShape(.rect(cornerRadius: 16))
-                .drawingGroup()
-                .accessibilityHidden(true)
             Text(L("Every step counts."))
                 .font(.title2.bold())
                 .foregroundStyle(Color.fern)
@@ -318,7 +278,7 @@ struct YearInReviewView: View {
     private func statBlock(value: String, label: String) -> some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(value).font(.title2.bold()).foregroundStyle(Color.fern)
-            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(label).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

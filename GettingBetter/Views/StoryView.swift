@@ -12,6 +12,7 @@ struct StoryView: View {
     @State private var onThisDay: [OnThisDay.Item] = []
     @State private var hideOnThisDay = false
     @State private var loadedKey: LoadKey?
+    @State private var search = ""
     @State private var addingMemory = false
     @State private var selectedCapsule: TimeCapsule?
     @State private var selectedKeepsake: Keepsake?
@@ -21,6 +22,7 @@ struct StoryView: View {
         let space: HomeSpace
         let goalID: UUID?
         let kind: StoryEntry.Kind?
+        let search: String
         let day: Date
     }
 
@@ -41,62 +43,65 @@ struct StoryView: View {
             space: journal.space,
             goalID: selectedGoalID,
             kind: selectedKind,
+            search: search,
             day: calendar.startOfDay(for: now))
         List {
-            if !hideOnThisDay, !onThisDay.isEmpty, !journal.data.discreet {
-                Section {
-                    onThisDayCard
-                } header: {
-                    HStack {
-                        Text(L("On this day")).font(.headline).foregroundStyle(Color.primary)
-                        Spacer()
-                        Button {
-                            hideOnThisDay = true
-                        } label: {
-                            Image(systemName: "xmark")
-                                .font(.caption.weight(.semibold))
-                                .frame(minWidth: 44, minHeight: 44)
+            if search.isEmpty {
+                if !hideOnThisDay, !onThisDay.isEmpty, !journal.data.discreet {
+                    Section {
+                        onThisDayCard
+                    } header: {
+                        HStack {
+                            Text(L("On this day")).font(.headline).foregroundStyle(Color.primary)
+                            Spacer()
+                            Button {
+                                hideOnThisDay = true
+                            } label: {
+                                Image(systemName: "xmark")
+                                    .font(.caption.weight(.semibold))
+                                    .frame(minWidth: 44, minHeight: 44)
+                            }
+                            .accessibilityLabel(L("Hide On this day"))
                         }
-                        .accessibilityLabel(L("Hide On this day"))
                     }
                 }
-            }
 
-            Section {
-                NavigationLink {
-                    TimeCapsulesView()
-                } label: {
-                    hubRow(
-                        title: "Time capsules",
-                        subtitle: capsuleSubtitle,
-                        symbol: readyCapsulesCount > 0 ? "envelope.badge.fill" : "envelope.fill",
-                        accent: readyCapsulesCount > 0 ? Color.berry : Color.fern)
-                }
-                .accessibilityIdentifier("storyCapsules")
+                Section {
+                    NavigationLink {
+                        TimeCapsulesView()
+                    } label: {
+                        hubRow(
+                            title: "Time capsules",
+                            subtitle: capsuleSubtitle,
+                            symbol: readyCapsulesCount > 0 ? "envelope.badge.fill" : "envelope.fill",
+                            accent: readyCapsulesCount > 0 ? Color.berry : Color.fern)
+                    }
+                    .accessibilityIdentifier("storyCapsules")
 
-                NavigationLink {
-                    YearInReviewView()
-                } label: {
-                    hubRow(
-                        title: "Year in review",
-                        subtitle: L("A private, illustrated look back"),
-                        symbol: "sparkles.rectangle.stack.fill",
-                        accent: Color.fern)
-                }
-                .accessibilityIdentifier("storyYearInReview")
+                    NavigationLink {
+                        YearInReviewView()
+                    } label: {
+                        hubRow(
+                            title: "Year in review",
+                            subtitle: L("A private, illustrated look back"),
+                            symbol: "sparkles.rectangle.stack.fill",
+                            accent: Color.fern)
+                    }
+                    .accessibilityIdentifier("storyYearInReview")
 
-                NavigationLink {
-                    JourneyBookView(initialEntries: allEntries)
-                } label: {
-                    hubRow(
-                        title: "Journey book",
-                        subtitle: L("Export selected entries as a printable PDF"),
-                        symbol: "book.closed.fill",
-                        accent: Color.fern)
+                    NavigationLink {
+                        JourneyBookView(initialEntries: allEntries)
+                    } label: {
+                        hubRow(
+                            title: "Journey book",
+                            subtitle: L("Export selected entries as a printable PDF"),
+                            symbol: "book.closed.fill",
+                            accent: Color.fern)
+                    }
+                    .accessibilityIdentifier("storyJourneyBook")
+                } header: {
+                    Text(L("Highlights")).font(.headline).foregroundStyle(Color.primary)
                 }
-                .accessibilityIdentifier("storyJourneyBook")
-            } header: {
-                Text(L("Highlights")).font(.headline).foregroundStyle(Color.primary)
             }
 
             Section {
@@ -113,7 +118,9 @@ struct StoryView: View {
                 Text(L("Timeline")).font(.headline).foregroundStyle(Color.primary)
             }
 
-            if groups.isEmpty, loadedKey != nil {
+            if groups.isEmpty, !search.isEmpty {
+                ContentUnavailableView.search(text: search)
+            } else if groups.isEmpty, loadedKey != nil {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(L("Your story grows here"))
@@ -138,6 +145,7 @@ struct StoryView: View {
                 }
             }
         }
+        .searchable(text: $search)
         .navigationTitle(L("Your story"))
         .toolbarTitleDisplayMode(.inlineLarge)
         .paperList()
@@ -173,6 +181,9 @@ struct StoryView: View {
         }
         .task(id: key) {
             guard key != loadedKey else { return }
+            if !key.search.isEmpty {
+                do { try await Task.sleep(for: .milliseconds(180)) } catch { return }
+            }
             let archive = journal.data
             let space = journal.space
             let cal = calendar
@@ -182,7 +193,7 @@ struct StoryView: View {
             let built = await Task.detached(priority: .userInitiated) {
                 let timeline = StoryTimeline(
                     archive: archive, space: space, goalID: goalFilter, now: current, calendar: cal)
-                let grouped = timeline.grouped(by: kindFilter, calendar: cal)
+                let grouped = timeline.grouped(by: kindFilter, calendar: cal, search: key.search)
                 let anniversaries = OnThisDay.items(in: archive, now: current, calendar: cal)
                 return (timeline.entries, grouped, anniversaries)
             }.value
@@ -331,6 +342,9 @@ struct StoryView: View {
                     .font(.body)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if let voice = entry.voiceNote {
+                MemoryPlayback(data: voice)
+            }
             if let photo = entry.photo, let photoID = entry.photoID {
                 KeepsakePhotoView(id: photoID, data: photo, label: entry.title)
                     .frame(maxHeight: 240)
@@ -364,7 +378,7 @@ struct StoryView: View {
     }
 }
 
-private struct AddStoryMemorySheet: View {
+struct AddStoryMemorySheet: View {
     let goal: RecoveryGoal
     @Environment(Journal.self) private var journal
     @Environment(\.dismiss) private var dismiss
@@ -372,6 +386,7 @@ private struct AddStoryMemorySheet: View {
     @State private var text = ""
     @State private var date = Date()
     @State private var revisitOnThisDay = false
+    @State private var voice = VoiceNoteController()
 
     init(goal: RecoveryGoal) {
         self.goal = goal
@@ -390,22 +405,25 @@ private struct AddStoryMemorySheet: View {
                 }
                 TextField(L("An action, victory or memory"), text: $text, axis: .vertical)
                     .accessibilityIdentifier("memoryText")
+                MemoryRecording(audio: voice, text: $text)
                 DatePicker(L("Date"), selection: $date, in: ...Date(), displayedComponents: .date)
                 Toggle(L("Include in On this day"), isOn: $revisitOnThisDay)
                     .accessibilityIdentifier("revisitOnThisDayToggle")
             }
             .paperList()
+            .onDisappear { voice.cleanup() }
             .navigationTitle(L("Add a memory"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("Save")) {
-                        _ = journal.remember(text, on: date, for: chosenGoalID, revisitOnThisDay: revisitOnThisDay)
+                        _ = journal.remember(text, on: date, for: chosenGoalID, revisitOnThisDay: revisitOnThisDay, voiceNote: voice.clip)
                         dismiss()
                     }
                     .accessibilityIdentifier("saveMemory")
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(voice.recording || voice.transcribing ||
+                        (text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && voice.clip == nil))
                 }
             }
         }

@@ -41,6 +41,23 @@ final class GardenTests: XCTestCase {
         }
     }
 
+    @MainActor func testWidgetShortcuts() {
+        let app = reviewApp()
+        app.launch()
+        XCTAssertTrue(app.buttons["checkIn"].waitForExistence(timeout: 8))
+        for (path, control, dismiss) in [
+            ("memory", "recordMemory", "Cancel"),
+            ("checkin", "saveCheck", "Cancel"),
+            ("relax", "Close", "Close")
+        ] {
+            app.open(URL(string: "gettingbetter://\(path)")!)
+            XCTAssertTrue(app.buttons[control].waitForExistence(timeout: 6))
+            if path == "memory" { XCTAssertFalse(app.buttons["saveMemory"].isEnabled) }
+            app.buttons[dismiss].firstMatch.tap()
+            XCTAssertTrue(app.buttons[control].waitForNonExistence(timeout: 4))
+        }
+    }
+
     @MainActor func testOverviewScrollWidth() {
         let app = reviewApp()
         app.launch()
@@ -1461,7 +1478,7 @@ final class GardenTests: XCTestCase {
         XCTAssertTrue(review.waitForExistence(timeout: 5))
         review.tap()
         XCTAssertTrue(app.staticTexts["Your year in review"].waitForExistence(timeout: 5))
-        app.buttons["Next"].tap()
+        app.swipeUp()
         XCTAssertTrue(app.staticTexts["How the year felt"].waitForExistence(timeout: 4))
         goBack(in: app)
 

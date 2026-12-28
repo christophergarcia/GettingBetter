@@ -267,12 +267,18 @@ print("12 tool definitions and reference formats passed")
     second.restart(at: Date(), trigger: "", kindness: "")
     journal.put(second, in: \.goals)
     let beforeMemory = journal.data.revision
+    precondition(journal.remember("", on: first.startDate, for: first.id, voiceNote: Data()) == nil)
+    precondition(journal.remember("", on: first.startDate, for: first.id,
+                                  voiceNote: Data(count: TimeCapsule.maxVoiceBytes + 1)) == nil)
     precondition(journal.remember("  \n", on: first.startDate, for: first.id) == nil)
     precondition(journal.remember("Missing goal", on: first.startDate, for: UUID()) == nil)
     precondition(journal.data.revision == beforeMemory)
     let memory = journal.remember("  A morning walk  ", on: second.startDate, for: second.id)!
     precondition(memory.text == "A morning walk" && memory.date == second.startDate)
     precondition(journal.data.goals[0].memories == nil && journal.data.goals[1].memories == [memory])
+    let clip = Data([1, 2, 3])
+    let spoken = journal.remember("", on: second.startDate, for: second.id, voiceNote: clip)
+    precondition(spoken?.voiceNote == clip && spoken?.text == L("Voice recording"))
     journal.put(Keepsake(name: "A", photo: Data([1, 2, 3]), memorial: true), in: \.keepsakes)
     for _ in 0..<2 {
         journal.data.checkIns.append(
@@ -562,6 +568,24 @@ try MainActor.assumeIsolated { try verifySavesLeaveTheMainThreadFree() }
     cumulative.mode = .cumulative
     cumulative.bankedSeconds = 3600
     precondition(cumulative.duration(noon, calendar: cal) == "Just beginning")
+    var widgetGoal = cumulative
+    precondition(widgetGoal.recoveryClock(calendar: cal)!.reading(at: noon, calendar: cal).value == 0)
+    widgetGoal.bankedSeconds = 2 * 86400 + 3600
+    let reading = widgetGoal.recoveryClock(calendar: cal)!.reading(at: noon, calendar: cal)
+    precondition(reading.unit == .days && reading.value == 2 && reading.next == dayStart.addingTimeInterval(86400))
+    widgetGoal.mode = .gentle
+    precondition(widgetGoal.recoveryClock() == nil)
+    widgetGoal.mode = .consecutive
+    widgetGoal.includesTime = true
+    let timed = widgetGoal.recoveryClock()!
+    let minutes = timed.reading(at: dayStart.addingTimeInterval(3599), calendar: cal)
+    precondition(minutes.unit == .minutes && minutes.value == 59)
+    let hour = timed.reading(at: minutes.next, calendar: cal)
+    precondition(hour.unit == .hours && hour.value == 1)
+    let spring = cal.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 12))!
+    let shortDay = RecoveryClock(start: spring, includesTime: true)
+        .reading(at: spring.addingTimeInterval(23 * 3600), calendar: cal)
+    precondition(shortDay.unit == .days && shortDay.value == 1)
     let legacyRaw = """
         {"id":"70000000-0000-0000-0000-000000000000","title":"Legacy","category":"Personal Goal","startDate":\(evening.timeIntervalSinceReferenceDate)}
         """
@@ -829,7 +853,7 @@ func verifyStory() throws {
 
     var goal = RecoveryGoal(title: "Morning walks", category: .custom, startDate: twoYearsAgo)
     goal.memories = [
-        Memory(date: oneYearAgo, text: "Opted in anniversary", revisitOnThisDay: true),
+        Memory(date: oneYearAgo, text: "Opted in anniversary", revisitOnThisDay: true, voiceNote: Data([4, 5])),
         Memory(date: twoYearsAgo, text: "Not opted in"),
         Memory(date: leapDay, text: "Leap day victory", revisitOnThisDay: true),
     ]
@@ -871,6 +895,9 @@ func verifyStory() throws {
     let decoded = try Vault.decode(encoded)
     precondition(decoded == archive)
     var oversized = archive
+    oversized.goals[0].memories?[0].voiceNote = Data(count: TimeCapsule.maxVoiceBytes + 1)
+    precondition((try? Vault.encode(oversized)) == nil)
+    oversized = archive
     oversized.timeCapsules = [
         TimeCapsule(
             createdAt: now, unlockDate: now, title: "Too big", letter: "",
@@ -882,6 +909,9 @@ func verifyStory() throws {
 
     // Unified story timeline hides sealed capsules and includes unlocked ones + all categories
     let timeline = StoryTimeline(archive: archive, space: .coastal, now: now, calendar: cal)
+    let matches = timeline.grouped(by: .memory, calendar: cal, search: "ANNIVERSARY").flatMap(\.entries)
+    precondition(matches.count == 1 && matches.first?.voiceNote == Data([4, 5]))
+    precondition(timeline.grouped(calendar: cal, search: "no such entry").isEmpty)
     precondition(timeline.entries.contains { $0.kind == .memory && $0.body == "Opted in anniversary" })
     precondition(timeline.entries.contains { $0.kind == .photo && $0.title == "Morning light" })
     precondition(!timeline.entries.contains { $0.kind == .photo && $0.title == "Undated item" })

@@ -24,13 +24,30 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Record private voice notes for time capsules."
+            "value": "Record private voice notes for memories and time capsules."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Graba notas de voz privadas para tus cápsulas del tiempo."
+            "value": "Graba notas de voz privadas para tus recuerdos y cápsulas del tiempo."
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribe your voice notes on this iPhone when you choose."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Transcribe tus notas de voz en este iPhone cuando quieras."
           }
         }
       }

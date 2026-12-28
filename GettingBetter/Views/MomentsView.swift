@@ -97,6 +97,7 @@ private struct MomentStep: View {
 }
 
 private struct MomentReadout: View {
+    @Environment(Journal.self) private var journal
     let timeline: RecoveryTimeline
     @Binding var selection: Int
     let compact: Bool
@@ -144,6 +145,10 @@ private struct MomentReadout: View {
             }
             .padding(.top, 8)
             .accessibilityHidden(true)
+            if case .memory(let id) = moment.kind,
+                let voice = journal.active?.memories?.first(where: { $0.id == id })?.voiceNote {
+                MemoryPlayback(data: voice).id(id)
+            }
         }
     }
 
@@ -318,16 +323,19 @@ private struct AddMemory: View {
     @State private var text = ""
     @State private var date = Date()
     @State private var revisitOnThisDay = false
+    @State private var voice = VoiceNoteController()
 
     var body: some View {
         NavigationStack {
             Form {
                 TextField(L("An action, victory or memory"), text: $text, axis: .vertical)
                     .accessibilityIdentifier("memoryText")
+                MemoryRecording(audio: voice, text: $text)
                 DatePicker(L("Date"), selection: $date, in: start...max(start, Date()), displayedComponents: .date)
                 Toggle(L("Include in On this day"), isOn: $revisitOnThisDay)
             }
             .paperList()
+            .onDisappear { voice.cleanup() }
             .navigationTitle(L("Add a memory"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -335,14 +343,15 @@ private struct AddMemory: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L("Save")) {
                         if let memory = journal.remember(
-                            text, on: date, for: goalID, revisitOnThisDay: revisitOnThisDay)
+                            text, on: date, for: goalID, revisitOnThisDay: revisitOnThisDay, voiceNote: voice.clip)
                         {
                             saved(memory.id)
                         }
                         dismiss()
                     }
                     .accessibilityIdentifier("saveMemory")
-                    .disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .disabled(voice.recording || voice.transcribing ||
+                        (text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && voice.clip == nil))
                 }
             }
         }

@@ -17,6 +17,7 @@ work=${WORK:-$(mktemp -d)}
 rsync -a --delete --exclude build --exclude build-device --exclude .git ./ "$work/source/"
 project="$work/source/GettingBetter.xcodeproj/project.pbxproj"
 sed -i '' -e "s/PRODUCT_BUNDLE_IDENTIFIER = $real;/PRODUCT_BUNDLE_IDENTIFIER = $test;/" \
+    -e "s/PRODUCT_BUNDLE_IDENTIFIER = $real.GardenWidget;/PRODUCT_BUNDLE_IDENTIFIER = $test.GardenWidget;/" \
     -e '/CODE_SIGN_ENTITLEMENTS/d' "$project"
 plutil -replace CFBundleDisplayName -string "Garden Test" "$work/source/GettingBetter/Info.plist"
 

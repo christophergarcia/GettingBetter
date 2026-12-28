@@ -4,6 +4,29 @@ struct ContentView: View {
     @Environment(Journal.self) private var journal
     @Environment(\.scenePhase) private var phase
 
+    @Environment(\.appLocked) private var locked
+    #if targetEnvironment(simulator)
+    @State private var reviewYear = ProcessInfo.processInfo.environment["GARDEN_REVIEW_TAB"] == "year"
+    #endif
+    @State private var pending: Shortcut?
+    @State private var presented: Shortcut?
+
+    private enum Shortcut: String, Identifiable {
+        case relax, checkin, memory
+        var id: String { rawValue }
+    }
+
+    private func openShortcut() {
+        guard !locked, phase == .active, let pending else { return }
+        self.pending = nil
+        guard journal.data.welcomed else { return }
+        if pending == .memory && journal.data.goals.isEmpty {
+            journal.destination = .plan
+            return
+        }
+        presented = pending
+    }
+
     private func recordVisit(_ state: ScenePhase) {
         guard !journal.preview, journal.readable, journal.data.welcomed else { return }
         let defaults = journal.vault.defaults
@@ -17,17 +40,45 @@ struct ContentView: View {
         defaults.set(now, forKey: "lastVisit")
     }
 
+    // The vertical tab bar rescales SF Symbols, so constrain the wide mountain glyph as a template.
+    private static func mountainIcon(selected: Bool) -> UIImage {
+        let symbol = UIImage(systemName: selected ? "mountain.2.fill" : "mountain.2")!
+        let width: CGFloat = 34
+        let size = CGSize(width: width, height: width * symbol.size.height / symbol.size.width)
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            symbol.draw(in: CGRect(origin: .zero, size: size))
+        }.withRenderingMode(.alwaysTemplate)
+    }
+
+    private static let mountains = mountainIcon(selected: false)
+    private static let selectedMountains = mountainIcon(selected: true)
+
     var body: some View {
         @Bindable var journal = journal
         TabView(selection: $journal.destination) {
-            Tab(L(journal.space.tab), systemImage: journal.space.icon, value: Journal.Destination.garden) {
+            Tab(value: Journal.Destination.garden) {
                 NavigationStack { GardenView() }
+            } label: {
+                Label {
+                    Text(L(journal.space.tab))
+                } icon: {
+                    if journal.space == .wilderness {
+                        Image(uiImage: journal.destination == .garden ? Self.selectedMountains : Self.mountains)
+                    } else {
+                        Image(systemName: journal.space.icon)
+                    }
+                }
             }
             Tab(
                 L("Journey"), systemImage: "point.topleft.down.to.point.bottomright.curvepath.fill",
                 value: Journal.Destination.journey
             ) {
-                NavigationStack { Journey() }
+                NavigationStack {
+                    Journey()
+                        #if targetEnvironment(simulator)
+                        .navigationDestination(isPresented: $reviewYear) { YearInReviewView() }
+                        #endif
+                }
             }
             Tab(L("Tools"), systemImage: "wind", value: Journal.Destination.tools) { NavigationStack { Tools() } }
             Tab(
@@ -37,6 +88,35 @@ struct ContentView: View {
                 NavigationStack { MyPlan() }
             }
         }.onChange(of: phase, initial: true) { _, state in recordVisit(state) }
+        #if targetEnvironment(simulator)
+        .onAppear {
+            if reviewYear { journal.destination = .journey }
+            if ProcessInfo.processInfo.environment["GARDEN_REVIEW_TAB"] == "memory" {
+                pending = .memory
+                openShortcut()
+            }
+        }
+        #endif
+        .onOpenURL { url in
+            guard url.scheme == "gettingbetter", let host = url.host, let action = Shortcut(rawValue: host) else { return }
+            pending = action
+            openShortcut()
+        }
+        .onChange(of: locked) {
+            if locked { presented = nil }
+            else { openShortcut() }
+        }
+        .onChange(of: phase) { openShortcut() }
+        .sheet(item: $presented) { action in
+            switch action {
+            case .checkin: CheckInSheet()
+            case .relax: Relax()
+            case .memory:
+                if let goal = journal.active ?? journal.data.goals.first {
+                    AddStoryMemorySheet(goal: goal)
+                }
+            }
+        }
         .onChange(of: journal.data.goals.map(ReminderScheduleKey.init)) {
             if !journal.preview { Task { _ = await Reminders.refresh(journal.data.goals) } }
         }

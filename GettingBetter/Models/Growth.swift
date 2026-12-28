@@ -11,6 +11,7 @@ struct Memory: Codable, Equatable, Identifiable {
     var date = Date()
     var text: String
     var revisitOnThisDay: Bool?
+    var voiceNote: Data?
 }
 
 enum Growth {
@@ -116,23 +117,25 @@ private enum DurationFormatters {
 }
 
 extension RecoveryGoal {
-    func duration(_ now: Date, calendar: Calendar = .current) -> String {
-        guard tracking != .gentle else { return L("Growing at my pace") }
-        let anchor = tracking == .cumulative ? gardenStart(calendar: calendar) : anchorDate
-        if now.timeIntervalSince(anchor) < 60 { return L("Just beginning") }
-        if !includesTime {
+    func recoveryClock(calendar: Calendar = .current) -> RecoveryClock? {
+        guard tracking != .gentle else { return nil }
+        let start: Date
+        if includesTime {
+            start = tracking == .cumulative ? gardenStart(calendar: calendar) : startDate
+        } else {
             let base = calendar.startOfDay(for: startDate)
-            let effectiveStart =
-                tracking == .cumulative
-                ? (calendar.date(byAdding: .day, value: -Int(accumulated / 86_400), to: base) ?? base)
-                : base
-            if now < effectiveStart || calendar.isDate(effectiveStart, inSameDayAs: now) {
-                return L("Just beginning")
-            }
-            return DurationFormatters.format(from: effectiveStart, to: now, includeTime: false, calendar: calendar)
-                ?? L("Just beginning")
+            let days = tracking == .cumulative ? Int(accumulated / 86_400) : 0
+            start = calendar.date(byAdding: .day, value: -days, to: base) ?? base
         }
-        return DurationFormatters.format(from: anchor, to: now, includeTime: true, calendar: calendar)
+        return RecoveryClock(start: start, includesTime: includesTime)
+    }
+
+    func duration(_ now: Date, calendar: Calendar = .current) -> String {
+        guard let clock = recoveryClock(calendar: calendar) else { return L("Growing at my pace") }
+        if now.timeIntervalSince(clock.start) < 60 || (!includesTime && calendar.isDate(clock.start, inSameDayAs: now)) {
+            return L("Just beginning")
+        }
+        return DurationFormatters.format(from: clock.start, to: now, includeTime: includesTime, calendar: calendar)
             ?? L("Just beginning")
     }
 }

@@ -19,7 +19,16 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.9</string>
+	<string>1.10</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>gettingbetter</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
@@ -27,7 +36,9 @@
 	<key>NSFaceIDUsageDescription</key>
 	<string>Unlock your private journal.</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Record private voice notes for time capsules.</string>
+	<string>Record private voice notes for memories and time capsules.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Transcribe your voice notes on this iPhone when you choose.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

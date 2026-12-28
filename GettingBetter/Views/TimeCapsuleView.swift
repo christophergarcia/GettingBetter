@@ -1,8 +1,9 @@
 import AVFAudio
+import Speech
 import PhotosUI
 import SwiftUI
 
-/// On-device voice note recorder and player for time capsules.
+/// On-device voice note recorder and player for memories and time capsules.
 @MainActor @Observable
 final class VoiceNoteController: NSObject, AVAudioRecorderDelegate, AVAudioPlayerDelegate {
     var recording = false
@@ -11,15 +12,80 @@ final class VoiceNoteController: NSObject, AVAudioRecorderDelegate, AVAudioPlaye
     var permissionDenied = false
     var errorMessage = ""
 
+    var clip: Data?
+    var transcribing = false
+    private var recognition: SFSpeechRecognitionTask?
+    private var transcriptURL: URL?
+    private var starting = false
+
+    func transcribe(append: @escaping (String) -> Void) {
+        guard let clip, !transcribing else { return }
+        stopPlayback()
+        errorMessage = ""
+        guard let recognizer = SFSpeechRecognizer(locale: .current), recognizer.supportsOnDeviceRecognition else {
+            errorMessage = "On-device transcription is unavailable. You can still save your recording."
+            return
+        }
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).m4a")
+        transcriptURL = url
+        transcribing = true
+        SFSpeechRecognizer.requestAuthorization { [weak self] status in
+            Task { @MainActor [weak self] in
+                guard let self, self.transcriptURL == url else { return }
+                guard status == .authorized else {
+                    self.errorMessage = "Allow speech recognition in Settings to transcribe."
+                    self.cancelTranscription()
+                    return
+                }
+                do {
+                    try clip.write(to: url, options: [.atomic, .completeFileProtection])
+                } catch {
+                    self.errorMessage = "Couldn’t transcribe. You can still save your recording."
+                    self.cancelTranscription()
+                    return
+                }
+                let request = SFSpeechURLRecognitionRequest(url: url)
+                request.requiresOnDeviceRecognition = true
+                request.shouldReportPartialResults = false
+                self.recognition = recognizer.recognitionTask(with: request) { [weak self] result, error in
+                    guard result?.isFinal == true || error != nil else { return }
+                    let transcript = result?.bestTranscription.formattedString
+                    Task { @MainActor in
+                        guard let self, self.transcriptURL == url else { return }
+                        if let transcript, !transcript.isEmpty {
+                            append(transcript)
+                        } else {
+                            self.errorMessage = "Couldn’t transcribe. You can still save your recording."
+                        }
+                        self.cancelTranscription()
+                    }
+                }
+            }
+        }
+    }
+
+    func cancelTranscription() {
+        if let transcriptURL { try? FileManager.default.removeItem(at: transcriptURL) }
+        transcriptURL = nil
+        recognition?.cancel()
+        recognition = nil
+        transcribing = false
+    }
+
     private var recorder: AVAudioRecorder?
+    private static weak var currentPlayer: VoiceNoteController?
     private var player: AVAudioPlayer?
     private var recordingURL: URL?
     private var timerTask: Task<Void, Never>?
 
     func startRecording() async {
-        stopPlayback()
+        guard !starting, !recording else { return }
+        Self.currentPlayer?.stopPlayback()
         errorMessage = ""
+        starting = true
+        defer { starting = false }
         let granted = await AVAudioApplication.requestRecordPermission()
+        guard starting, UIApplication.shared.applicationState != .background else { return }
         guard granted else {
             permissionDenied = true
             return
@@ -27,7 +93,7 @@ final class VoiceNoteController: NSObject, AVAudioRecorderDelegate, AVAudioPlaye
         permissionDenied = false
         do {
             let session = AVAudioSession.sharedInstance()
-            try session.setCategory(.playAndRecord, mode: .spokenAudio, options: [.defaultToSpeaker])
+            try session.setCategory(.playAndRecord, mode: .default, options: [.defaultToSpeaker])
             try session.setActive(true)
 
             let url = FileManager.default.temporaryDirectory
@@ -39,14 +105,15 @@ final class VoiceNoteController: NSObject, AVAudioRecorderDelegate, AVAudioPlaye
                 AVEncoderAudioQualityKey: AVAudioQuality.medium.rawValue,
                 AVEncoderBitRateKey: 48_000,
             ]
+            recordingURL = url
             let rec = try AVAudioRecorder(url: url, settings: settings)
             rec.delegate = self
-            guard rec.record() else {
+            guard rec.record(forDuration: Double(TimeCapsule.maxVoiceSeconds)) else {
+                cleanup()
                 errorMessage = "Couldn’t start recording."
                 return
             }
             recorder = rec
-            recordingURL = url
             recording = true
             elapsed = 0
             timerTask?.cancel()
@@ -56,12 +123,13 @@ final class VoiceNoteController: NSObject, AVAudioRecorderDelegate, AVAudioPlaye
                     guard !Task.isCancelled, self.recording else { break }
                     self.elapsed += 1
                     if self.elapsed >= TimeCapsule.maxVoiceSeconds {
-                        self.recorder?.stop()
+                        _ = self.stopRecording()
                         break
                     }
                 }
             }
         } catch {
+            cleanup()
             errorMessage = "Couldn’t start recording."
         }
     }
@@ -83,6 +151,7 @@ final class VoiceNoteController: NSObject, AVAudioRecorderDelegate, AVAudioPlaye
             errorMessage = "Voice note could not be saved."
             return nil
         }
+        clip = data
         return (data, seconds)
     }
 
@@ -91,6 +160,7 @@ final class VoiceNoteController: NSObject, AVAudioRecorderDelegate, AVAudioPlaye
             stopPlayback()
             return
         }
+        Self.currentPlayer?.stopPlayback()
         errorMessage = ""
         do {
             let session = AVAudioSession.sharedInstance()
@@ -100,6 +170,7 @@ final class VoiceNoteController: NSObject, AVAudioRecorderDelegate, AVAudioPlaye
             p.delegate = self
             p.prepareToPlay()
             if p.play() {
+                Self.currentPlayer = self
                 player = p
                 playing = true
             } else {
@@ -111,6 +182,7 @@ final class VoiceNoteController: NSObject, AVAudioRecorderDelegate, AVAudioPlaye
     }
 
     func stopPlayback() {
+        if Self.currentPlayer === self { Self.currentPlayer = nil }
         player?.stop()
         player = nil
         playing = false
@@ -118,12 +190,14 @@ final class VoiceNoteController: NSObject, AVAudioRecorderDelegate, AVAudioPlaye
     }
 
     func cleanup() {
+        starting = false
+        cancelTranscription()
         timerTask?.cancel()
         timerTask = nil
         recorder?.stop()
         recorder = nil
         recording = false
-        stopPlayback()
+        if player != nil || recordingURL != nil { stopPlayback() }
         if let url = recordingURL {
             try? FileManager.default.removeItem(at: url)
             recordingURL = nil
@@ -132,13 +206,19 @@ final class VoiceNoteController: NSObject, AVAudioRecorderDelegate, AVAudioPlaye
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         Task { @MainActor in
-            self.stopPlayback()
+            if self.player === player { self.stopPlayback() }
         }
     }
 
     nonisolated func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
         Task { @MainActor in
-            self.recording = false
+            guard self.recorder === recorder else { return }
+            if flag {
+                _ = self.stopRecording()
+            } else {
+                self.cleanup()
+                self.errorMessage = "Voice note could not be saved."
+            }
         }
     }
 }
@@ -288,14 +368,12 @@ struct TimeCapsuleEditor: View {
     @State private var photo: Data?
     @State private var photoLoading = false
     @State private var photoError = false
-    @State private var voiceData: Data?
-    @State private var voiceSeconds = 0
     @State private var audio = VoiceNoteController()
 
     private var canSave: Bool {
         let hasTitle = !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let hasContent =
-            !letter.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || photo != nil || voiceData != nil
+            !letter.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || photo != nil || audio.clip != nil
         return !photoLoading && !audio.recording && hasTitle && hasContent
     }
 
@@ -366,15 +444,12 @@ struct TimeCapsuleEditor: View {
                             .foregroundStyle(Color.berry)
                             Spacer()
                             Button(L("Stop")) {
-                                if let saved = audio.stopRecording() {
-                                    voiceData = saved.data
-                                    voiceSeconds = saved.seconds
-                                }
+                                _ = audio.stopRecording()
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(Color.berry)
                         }
-                    } else if let voiceData {
+                    } else if let voiceData = audio.clip {
                         HStack {
                             Button {
                                 audio.togglePlayback(data: voiceData)
@@ -382,14 +457,13 @@ struct TimeCapsuleEditor: View {
                                 Label(
                                     audio.playing
                                         ? L("Stop")
-                                        : L("Play voice note") + " · " + formatSeconds(voiceSeconds),
+                                        : L("Play voice note") + " · " + formatSeconds(max(1, audio.elapsed)),
                                     systemImage: audio.playing ? "stop.fill" : "play.fill")
                             }
                             Spacer()
                             Button(L("Remove"), role: .destructive) {
                                 audio.stopPlayback()
-                                self.voiceData = nil
-                                self.voiceSeconds = 0
+                                audio.clip = nil
                             }
                         }
                     } else {
@@ -433,8 +507,8 @@ struct TimeCapsuleEditor: View {
                             title: title.trimmingCharacters(in: .whitespacesAndNewlines),
                             letter: letter.trimmingCharacters(in: .whitespacesAndNewlines),
                             photo: photo,
-                            voiceNote: voiceData,
-                            voiceDurationSeconds: voiceData == nil ? nil : voiceSeconds,
+                            voiceNote: audio.clip,
+                            voiceDurationSeconds: audio.clip == nil ? nil : max(1, audio.elapsed),
                             goalID: goalID,
                             openedAt: nil)
                         journal.saveCapsule(capsule)
@@ -636,5 +710,100 @@ struct TimeCapsuleRevealView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("unlockedCapsuleContent")
+    }
+}
+
+struct MemoryRecording: View {
+    let audio: VoiceNoteController
+    @Binding var text: String
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        Section {
+            if audio.recording {
+                Button {
+                    _ = audio.stopRecording()
+                } label: {
+                    Label(L("Stop") + String(format: " · %d:%02d", audio.elapsed / 60, audio.elapsed % 60),
+                          systemImage: "stop.circle.fill")
+                        .monospacedDigit().foregroundStyle(Color.berry)
+                }
+            } else if let clip = audio.clip {
+                if audio.transcribing {
+                    HStack {
+                        ProgressView()
+                        Button(L("Cancel")) { audio.cancelTranscription() }
+                    }
+                } else {
+                    Button {
+                        audio.togglePlayback(data: clip)
+                    } label: {
+                        Label(audio.playing ? L("Stop") : L("Play voice note"),
+                              systemImage: audio.playing ? "stop.fill" : "play.fill")
+                    }
+                    Button {
+                        audio.transcribe { result in
+                            text += (text.isEmpty ? "" : "\n") + result
+                        }
+                    } label: {
+                        Label(L("Transcribe on this iPhone"), systemImage: "text.quote")
+                    }
+                    Button(L("Remove recording"), role: .destructive) {
+                        audio.stopPlayback()
+                        audio.clip = nil
+                        audio.errorMessage = ""
+                    }
+                }
+            } else {
+                Button {
+                    Task { await audio.startRecording() }
+                } label: {
+                    HStack {
+                        Image(systemName: "mic.fill").accessibilityHidden(true)
+                        Text(L("Record voice note"))
+                            .lineLimit(nil)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .multilineTextAlignment(.leading)
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                }
+                .accessibilityIdentifier("recordMemory")
+            }
+            if audio.permissionDenied {
+                Text(L("Microphone access is off. You can enable it in Settings to record a voice note."))
+                    .font(.footnote)
+            }
+            if !audio.errorMessage.isEmpty {
+                Text(L(audio.errorMessage)).foregroundStyle(Color.berry)
+            }
+        } footer: {
+            Text(L("Up to two minutes, stored privately with your journal."))
+        }
+        .onChange(of: phase) { _, state in
+            if state == .background {
+                if audio.recording { _ = audio.stopRecording() }
+                audio.cleanup()
+            }
+        }
+    }
+}
+
+struct MemoryPlayback: View {
+    let data: Data
+    @State private var audio = VoiceNoteController()
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        Button {
+            audio.togglePlayback(data: data)
+        } label: {
+            Label(audio.playing ? L("Stop") : L("Play voice note"),
+                  systemImage: audio.playing ? "stop.circle.fill" : "play.circle.fill")
+                .frame(minHeight: 44)
+        }
+        .buttonStyle(.borderless)
+        .onDisappear { if audio.playing { audio.stopPlayback() } }
+        .onChange(of: phase) { if phase != .active && audio.playing { audio.stopPlayback() } }
+        if !audio.errorMessage.isEmpty { Text(L(audio.errorMessage)) }
     }
 }

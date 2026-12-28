@@ -1,3 +1,4 @@
+import WidgetKit
 import LocalAuthentication
 import SwiftUI
 import UserNotifications
@@ -202,6 +203,32 @@ struct ProtectedRoot: View {
     @State private var cover: UIWindow?
     @State private var authenticating = false
     private var locked: Bool { protect && !unlocked }
+
+    private var widgetClock: RecoveryClock? {
+        guard !protect, journal.data.welcomed, !journal.data.discreet else { return nil }
+        return journal.active?.recoveryClock()
+    }
+
+    private func updateWidget(_ clock: RecoveryClock?) {
+        guard !journal.preview, journal.vault.file == Vault.local.file, let file = RecoveryClock.file else { return }
+        if let clock {
+            guard RecoveryClock.load() != clock else { return }
+            do {
+                var url = file
+                try JSONEncoder().encode(clock).write(to: url, options: [.atomic, .completeFileProtection])
+                var values = URLResourceValues()
+                values.isExcludedFromBackup = true
+                try url.setResourceValues(values)
+            } catch {
+                try? FileManager.default.removeItem(at: file)
+            }
+        } else {
+            guard FileManager.default.fileExists(atPath: file.path) else { return }
+            try? FileManager.default.removeItem(at: file)
+        }
+        WidgetCenter.shared.reloadTimelines(ofKind: RecoveryClock.kind)
+    }
+
     var body: some View {
         ZStack {
             #if LOCAL_ONLY
@@ -242,6 +269,7 @@ struct ProtectedRoot: View {
                     }
             }
         }
+        .onChange(of: widgetClock, initial: true) { _, clock in updateWidget(clock) }
         .onChange(of: protect) { _, enabled in unlocked = enabled }
         .onChange(of: locked) { _, isLocked in
             if isLocked { SoundManager.shared.silencePad() }

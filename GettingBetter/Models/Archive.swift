@@ -142,7 +142,10 @@ struct Archive: Codable, Equatable {
                     && $0.bankedDays >= 0
                     && $0.longestRunDays >= 0
                     && $0.slips.allSatisfy({ dateRange.contains($0.date) })
-                    && ($0.memories ?? []).allSatisfy({ dateRange.contains($0.date) })
+                    && ($0.memories ?? []).allSatisfy({ memory in
+                        dateRange.contains(memory.date)
+                            && (memory.voiceNote.map { (1...TimeCapsule.maxVoiceBytes).contains($0.count) } ?? true)
+                    })
             }),
             checkIns.allSatisfy({
                 dateRange.contains($0.date) && (0...10).contains($0.urgeLevel ?? 0)
