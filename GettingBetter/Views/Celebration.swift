@@ -11,6 +11,13 @@ struct Celebration: View {
     @State private var preview = false
     @State private var firstYear = true
 
+    private var memoryHeading: String {
+        #if targetEnvironment(simulator) || GB_PHONE_REVIEW
+        if journal.vault.file == Vault.local.file { return L("Memories from the sample journal") }
+        #endif
+        return L("Memories")
+    }
+
     var body: some View {
         let stage = min(Growth.labels.count - 1, max(0, goal.stage(at: Date())))
         let space = journal.space
@@ -40,8 +47,17 @@ struct Celebration: View {
                             ForEach(Array(labels.prefix(anniversary ? 10 : stage + 1)), id: \.self) { name in
                                 Label(L(name), systemImage: space.icon).padding(4)
                             }
-                            LazyVStack {
-                                ForEach(goal.memories ?? []) { Text($0.text) }
+                            LazyVStack(alignment: .leading, spacing: 12) {
+                                if let entries = goal.memories, !entries.isEmpty {
+                                    Label(memoryHeading, systemImage: "book.closed")
+                                        .font(.headline)
+                                        .foregroundStyle(Color.fern)
+                                        .accessibilityAddTraits(.isHeader)
+                                        .padding(.top, 12)
+                                    ForEach(entries) { memory in
+                                        LookBackMemory(memory: memory)
+                                    }
+                                }
                                 ForEach(
                                     journal.data.keepsakes.filter {
                                         !$0.memorial && ($0.goal == nil || $0.goal == goal.id)
@@ -50,6 +66,7 @@ struct Celebration: View {
                                     KeepsakeDetail(item: $0)
                                 }
                             }
+                            .multilineTextAlignment(.leading)
                         } label: {
                             Text(L("Look back")).frame(minHeight: 44)
                         }
@@ -73,6 +90,46 @@ struct Celebration: View {
                     }
                 }
         }
+    }
+}
+
+private struct LookBackMemory: View {
+    let memory: Memory
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            if memory.text.isEmpty {
+                date
+            } else {
+                DisclosureGroup(isExpanded: $expanded) {
+                    Text(memory.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                } label: {
+                    VStack(alignment: .leading, spacing: 4) {
+                        date
+                        if !expanded {
+                            Text(memory.text).lineLimit(1)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+            }
+            if let voice = memory.voiceNote {
+                MemoryPlayback(data: voice)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color.fern.opacity(0.08), in: .rect(cornerRadius: 14))
+    }
+
+    private var date: some View {
+        Text(memory.date, style: .date)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Color.fern)
     }
 }
 

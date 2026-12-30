@@ -150,7 +150,12 @@ struct MyPlan: View {
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
             : AnyLayout(HStackLayout(spacing: 12))
         return VStack(alignment: .leading, spacing: 10) {
-            TextField(L("A reason to keep going"), text: $reason)
+            Text(L("A reason to keep going"))
+                .font(.subheadline.weight(.medium))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityHidden(true)
+            TextField("", text: $reason)
+                .accessibilityLabel(L("A reason to keep going"))
                 .focused($reasonFocused)
                 .submitLabel(.done)
                 .onSubmit { saveReason() }
@@ -169,10 +174,10 @@ struct MyPlan: View {
                 } label: {
                     Label(L("Add reason"), systemImage: "plus.circle.fill")
                         .font(.subheadline.weight(.semibold))
-                        .frame(maxWidth: type.isAccessibilitySize ? .infinity : nil)
+                        .frame(maxWidth: type.isAccessibilitySize ? .infinity : nil, minHeight: 28)
                 }
-                .gardenProminentButton()
-                .controlSize(.regular)
+                .buttonStyle(.bordered)
+                .controlSize(.large)
                 .disabled(trimmedReason.isEmpty)
             }
             .animation(quiet ? nil : .easeInOut(duration: 0.25), value: showReasonSaved)

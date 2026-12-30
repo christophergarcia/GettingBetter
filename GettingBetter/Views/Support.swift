@@ -15,7 +15,7 @@ struct Support: View {
                 NavigationLink { QuietSupport() } label: {
                     Label(L("One step at a time"), systemImage: "leaf")
                         .font(.headline).frame(maxWidth: .infinity, minHeight: 44)
-                }.buttonStyle(.borderedProminent)
+                }.gardenProminentButton()
                 QuickHelp().panel()
                 NavigationLink {
                     SupportPreferences()
@@ -23,7 +23,7 @@ struct Support: View {
                     HStack {
                         Label(L("Personalize support"), systemImage: "pin")
                         Spacer()
-                        Image(systemName: "chevron.right").accessibilityHidden(true)
+                        Image(systemName: "chevron.forward").accessibilityHidden(true)
                     }.font(.headline).frame(minHeight: 44)
                 }.accessibilityIdentifier("personalize")
                 if !pins.isEmpty {
@@ -35,7 +35,7 @@ struct Support: View {
                                 PracticeIcon(exercise: exercise)
                                 Text(L(exercise.guide.title)).font(.headline)
                                 Spacer()
-                                Image(systemName: "chevron.right").accessibilityHidden(true)
+                                Image(systemName: "chevron.forward").accessibilityHidden(true)
                             }.panel()
                         }.buttonStyle(.plain).accessibilityIdentifier("pinned-" + exercise.rawValue)
                     }
@@ -173,6 +173,7 @@ struct Support: View {
                                 .font(.caption)
                                 .foregroundStyle(Color.fern)
                                 .padding(.top, 4)
+                                .accessibilityHidden(true)
                             Text(reasons[index])
                         }
                     }
@@ -196,6 +197,7 @@ struct QuickHelp: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(L("US crisis support"))
+                .accessibilityAddTraits(.isHeader)
                 .font(.headline)
                 .foregroundStyle(.primary)
             ViewThatFits(in: .horizontal) {
@@ -211,7 +213,7 @@ struct QuickHelp: View {
                 NavigationLink {
                     Directory()
                 } label: {
-                    row(icon: "list.bullet.rectangle.fill", iconColor: Color.fern, title: L("Professional resources"), trailing: "chevron.right")
+                    row(icon: "list.bullet.rectangle.fill", iconColor: Color.fern, title: L("Professional resources"), trailing: "chevron.forward")
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("resources")

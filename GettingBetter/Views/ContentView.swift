@@ -6,6 +6,7 @@ struct ContentView: View {
 
     @Environment(\.appLocked) private var locked
     #if targetEnvironment(simulator)
+    @State private var reviewFilm = ProcessInfo.processInfo.environment["GARDEN_REVIEW_TAB"] == "film"
     @State private var reviewYear = ProcessInfo.processInfo.environment["GARDEN_REVIEW_TAB"] == "year"
     #endif
     @State private var pending: Shortcut?
@@ -89,6 +90,11 @@ struct ContentView: View {
             }
         }.onChange(of: phase, initial: true) { _, state in recordVisit(state) }
         #if targetEnvironment(simulator)
+        .fullScreenCover(isPresented: $reviewFilm) {
+            if let goal = journal.active {
+                JourneyFilm(journal: journal, goal: goal, preview: true)
+            }
+        }
         .onAppear {
             if reviewYear { journal.destination = .journey }
             if ProcessInfo.processInfo.environment["GARDEN_REVIEW_TAB"] == "memory" {

@@ -24,6 +24,13 @@ struct GardenView: View {
         !coveredRoutes.isEmpty || relax || editing != nil || keep != nil || celebration != nil || check
     }
 
+    private var titleMode: ToolbarTitleDisplayMode {
+        // Keep long titles clear of the home actions, including the extra accessibility shortcut.
+        if type.isAccessibilitySize { return .large }
+        if onboarding { return .inline }
+        return space == .minimal || type > .large ? .large : .inlineLarge
+    }
+
     var body: some View {
         TimelineView(.periodic(from: .now, by: 60)) { context in
             let land = Landscape(journal, now: context.date)
@@ -36,6 +43,7 @@ struct GardenView: View {
                     let split = wide && !type.isAccessibilitySize && (onboarding || space != .minimal)
                     let compact = stableHeight < 560
                     let actionsFirst = type.isAccessibilitySize || (compact && type > .large)
+                    let welcomeFirst = !split && (compact || type > .large)
                     let deferActions = !actionsFirst && space != .minimal && !compact
                     let layout =
                         split
@@ -43,6 +51,10 @@ struct GardenView: View {
                         : AnyLayout(VStackLayout(spacing: compact ? 12 : 16))
                     layout {
                         if onboarding {
+                            if welcomeFirst {
+                                welcome
+                                actions
+                            }
                             SpacePicker().frame(width: split ? proxy.size.width * 0.48 : nil)
                         } else if split {
                             scene(land)
@@ -74,8 +86,10 @@ struct GardenView: View {
                         // doesn't compete with freezing the scene on the first scroll frame.
                         LazyVStack(spacing: compact ? 12 : 14) {
                             if onboarding {
-                                welcome
-                                actions
+                                if !welcomeFirst {
+                                    welcome
+                                    actions
+                                }
                             } else if split {
                                 progress(context.date, land)
                                 actions
@@ -125,7 +139,7 @@ struct GardenView: View {
             watered = false
         }
         .navigationTitle(onboarding ? "Getting Better" : L(space.home))
-        .toolbarTitleDisplayMode(.inlineLarge)
+        .toolbarTitleDisplayMode(titleMode)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if type.isAccessibilitySize {
@@ -207,7 +221,8 @@ struct GardenView: View {
             water: journal.data.waterCount,
             quiet: journal.data.quiet,
             hidden: !gardenVisible || journal.destination != .garden,
-            frozen: sceneCovered
+            frozen: sceneCovered,
+            onReady: nil
         ) { name in
             if !journal.data.discreet,
                 let plot = journal.data.goals.first(where: { $0.id.uuidString == name })
@@ -223,10 +238,11 @@ struct GardenView: View {
             }
             feedback()
         }
-        return GardenScene(viewport: viewport, scene: cottage)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(description)
-        .accessibilityValue(L(displayed.scenery.sky.rawValue) + ", " + L(displayed.snowy ? "Snow" : displayed.scenery.weather.rawValue))
+        return GardenScene(
+            viewport: viewport, scene: cottage, description: description,
+            conditions: L(displayed.scenery.sky.rawValue) + ", " + L(displayed.snowy ? "Snow" : displayed.scenery.weather.rawValue)
+        )
+        .id(space)
         .overlay(alignment: .bottomTrailing) {
             let layout = type.isAccessibilitySize
                 ? AnyLayout(VStackLayout(alignment: .trailing, spacing: 6))
@@ -453,6 +469,7 @@ struct GardenView: View {
             } label: {
                 Label(L("Start a journey"), systemImage: space.icon)
                     .font(.headline)
+                    .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 32)
             }
             .gardenProminentButton()
@@ -460,6 +477,7 @@ struct GardenView: View {
             .accessibilityIdentifier("startJourney")
             Button { journal.data.welcomed = true } label: {
                 Text(L("Explore first")).font(.body.weight(.medium))
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 16).frame(minHeight: 44)
             }
             .padding(.top, 8)

@@ -27,6 +27,7 @@
 		DD88ECA02FB24AF008AC30B0 /* RecoveryTimeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD88ECA02FB24AF008AC30A0 /* RecoveryTimeline.swift */; };
 		DD88ECA02FB24AF008AC30B3 /* Story.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD88ECA02FB24AF008AC30A3 /* Story.swift */; };
 		DD88ECA02FB24AF008AC30B4 /* StoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD88ECA02FB24AF008AC30A4 /* StoryView.swift */; };
+		CA1E00000000000000000001 /* JourneyFilm.swift in Sources */ = {isa = PBXBuildFile; fileRef = CA1E00000000000000000002 /* JourneyFilm.swift */; };
 		DC88ECA02FB24AF008AC30B4 /* SupportTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC88ECA02FB24AF008AC30A4 /* SupportTools.swift */; };
 		DD88ECA02FB24AF008AC30B5 /* TimeCapsuleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD88ECA02FB24AF008AC30A5 /* TimeCapsuleView.swift */; };
 		DD88ECA02FB24AF008AC30B6 /* YearInReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD88ECA02FB24AF008AC30A6 /* YearInReviewView.swift */; };
@@ -41,6 +42,7 @@
 		550D43C138AC7F239A4E7821 /* Archive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18C4636EF88127B9FF5E0A5C /* Archive.swift */; };
 		78450F0649E37BF698560BDF /* RecoveryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = BADD59A0777F62B2FC4011E2 /* RecoveryModels.swift */; };
 		99810209AD4FE3320BC122AD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 58F02208A1E6A99468703A4E /* Assets.xcassets */; };
+		CA1E00000000000000000003 /* FirstLight.m4a in Resources */ = {isa = PBXBuildFile; fileRef = CA1E00000000000000000004 /* FirstLight.m4a */; };
 		9C692143BF4197401A562D18 /* GardenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 057A4A8AE7AFEA89F08BE506 /* GardenTests.swift */; };
 		9CE561B7D880880E9328701F /* RecoveryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3029CFCDB32E7BCDF964EC82 /* RecoveryView.swift */; };
 		F8F8DB38786BF63ECD25B8BC /* GardenView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CA275FC475A2B79429D886D /* GardenView.swift */; };
@@ -98,6 +100,7 @@
 		DD88ECA02FB24AF008AC30A0 /* RecoveryTimeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "RecoveryTimeline.swift"; path = "GettingBetter/Models/RecoveryTimeline.swift"; sourceTree = SOURCE_ROOT; };
 		DD88ECA02FB24AF008AC30A3 /* Story.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "Story.swift"; path = "GettingBetter/Models/Story.swift"; sourceTree = SOURCE_ROOT; };
 		DD88ECA02FB24AF008AC30A4 /* StoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "StoryView.swift"; path = "GettingBetter/Views/StoryView.swift"; sourceTree = SOURCE_ROOT; };
+		CA1E00000000000000000002 /* JourneyFilm.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = JourneyFilm.swift; path = GettingBetter/Views/JourneyFilm.swift; sourceTree = SOURCE_ROOT; };
 		DC88ECA02FB24AF008AC30A4 /* SupportTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "SupportTools.swift"; path = "GettingBetter/Views/SupportTools.swift"; sourceTree = SOURCE_ROOT; };
 		DD88ECA02FB24AF008AC30A5 /* TimeCapsuleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "TimeCapsuleView.swift"; path = "GettingBetter/Views/TimeCapsuleView.swift"; sourceTree = SOURCE_ROOT; };
 		DD88ECA02FB24AF008AC30A6 /* YearInReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = "YearInReviewView.swift"; path = "GettingBetter/Views/YearInReviewView.swift"; sourceTree = SOURCE_ROOT; };
@@ -109,6 +112,7 @@
 		3AE654C8D851E082EDCD7D69 /* CottageScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CottageScene.swift; path = GettingBetter/Components/CottageScene.swift; sourceTree = SOURCE_ROOT; };
 		56D5C2541D5C8387554129CC /* PlayfulTheme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = PlayfulTheme.swift; path = GettingBetter/Theme/PlayfulTheme.swift; sourceTree = SOURCE_ROOT; };
 		58F02208A1E6A99468703A4E /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; name = Assets.xcassets; path = GettingBetter/Assets.xcassets; sourceTree = SOURCE_ROOT; };
+		CA1E00000000000000000004 /* FirstLight.m4a */ = {isa = PBXFileReference; lastKnownFileType = audio.m4a; name = FirstLight.m4a; path = GettingBetter/Audio/FirstLight.m4a; sourceTree = SOURCE_ROOT; };
 		627D9DB344F5339B3D59F0C8 /* CalmHubView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = CalmHubView.swift; path = GettingBetter/Views/CalmHubView.swift; sourceTree = SOURCE_ROOT; };
 		748B61E9CC47C7898B351B45 /* SoundManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SoundManager.swift; path = GettingBetter/Audio/SoundManager.swift; sourceTree = SOURCE_ROOT; };
 		8CA275FC475A2B79429D886D /* GardenView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = GardenView.swift; path = GettingBetter/Views/GardenView.swift; sourceTree = SOURCE_ROOT; };
@@ -192,6 +196,7 @@
 				DD88ECA02FB24AF008AC30A0 /* RecoveryTimeline.swift */,
 				DD88ECA02FB24AF008AC30A3 /* Story.swift */,
 				DD88ECA02FB24AF008AC30A4 /* StoryView.swift */,
+				CA1E00000000000000000002 /* JourneyFilm.swift */,
 				DC88ECA02FB24AF008AC30A4 /* SupportTools.swift */,
 				DD88ECA02FB24AF008AC30A5 /* TimeCapsuleView.swift */,
 				DD88ECA02FB24AF008AC30A6 /* YearInReviewView.swift */,
@@ -209,6 +214,7 @@
 				DD88ECA02FB24AF008AC30A2 /* MomentsView.swift */,
 				690A77AECB62445F98BCE4D7 /* SpacePicker.swift */,
 				58F02208A1E6A99468703A4E /* Assets.xcassets */,
+				CA1E00000000000000000004 /* FirstLight.m4a */,
 				D644AFBB5A54E9F05256CDF1 /* Info.plist */,
 			);
 			name = GettingBetter;
@@ -336,6 +342,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				99810209AD4FE3320BC122AD /* Assets.xcassets in Resources */,
+				CA1E00000000000000000003 /* FirstLight.m4a in Resources */,
 				4A87DF6AF6E323B1EF457424 /* Localizable.xcstrings in Resources */,
 				E202A3C7BBA804C9AED140AA /* InfoPlist.xcstrings in Resources */,
 				4750095993EA656863290D75 /* PrivacyInfo.xcprivacy in Resources */,
@@ -382,6 +389,7 @@
 				DD88ECA02FB24AF008AC30B0 /* RecoveryTimeline.swift in Sources */,
 				DD88ECA02FB24AF008AC30B3 /* Story.swift in Sources */,
 				DD88ECA02FB24AF008AC30B4 /* StoryView.swift in Sources */,
+				CA1E00000000000000000001 /* JourneyFilm.swift in Sources */,
 				DC88ECA02FB24AF008AC30B4 /* SupportTools.swift in Sources */,
 				DD88ECA02FB24AF008AC30B5 /* TimeCapsuleView.swift in Sources */,
 				DD88ECA02FB24AF008AC30B6 /* YearInReviewView.swift in Sources */,
@@ -459,7 +467,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
                 CODE_SIGN_ENTITLEMENTS = GettingBetter/GettingBetter.entitlements;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GettingBetter/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -467,7 +475,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.10;
+				MARKETING_VERSION = 1.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter;
 				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]" = "$(inherited) LOCAL_ONLY";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -500,7 +508,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
                 CODE_SIGN_ENTITLEMENTS = GettingBetter/GettingBetter.entitlements;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GettingBetter/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
@@ -508,7 +516,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.10;
+				MARKETING_VERSION = 1.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter;
 				"SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]" = "$(inherited) LOCAL_ONLY";
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -542,13 +550,13 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = YES;
 				CODE_SIGN_ENTITLEMENTS = GardenWidget/GardenWidget.entitlements;
 				INFOPLIST_FILE = GardenWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
-				MARKETING_VERSION = 1.10;
+				MARKETING_VERSION = 1.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter.GardenWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -564,13 +572,13 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 24;
+				CURRENT_PROJECT_VERSION = 25;
 				GENERATE_INFOPLIST_FILE = YES;
 				CODE_SIGN_ENTITLEMENTS = GardenWidget/GardenWidget.entitlements;
 				INFOPLIST_FILE = GardenWidget/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
 				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks", "@executable_path/../../Frameworks", );
-				MARKETING_VERSION = 1.10;
+				MARKETING_VERSION = 1.11;
 				PRODUCT_BUNDLE_IDENTIFIER = com.cmgarcia.gettingbetter.GardenWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

@@ -7,6 +7,8 @@ struct PracticeView: View {
     @Environment(\.scenePhase) private var phase
     @State private var activeSince: Date? = Date()
     @State private var accumulatedSeconds: TimeInterval = 0
+    @Environment(\.dynamicTypeSize) private var type
+    @AccessibilityFocusState private var promptFocused: Bool
     @State private var index = 0
     @State private var flags: [String] = []
     @State private var answers: [String]
@@ -33,7 +35,10 @@ struct PracticeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                HStack(spacing: 12) {
+                let layout = type.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
+                    : AnyLayout(HStackLayout(spacing: 12))
+                layout {
                     PracticeIcon(exercise: exercise)
                     Text(L(guide.title)).font(.title.bold())
                         .fixedSize(horizontal: false, vertical: true)
@@ -83,7 +88,7 @@ struct PracticeView: View {
                 if !staged || index == guide.prompts.count - 1 {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(L("Did this help? (Optional)")).font(.headline)
-                        HStack(spacing: 12) {
+                        layout {
                             feedback(true, L("Yes"))
                             feedback(false, L("No"))
                         }
@@ -130,6 +135,9 @@ struct PracticeView: View {
             ProgressView(value: Double(index + 1), total: Double(guide.prompts.count)).accessibilityLabel(
                 L("Progress"))
             Text(L(guide.prompts[index])).font(.title2.bold())
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($promptFocused)
+                .onChange(of: index) { promptFocused = true }
             if exercise == .ground {
                 Button {
                     guard step == index && count < guide.prompts.count - step else { return }
@@ -231,6 +239,7 @@ private struct Breathing: View {
                     .animation(
                         reduce || journal.data.quiet ? nil : .easeInOut(duration: Double(seconds)), value: inhale)
                 Text(L(!running ? "Ready" : inhale ? "Breathe in" : "Breathe out")).font(.headline)
+                    .multilineTextAlignment(.center)
             }
             Stepper(L("Seconds per phase") + " · " + seconds.formatted(), value: $seconds, in: 2...6).disabled(
                 running)

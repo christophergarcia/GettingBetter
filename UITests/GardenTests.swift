@@ -3,6 +3,27 @@ import XCTest
 
 final class GardenTests: XCTestCase {
 
+    @MainActor func testJourneyFilm() {
+        let app = reviewApp()
+        app.launchEnvironment = ["GARDEN_TEST_ID": UUID().uuidString, "GARDEN_REVIEW_TAB": "film"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Pause"].waitForExistence(timeout: 10))
+        app.buttons["Pause"].tap()
+        XCTAssertTrue(app.buttons["Play"].exists)
+        app.buttons["Next moment"].tap()
+        app.buttons["Previous moment"].tap()
+        let timeline = app.descendants(matching: .any)["Journey film"].firstMatch
+        timeline.coordinate(withNormalizedOffset: CGVector(dx: 0.6, dy: 0.5)).tap()
+        XCTAssertTrue(app.staticTexts["Two years"].waitForExistence(timeout: 3))
+        app.buttons["Choose your space"].tap()
+        app.buttons["Wilderness"].firstMatch.tap()
+        app.buttons["Play music"].tap()
+        app.buttons["Play"].tap()
+        app.buttons["Mute music"].tap()
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(app.buttons["Next moment"].waitForNonExistence(timeout: 5))
+    }
+
     @MainActor
     private func reviewApp(largeText: Bool = false) -> XCUIApplication {
         continueAfterFailure = false
@@ -334,6 +355,20 @@ final class GardenTests: XCTestCase {
         return app
     }
 
+    @MainActor func testMatureGardenLoads() {
+        let app = reviewApp()
+        app.launchEnvironment = ["GARDEN_TEST_DAYS": "1565", "GARDEN_TEST_SPACE": "garden"]
+        app.launch()
+        let woodland = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Cottage garden · Woodland'")).firstMatch
+        XCTAssertTrue(woodland.waitForExistence(timeout: 8))
+        XCTAssertTrue(app.buttons["water"].isHittable)
+        app.buttons["Relax"].tap()
+        app.buttons["Close"].tap()
+        XCTAssertTrue(woodland.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.descendants(matching: .any)["Preparing your space…"].exists)
+    }
+
     @MainActor func testGardenSizeWithoutKeepsakes() {
         let app = XCUIApplication()
         // Leave Check-in as the last action so both ends of the scroll are visible.
@@ -663,6 +698,76 @@ final class GardenTests: XCTestCase {
         screen.name = name
         add(screen)
     }
+    @MainActor func testFirstRunAccessibility() throws {
+        for largeText in [false, true] {
+            let app = reviewApp(largeText: largeText)
+            app.launchEnvironment = ["GARDEN_TEST_DAYS": "-1"]
+            app.launch()
+            XCTAssertTrue(app.buttons["space-garden"].waitForExistence(timeout: 8))
+            continueAfterFailure = true
+            attach(app, "First launch")
+            try app.performAccessibilityAudit(for: [.dynamicType, .textClipped, .sufficientElementDescription, .hitRegion])
+            let start = app.buttons["startJourney"]
+            if largeText {
+                XCTAssertTrue(app.buttons["explore"].isHittable)
+            } else if !app.buttons["support"].isHittable {
+                app.swipeUp()
+            }
+            // Contrast is sampled from pixels. Scroll the actions clear of the floating tab bar first.
+            attach(app, "Welcome actions")
+            let tabBar = app.tabBars.firstMatch
+            let visibleBottom = tabBar.exists ? tabBar.frame.minY : app.windows.firstMatch.frame.maxY
+            try app.performAccessibilityAudit(for: .contrast) { issue in
+                // Ignore only samples that include the tab bar or fall beyond the screen.
+                guard let element = issue.element else { return false }
+                return element.frame.maxY > visibleBottom
+            }
+            XCTAssertTrue(start.isHittable)
+            start.tap()
+            XCTAssertTrue(app.textFields.firstMatch.waitForExistence(timeout: 5))
+            attach(app, "New journey")
+            try app.performAccessibilityAudit()
+            app.terminate()
+        }
+    }
+
+    @MainActor func testJourneyChoicesInSpanish() throws {
+        let device = XCUIDevice.shared
+        let original = device.appearance
+        defer { device.appearance = original }
+        device.appearance = .dark
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-AppleLanguages", "(es)", "-AppleLocale", "es_US",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launchEnvironment = ["GARDEN_TEST_DAYS": "-1"]
+        app.launch()
+        let start = app.buttons["startJourney"]
+        XCTAssertTrue(start.waitForExistence(timeout: 8))
+        attach(app, "Welcome in Spanish")
+        start.tap()
+        let focus = app.buttons["Enfoque"]
+        XCTAssertTrue(focus.waitForExistence(timeout: 5))
+        focus.tap()
+        app.buttons["Autolesiones"].tap()
+        let tracking = app.buttons["Seguimiento"]
+        XCTAssertEqual(tracking.value as? String, "Sin rachas")
+        attach(app, "New journey in Spanish")
+        try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription, .hitRegion])
+    }
+
+    @MainActor func testMainTabAccessibility() throws {
+        let app = reviewApp(largeText: true)
+        app.launch()
+        XCTAssertTrue(app.buttons["support"].waitForExistence(timeout: 8))
+        continueAfterFailure = true
+        for name in ["Journey", "Tools", "My Plan"] {
+            tab(name, in: app).tap()
+            attach(app, name)
+            try app.performAccessibilityAudit(for: [.dynamicType, .textClipped, .sufficientElementDescription, .hitRegion])
+        }
+    }
+
     @MainActor func testOnboarding() {
         continueAfterFailure = false
         let app = XCUIApplication()

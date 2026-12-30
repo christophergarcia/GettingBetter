@@ -4,6 +4,7 @@ struct StoryView: View {
     @Environment(Journal.self) private var journal
     @Environment(\.calendar) private var calendar
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.colorSchemeContrast) private var contrast
 
     @State private var selectedGoalID: UUID?
     @State private var selectedKind: StoryEntry.Kind?
@@ -13,6 +14,7 @@ struct StoryView: View {
     @State private var hideOnThisDay = false
     @State private var loadedKey: LoadKey?
     @State private var search = ""
+    @State private var showingFilm = false
     @State private var addingMemory = false
     @State private var selectedCapsule: TimeCapsule?
     @State private var selectedKeepsake: Keepsake?
@@ -67,6 +69,16 @@ struct StoryView: View {
                 }
 
                 Section {
+                    if journal.active != nil && !journal.data.discreet {
+                        Button { showingFilm = true } label: {
+                            Label(L("Journey film"), systemImage: "play.rectangle.fill")
+                                .font(.headline).frame(minHeight: 48)
+                        }.fullScreenCover(isPresented: $showingFilm) {
+                            if let goal = journal.data.goals.first(where: { $0.id == selectedGoalID }) ?? journal.active {
+                                JourneyFilm(journal: journal, goal: goal)
+                            }
+                        }
+                    }
                     NavigationLink {
                         TimeCapsulesView()
                     } label: {
@@ -278,9 +290,16 @@ struct StoryView: View {
                 .font(.subheadline.weight(.medium))
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
-                .frame(minHeight: 40)
+                .frame(minHeight: 44)
                 .foregroundStyle(selected ? Color.paper : Color.fern)
                 .background(selected ? Color.fern : Color.fern.opacity(0.1), in: .capsule)
+                .overlay {
+                    if selected || contrast == .increased {
+                        Capsule().strokeBorder(selected ? Color.paper : Color.fern, lineWidth: 1)
+                            .padding(selected ? 3 : 0)
+                    }
+                }
+                .contentShape(.capsule)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -313,25 +332,27 @@ struct StoryView: View {
     @ViewBuilder
     private func storyRow(_ entry: StoryEntry) -> some View {
         let content = VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Image(systemName: entry.kind.icon)
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(entry.kind == .milestone ? Color.berry : Color.fern)
-                    .accessibilityHidden(true)
-                Text(L(entry.kind.singularLabel))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(entry.kind == .milestone ? Color.berry : Color.fern)
-                if let sub = entry.subtitle, !sub.isEmpty {
-                    Text("· " + sub)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+            let kind = Label(L(entry.kind.singularLabel), systemImage: entry.kind.icon)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(entry.kind == .milestone ? Color.berry : Color.fern)
+            let date = Text(entry.date.formatted(date: .abbreviated, time: .omitted))
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    kind
+                    if let sub = entry.subtitle, !sub.isEmpty { Text("· " + sub) }
+                    Spacer(minLength: 4)
+                    date
                 }
-                Spacer(minLength: 4)
-                Text(entry.date.formatted(date: .abbreviated, time: .omitted))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 4) {
+                    kind
+                    if let sub = entry.subtitle, !sub.isEmpty { Text(sub) }
+                    date
+                }
+                .fixedSize(horizontal: false, vertical: true)
             }
+            .font(.caption)
+            .foregroundStyle(Color.primary.opacity(contrast == .increased ? 1 : 0.75))
+            .accessibilityElement(children: .combine)
             if entry.title != L(entry.kind.singularLabel) {
                 Text(entry.title)
                     .font(.headline)

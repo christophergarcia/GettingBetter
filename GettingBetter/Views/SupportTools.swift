@@ -20,17 +20,21 @@ struct QuietSupport: View {
                     .multilineTextAlignment(.center).accessibilityFocused($focused)
                 if step < prompts.count - 1 {
                     Button(L("Next step")) { step += 1; focused = true }
-                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .gardenProminentButton().controlSize(.large)
                 } else {
-                    Button(L("Done")) { dismiss() }.buttonStyle(.borderedProminent).controlSize(.large)
+                    Button(L("Done")) { dismiss() }.gardenProminentButton().controlSize(.large)
                 }
                 if !journal.data.safeContacts.isEmpty {
-                    NavigationLink(L("Trusted people")) {
+                    NavigationLink {
                         List(journal.data.safeContacts) { PersonRow(contact: $0) }
                             .navigationTitle(L("Trusted people"))
+                    } label: {
+                        Text(L("Trusted people")).frame(minHeight: 44)
                     }
                 }
-                NavigationLink(L("Professional resources")) { Directory() }
+                NavigationLink { Directory() } label: {
+                    Text(L("Professional resources")).frame(minHeight: 44)
+                }
             }.frame(maxWidth: .infinity).padding(32)
         }
         .navigationTitle(L("One step at a time")).navigationBarTitleDisplayMode(.inline)

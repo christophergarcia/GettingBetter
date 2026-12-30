@@ -3,13 +3,14 @@ import SwiftUI
 struct SpacePicker: View {
     @Environment(Journal.self) private var journal
     @Environment(\.dynamicTypeSize) private var type
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(L("Choose your space")).font(.title.bold())
                 .accessibilityAddTraits(.isHeader)
             Text(L("Switch anytime in Settings. Your progress stays with you."))
-                .foregroundStyle(Color.primary.opacity(0.72)).font(.subheadline)
+                .foregroundStyle(Color.primary.opacity(contrast == .increased ? 1 : 0.78)).font(.subheadline)
             ForEach(HomeSpace.allCases, id: \.self) { space in
                 choice(space)
             }
@@ -33,7 +34,8 @@ struct SpacePicker: View {
                 HStack(spacing: 6) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(L(space.name)).font(.headline)
-                        Text(L(space.summary)).font(.subheadline).foregroundStyle(Color.primary.opacity(0.72))
+                        Text(L(space.summary)).font(.subheadline)
+                            .foregroundStyle(Color.primary.opacity(contrast == .increased ? 1 : 0.78))
                     }
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -48,13 +50,15 @@ struct SpacePicker: View {
             .background(Color.cardSurface, in: .rect(cornerRadius: 19))
             .overlay {
                 RoundedRectangle(cornerRadius: 19)
-                    .strokeBorder(selected ? Color.fern : .primary.opacity(0.1), lineWidth: selected ? 2 : 1)
+                    .strokeBorder(
+                        selected ? Color.fern : Color.primary.opacity(contrast == .increased ? 0.55 : 0.1),
+                        lineWidth: selected ? 2 : 1)
             }
             .contentShape(.rect(cornerRadius: 19))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(L(space.name))
-        .accessibilityHint(L(space.summary))
+        .accessibilityValue(L(space.summary))
         .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier("space-" + space.rawValue)
     }

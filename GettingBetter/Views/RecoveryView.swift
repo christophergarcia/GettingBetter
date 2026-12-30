@@ -108,11 +108,45 @@ struct GoalEditor: View {
     @State private var userPickedMode = false
     private var existing: RecoveryGoal? { journal.data.goals.first { $0.id == goal.id } }
 
+    // A standard menu picker truncates its selection when the value and title compete for width.
+    private func choice<Value: Hashable, Options: View>(
+        _ title: String, value: String, selection: Binding<Value>, @ViewBuilder options: () -> Options
+    ) -> some View {
+        Menu {
+            Picker(title, selection: selection, content: options)
+        } label: {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    Text(title).foregroundStyle(Color.primary)
+                    Spacer(minLength: 12)
+                    selectedValue(value)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(title).foregroundStyle(Color.primary)
+                    selectedValue(value)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .multilineTextAlignment(.leading)
+            .contentShape(.rect)
+        }
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
+    }
+
+    private func selectedValue(_ value: String) -> some View {
+        HStack {
+            Text(value).fixedSize(horizontal: false, vertical: true)
+            Image(systemName: "chevron.up.chevron.down").font(.caption).accessibilityHidden(true)
+        }
+        .foregroundStyle(Color.fern)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    Picker(L("Focus"), selection: $goal.category) {
+                    choice(L("Focus"), value: L(goal.category.rawValue), selection: $goal.category) {
                         ForEach(RecoveryCategory.allCases) { c in
                             Label(L(c.rawValue), systemImage: c.icon).tag(c)
                         }
@@ -120,9 +154,15 @@ struct GoalEditor: View {
                         guard !userPickedMode, existing == nil else { return }
                         goal.mode = c.sensitive ? .gentle : nil
                     }
-                    TextField(L("Name your journey"), text: $goal.title)
-                    Picker(
-                        L("Tracking"),
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(L("Journey name (optional)")).font(.subheadline.weight(.medium))
+                            .accessibilityHidden(true)
+                        TextField(L("Journey name (optional)"), text: $goal.title,
+                                  prompt: Text(L(goal.category.rawValue)).foregroundColor(.secondary))
+                            .frame(minHeight: 44)
+                    }
+                    choice(
+                        L("Tracking"), value: L(goal.tracking.rawValue),
                         selection: Binding(
                             get: { goal.tracking },
                             set: {
@@ -142,12 +182,14 @@ struct GoalEditor: View {
                         displayedComponents: goal.includesTime ? [.date, .hourAndMinute] : [.date])
                     .environment(\.locale, clock.locale)
                     Toggle(L("Include time"), isOn: $goal.includesTime)
-                    TextField(L("Private note"), text: $goal.note, axis: .vertical)
-                } footer: {
                     Text(
                         L(journal.space == .garden
                             ? "A date without a time starts at midnight. A past date grows your garden right away."
                             : "A date without a time starts at midnight. Earlier progress counts right away."))
+                        .font(.subheadline)
+                        .foregroundStyle(Color.primary.opacity(0.78))
+                        .fixedSize(horizontal: false, vertical: true)
+                    TextField(L("Private note"), text: $goal.note, axis: .vertical)
                 }
                 if existing != nil {
                     Button(L("Delete journey"), role: .destructive) { deleting = true }
@@ -169,11 +211,19 @@ struct GoalEditor: View {
                 }
             }
             .navigationTitle(L(existing == nil ? "New journey" : "Edit journey"))
+            .task {
+                // Let the sheet finish presenting before warming RealityKit for the first save.
+                guard !journal.data.welcomed, journal.space != .minimal else { return }
+                do { try await Task.sleep(for: .milliseconds(500)) } catch { return }
+                CottageScene.prepareRenderer()
+            }
             .paperList()
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(L("Cancel")) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L("Cancel"), systemImage: "xmark") { dismiss() }.labelStyle(.iconOnly)
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(L("Save")) {
+                    Button(L("Save"), systemImage: "checkmark") {
                         if !goal.includesTime { goal.startDate = Calendar.current.startOfDay(for: goal.startDate) }
                         let trimmed = goal.title.trimmingCharacters(in: .whitespacesAndNewlines)
                         goal.title = trimmed.isEmpty ? L(goal.category.rawValue) : trimmed
@@ -181,6 +231,8 @@ struct GoalEditor: View {
                         journal.saveJourney(goal)
                         dismiss()
                     }
+                    .labelStyle(.iconOnly)
+                    .gardenProminentButton()
                 }
             }
         }

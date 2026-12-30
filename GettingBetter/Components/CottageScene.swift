@@ -1,3 +1,4 @@
+import Combine
 import Metal
 import RealityKit
 import SwiftUI
@@ -43,12 +44,41 @@ struct Landscape: Equatable {
 struct GardenScene: View {
     let viewport: GardenViewport
     let scene: CottageScene
+    let description: String
+    let conditions: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var visible = true
+    @State private var ready = false
 
     var body: some View {
         var current = scene
         current.frozen = scene.frozen || viewport.scrolling || !visible
-        return current.onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
+        if !ready { current.onReady = { ready = true } }
+        return current
+            .onScrollVisibilityChange(threshold: 0.01) { visible = $0 }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(ready ? description : L("Preparing your space…"))
+            .accessibilityValue(ready ? conditions : "")
+            .overlay {
+                if !ready {
+                    VStack(spacing: 12) {
+                        if reduceMotion || scene.quiet {
+                            Image(systemName: scene.land.space.icon).font(.largeTitle)
+                        } else {
+                            ProgressView().controlSize(.large).tint(Color.fern)
+                        }
+                        Text(L("Preparing your space…"))
+                            .font(.headline)
+                            .multilineTextAlignment(.center)
+                    }
+                    .foregroundStyle(Color.fern)
+                    .padding(16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(Color.fern.opacity(0.08).gradient, in: .rect)
+                    .background(Color.cardSurface)
+                    .accessibilityHidden(true)
+                }
+            }
     }
 }
 
@@ -58,10 +88,15 @@ struct CottageScene: UIViewRepresentable {
     var quiet = false
     var hidden = false
     var frozen = false
+    var onReady: (() -> Void)?
     var picked: (String) -> Void = { _ in }
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var phase
     @Environment(\.appLocked) private var appLocked
+
+    static func prepareRenderer() {
+        SharedDiorama.shared.prepareRenderer()
+    }
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -70,6 +105,7 @@ struct CottageScene: UIViewRepresentable {
     }
 
     func updateUIView(_ view: DioramaHostView, context: Context) {
+        view.onReady = onReady
         let state = SharedDiorama.HostState(
             land: land,
             water: water,
@@ -92,12 +128,33 @@ struct CottageScene: UIViewRepresentable {
 
 final class DioramaHostView: UIView {
     private var still: UIView?
+    var onReady: (() -> Void)?
+    private var opening: (any Cancellable)?
+
+    // Scene updates precede drawing. Keep the cover through the first render cycle,
+    // even when ambient animation is disabled or Relax temporarily takes the ARView.
+    func waitForFirstFrame(of view: Diorama) {
+        guard onReady != nil, opening == nil else { return }
+        var started = false
+        opening = view.scene.subscribe(to: SceneEvents.Update.self) { [weak self, weak view] _ in
+            guard let self, let view, view.superview === self, self.window != nil else { return }
+            guard started else { started = true; return }
+            self.opening = nil
+            self.onReady?()
+            self.onReady = nil
+        }
+    }
 
     // Stopping the display link alone leaves RealityKit drawing the same frame.
     // Retain the last rendered frame during a scroll or presentation.
     func freeze(_ view: Diorama) {
         guard view.superview === self else { return }
         view.setMotion(false)
+        if onReady != nil {
+            opening = nil
+            view.removeFromSuperview()
+            return
+        }
         guard let snapshot = view.snapshotView(afterScreenUpdates: false) else { return }
         snapshot.frame = bounds
         snapshot.isUserInteractionEnabled = false
@@ -127,7 +184,7 @@ final class DioramaHostView: UIView {
     }
 }
 
-@MainActor private final class SharedDiorama {
+@MainActor final class SharedDiorama {
     static let shared = SharedDiorama()
 
     struct HostState {
@@ -137,6 +194,7 @@ final class DioramaHostView: UIView {
         var frozen: Bool
         var motion: Bool
         var picked: (String) -> Void
+        var frameCamera: ((Diorama) -> Void)?
     }
 
     private struct HostEntry {
@@ -147,6 +205,12 @@ final class DioramaHostView: UIView {
 
     private var diorama: Diorama?
     private var hosts: [HostEntry] = []
+    private var preparing = false
+
+    func prepareRenderer() {
+        guard diorama == nil else { return }
+        diorama = Diorama(frame: .zero)
+    }
 
     func registerOrUpdate(id: UUID, container: DioramaHostView, state: HostState) {
         hosts.removeAll { $0.container == nil }
@@ -189,12 +253,21 @@ final class DioramaHostView: UIView {
             if let diorama { container.freeze(diorama) }
             return
         }
+        guard let view = diorama else {
+            // Commit the loading view before cold RealityKit setup. Recheck the active
+            // host because a sheet or tab change may have superseded this request.
+            guard !preparing else { return }
+            preparing = true
+            DispatchQueue.main.async {
+                self.preparing = false
+                guard let active = self.hosts.last, active.container != nil,
+                      !active.state.suspended, !active.state.frozen else { return }
+                self.prepareRenderer()
+                self.apply(active)
+            }
+            return
+        }
         container.clearStill()
-        let view = diorama ?? {
-            let created = Diorama(frame: container.bounds)
-            diorama = created
-            return created
-        }()
 
         let reparented = view.superview !== container
         if reparented {
@@ -210,7 +283,10 @@ final class DioramaHostView: UIView {
         let state = entry.state
         view.picked = state.picked
         if view.land != state.land { view.build(state.land) }
+        container.waitForFirstFrame(of: view)
         view.setMotion(state.motion)
+        if let frameCamera = state.frameCamera { frameCamera(view) }
+        else if reparented { view.compose() }
         if !reparented, let last = view.water, last != state.water { view.shower() }
         view.water = state.water
     }
@@ -526,6 +602,12 @@ private struct Placement {
         let d: Float = 11.4 / zoom * max(1, 0.87 / max(0.5, ratio))
         camera.look(at: [0, 0.57, 0], from: [0, 0.57 + d * 0.49, d * 0.872], relativeTo: world)
         island.orientation = simd_quatf(angle: yaw, axis: [0, 1, 0])
+    }
+    func frameFilm(target: SIMD3<Float>, distance: Float, elevation: Float, azimuth: Float) {
+        island.orientation = simd_quatf(angle: azimuth, axis: [0, 1, 0])
+        let focus = island.orientation.act(target)
+        let eye = focus + SIMD3<Float>(0, sin(elevation), cos(elevation)) * distance
+        camera.look(at: focus, from: eye, relativeTo: world)
     }
     override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         if gestureRecognizer === rotationPan {
