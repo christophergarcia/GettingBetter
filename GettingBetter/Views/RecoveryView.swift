@@ -375,7 +375,7 @@ private struct ReflectionView: View {
                         ForEach(week.memories) { memory in
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(memory.date.formatted(date: .abbreviated, time: .omitted))
-                                    .font(.subheadline).foregroundStyle(.secondary)
+                                    .font(.subheadline).foregroundStyle(.primary)
                                 Text(memory.text)
                             }
                         }
@@ -389,6 +389,7 @@ private struct ReflectionView: View {
             }
         }
         .paperList()
+        .foregroundStyle(.primary)
         .navigationTitle(L("Weekly reflection"))
         .navigationBarTitleDisplayMode(.inline)
         .task(id: journal.data.revision) {

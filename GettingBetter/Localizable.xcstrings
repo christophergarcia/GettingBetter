@@ -10405,6 +10405,23 @@
         }
       }
     },
+    "entry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "entry"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "entrada"
+          }
+        }
+      }
+    },
     "entries": {
       "extractionState": "manual",
       "localizations": {

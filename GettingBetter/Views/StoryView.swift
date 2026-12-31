@@ -71,7 +71,10 @@ struct StoryView: View {
                 Section {
                     if journal.active != nil && !journal.data.discreet {
                         Button { showingFilm = true } label: {
-                            Label(L("Journey film"), systemImage: "play.rectangle.fill")
+                            HStack {
+                                Image(systemName: "play.rectangle.fill").accessibilityHidden(true)
+                                Text(L("Journey film")).fixedSize(horizontal: false, vertical: true)
+                            }
                                 .font(.headline).frame(minHeight: 48)
                         }.fullScreenCover(isPresented: $showingFilm) {
                             if let goal = journal.data.goals.first(where: { $0.id == selectedGoalID }) ?? journal.active {

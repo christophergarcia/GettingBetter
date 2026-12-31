@@ -32,7 +32,10 @@ struct MyPlan: View {
             }
             Section {
                 NavigationLink { SupportNotes() } label: {
-                    Label(L("Reflections and difficult dates"), systemImage: "calendar")
+                    HStack {
+                        Image(systemName: "calendar").accessibilityHidden(true)
+                        Text(L("Reflections and difficult dates")).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
             Section {
@@ -41,6 +44,7 @@ struct MyPlan: View {
                         editing = item
                     } label: {
                         KeepsakeDetail(item: item)
+                            .contentShape(Rectangle())
                             .lineLimit(nil).fixedSize(horizontal: false, vertical: true)
                     }.buttonStyle(.plain)
                         .accessibilityLabel(item.name)

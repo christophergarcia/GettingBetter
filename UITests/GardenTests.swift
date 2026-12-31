@@ -455,13 +455,14 @@ final class GardenTests: XCTestCase {
         XCTAssertTrue(trail.isHittable)
         try app.performAccessibilityAudit(for: [.textClipped, .sufficientElementDescription, .hitRegion])
         for _ in 0..<2 {
-            app.swipeUp(velocity: .fast)
+            for _ in 0..<2 where trail.exists && trail.isHittable { app.swipeUp(velocity: .fast) }
             XCTAssertFalse(trail.exists && trail.isHittable)
             app.swipeDown(velocity: .fast)
             if !trail.exists || !trail.isHittable { app.swipeDown(velocity: .fast) }
             XCTAssertTrue(trail.isHittable)
         }
-        trail.tap()
+        // At accessibility sizes the photo can extend behind the tab bar.
+        trail.coordinate(withNormalizedOffset: CGVector(dx: 0.25, dy: 0.06)).tap()
         let name = app.textFields["keepsakeName"]
         XCTAssertTrue(name.waitForExistence(timeout: 4))
         XCTAssertEqual(name.value as? String, "The long way home")

@@ -465,7 +465,7 @@ struct JourneyBookView: View {
         let bookTitle = title.trimmingCharacters(in: .whitespacesAndNewlines)
         let fromStr = min(startDate, endDate).formatted(date: .abbreviated, time: .omitted)
         let toStr = max(startDate, endDate).formatted(date: .abbreviated, time: .omitted)
-        let subtitle = "\(fromStr) – \(toStr)  ·  \(entries.count) \(L("entries"))"
+        let subtitle = "\(fromStr) – \(toStr)  ·  \(entries.count) \(L(entries.count == 1 ? "entry" : "entries"))"
         let space = journal.space
         let cal = calendar
         Task {
